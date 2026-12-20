@@ -8,9 +8,8 @@ import shutil
 from contextlib import redirect_stdout
 
 from . import configuration, installer, preferences, terminal, wizard
-from .components import check_exports, selected, targets
+from .components import check_exports, omitted, selected, targets
 from .discovery import FRAMEWORKS, GIT, SHELL, discover
-from .local import DIRECTORY
 from .recommendations import recommend
 from .snapshots import PROFILE, state
 from .software import inventory, require_installation_host
@@ -21,6 +20,10 @@ CHANGED = "Inputs changed. Run zbs onboard again to review the new plan."
 
 def welcome():
     terminal.title("Welcome")
+    available = shutil.which("chezmoi")
+    if not available:
+        print("  Discovery needs chezmoi for the preview.")
+        print("  Choose manual setup to install chezmoi first.")
     return (
         wizard.action(
             "Choose how to start",
@@ -28,7 +31,7 @@ def welcome():
                 ("scan", "Discover my environment"),
                 ("manual", "Choose components manually"),
             ],
-            default="scan",
+            default="scan" if available else "manual",
         )
         == "scan"
     )
@@ -221,9 +224,14 @@ def confirm(plan):
         for name, _ in changes:
             terminal.row("Replace" if before[name] else "Create", name)
         for line in plan.software.brewfile:
-            terminal.row("Install", line.split('"')[1])
+            name = line.split('"')[1]
+            if (line.split()[0], name) not in plan.local.packages:
+                terminal.row("Install", name)
         for ext in plan.software.missing_extensions:
-            terminal.row("Install extension", ext)
+            if ext not in plan.local.extensions:
+                terminal.row("Install extension", ext)
+        if plan.local.packages or plan.local.extensions:
+            terminal.row("Review personal lists", "~/.config/zbs/local/")
 
 
 def verify_inventory(ws, found, plan):
@@ -288,11 +296,11 @@ def onboard(ws):
                 default="change",
             )
             continue
-        names = targets(ws, groups)
+        skipped = omitted(ws, groups, "paths")
         blocked = [
             name
             for name in found.conflicts
-            if name in names or name.startswith(str(DIRECTORY) + "/")
+            if not any(name == root or name.startswith(root + "/") for root in skipped)
         ]
         if blocked:
             terminal.row("Ownership conflict", ", ".join(blocked), "!", "peach")
@@ -309,7 +317,8 @@ def onboard(ws):
         require_installation_host()
         if not shutil.which("brew") or not shutil.which("chezmoi"):
             raise ValueError(
-                "The exact preview needs Homebrew and chezmoi. See docs/onboarding.md."
+                "The exact preview needs Homebrew and chezmoi. "
+                "For manual setup, run ./install.sh setup. See docs/onboarding.md."
             )
         installer.source_check(ws)
         if state(ws.home, [PROFILE]) != profile:

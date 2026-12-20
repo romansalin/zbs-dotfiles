@@ -231,7 +231,7 @@ def report_status(ws, p, pending, as_json):
     project = ws.root / "pyproject.toml"
     backups = s.backups(ws.home)
     counts = override_counts(p) if p else {}
-    rows = {}
+    rows: dict[str, dict] = {}
     for key in counts:
         names = [n for n in p.changes if p.owners[n] == key]
         rows[key] = {
@@ -239,6 +239,7 @@ def report_status(ws, p, pending, as_json):
             "missing": [n for n in names if not p.before[n]],
             "overrides": counts[key],
         }
+    inventory = software(p) if p else {}
     report = {
         "version": version(project.read_text()) if project.exists() else None,
         "revision": revision(ws),
@@ -252,7 +253,7 @@ def report_status(ws, p, pending, as_json):
         "recovery_pending": recovery.pending(ws.home),
         "update_pending": pending,
         "active": None if pending else bool(p),
-        **(software(p) if p else {}),
+        **inventory,
     }
     if as_json:
         print(json.dumps(report))
@@ -274,7 +275,12 @@ def report_status(ws, p, pending, as_json):
     for key in ("packages", "extensions") if p else ():
         if key == "extensions" and "vscode" not in p.groups:
             continue
-        count = len(report["missing_" + key]) + report["missing_personal_" + key]
+        count = (
+            len(inventory["missing_packages"]) + inventory["missing_personal_packages"]
+            if key == "packages"
+            else len(inventory["missing_extensions"])
+            + inventory["missing_personal_extensions"]
+        )
         terminal.row(
             "Homebrew" if key == "packages" else "VS Code extensions",
             f"{count} missing" if count else "In sync",

@@ -41,8 +41,8 @@ COMMANDS = {
     "backups": "List local backups",
     "restore": "Preview and restore a backup",
     "undo": "Undo the last completed file operation",
-    "recover": "Resume or roll back an interrupted recovery",
-    "update": "Preview an upstream configuration update",
+    "recover": "Resume or roll back an interrupted operation",
+    "update": "Preview, apply or roll back a configuration update",
     "doctor": "Test the local installation",
     "audit": "Check zbs and macOS security",
     "keys": "Open the offline cheatsheet",
@@ -54,6 +54,9 @@ def version() -> str:
     try:
         return metadata.version("zbs-dotfiles")
     except metadata.PackageNotFoundError:
+        project = Path(__file__).resolve().parents[2] / "pyproject.toml"
+        if project.is_file():
+            return configuration.version(project.read_text()) or "source checkout"
         return "source checkout"
 
 
@@ -92,7 +95,11 @@ def parser() -> argparse.ArgumentParser:
             cmd.add_argument(
                 "--check", action="store_true", help="Fetch and inspect the source only"
             )
-            cmd.add_argument("--channel", choices=("stable", "main"))
+            cmd.add_argument(
+                "--channel",
+                choices=("stable", "main"),
+                help="Select the latest stable tag or the main branch",
+            )
             cmd.add_argument(
                 "--rollback",
                 action="store_true",
@@ -116,9 +123,20 @@ def parser() -> argparse.ArgumentParser:
             )
         if name == "recover":
             mode = cmd.add_mutually_exclusive_group()
-            for option in ("resume", "rollback", "dismiss"):
+            for option, description in (
+                ("resume", "Finish the approved operation"),
+                ("rollback", "Reverse the interrupted operation"),
+                (
+                    "dismiss",
+                    "Keep current files and discard the pending file operation",
+                ),
+            ):
                 mode.add_argument(
-                    "--" + option, dest="mode", action="store_const", const=option
+                    "--" + option,
+                    dest="mode",
+                    action="store_const",
+                    const=option,
+                    help=description,
                 )
         if name == "setup":
             cmd.set_defaults(command="apply", select=True, components=None)
@@ -180,7 +198,7 @@ def menu_command() -> list[str]:
             ("Rollback", "Reverse the last update", "update --rollback"),
             ("Undo", "Review the last file change", "undo"),
             ("Restore", "Choose a backup to restore", "restore"),
-            ("Recover", "Resume or roll back a restore", "recover"),
+            ("Recover", "Resume or roll back an operation", "recover"),
         ],
     }
     entries = [

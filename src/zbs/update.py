@@ -19,8 +19,8 @@ from .revisions import (
     local_version,
     materialize,
     paths,
+    release_version,
     resolve,
-    semver,
 )
 from .workspace import Workspace, output
 
@@ -96,21 +96,8 @@ def dependencies(p):
     return result
 
 
-def review(current, incoming, migration, previous):
-    baseline = previous.get("applied", {})
-    if "applied" not in previous and previous.get("backup"):
-        # Older installations recorded only the exact files. A restore or undo
-        # can contain arbitrary edits and cannot establish a trusted base.
-        try:
-            backup = s.select(current.ws.home, previous["backup"])
-            _, meta = s.load(backup, recovery.allowed_paths(current.ws))
-        except (OSError, ValueError):
-            pass
-        else:
-            if meta.get("reason") == "before install" or str(
-                meta.get("reason")
-            ).startswith("before update "):
-                baseline = previous["files"]
+def review(current, incoming, migration, previous, *, detail=False):
+    baseline = recovery.applied_files(current.ws, previous)
     changes = list(classify(current, incoming, migration, baseline))
     terminal.title("Configuration changes")
     terminal.row("Selected", ", ".join(incoming.groups))
@@ -139,7 +126,21 @@ def review(current, incoming, migration, previous):
                 change.name,
                 old="Mac",
                 new=change.kind,
+                private=detail
+                and change.merged is not None
+                and wizard.confirm(
+                    "Show the merged diff including private values?", "Show"
+                ),
             )
+    profile = incoming.folder / s.PROFILE
+    if (
+        incoming.groups == current.groups
+        and incoming.ws.components == current.ws.components
+        and incoming.before[s.PROFILE] is None
+    ):
+        profile.unlink()
+    if s.fingerprint(profile) != incoming.before[s.PROFILE]:
+        terminal.row("Save selection", s.PROFILE)
     return s.state(incoming.folder, incoming.after)
 
 
@@ -219,7 +220,7 @@ def update(ws, detail=False, *, check=False, channel=None):
         if not ancestor(ws, head, tip):
             raise ValueError("Not a fast-forward. Resolve local commits manually.")
         release = local_version(ws, metadata(ws, head)) if channel == "stable" else None
-        if release and release > semver(label):
+        if release and release > release_version(label):
             print("Local version is newer. No downgrade.")
             return
         checkout.collisions(head, tip)
@@ -232,11 +233,11 @@ def update(ws, detail=False, *, check=False, channel=None):
             source = materialize(ws, tip, Path(tmp))
             migration = Migration.build(current, source)
             with plan(source, migration.groups, current.local) as incoming:
-                desired = review(current, incoming, migration, previous)
-                if desired.get(".config/git/config") != incoming.before.get(
-                    ".config/git/config"
-                ):
-                    check_git_config(ws)
+                desired = review(current, incoming, migration, previous, detail=detail)
+                check_git_config(
+                    ws,
+                    {n for n, value in desired.items() if value != incoming.before[n]},
+                )
                 if not wizard.confirm(f"Apply the reviewed update {tip}?", "Update"):
                     return
                 checkout.check()

@@ -35,8 +35,10 @@ def recommend(components, inventory: Inventory):
         reasons["containers"] = "Docker CLI"
     if {"cmake", "ninja"} <= active:
         reasons["cpp"] = "CMake and Ninja"
-    if "node" in active and ("npm" in active or "node" in inventory.requested):
-        reasons["web"] = "Node.js and npm" if "npm" in active else "Requested Node.js"
+    if {"node", "npm"} <= active:
+        reasons["web"] = "Node.js and npm"
+    elif "node" in inventory.requested:
+        reasons["web"] = "Requested Node.js"
     if "uv" in active and ("python" in active or "python3" in active):
         reasons["python"] = "Python and uv"
     if "ruby" in active:
@@ -44,7 +46,7 @@ def recommend(components, inventory: Inventory):
     if "rustc" in active and "cargo" in active and "rustup" not in active:
         reasons["rust"] = "Rust compiler and Cargo"
     for group in ("go", "security", "ios"):
-        found = active.intersection(components[group]["tools"])
+        found = active.intersection(components.get(group, {}).get("tools", ()))
         if found:
             reasons[group] = "PATH · " + ", ".join(sorted(found))
     for group, packages in COMMANDS.items():

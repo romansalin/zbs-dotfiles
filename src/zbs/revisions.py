@@ -71,6 +71,13 @@ def semver(tag):
     return tuple(map(int, match.groups())) if match else None
 
 
+def release_version(tag):
+    version = semver(tag)
+    if version is None:
+        raise ValueError("Expected a stable release tag.")
+    return version
+
+
 def local_version(ws, version):
     tags = git(ws, "tag", "--points-at", "HEAD").splitlines()
     values = [semver(tag) for tag in [*tags, version or ""]]
@@ -89,7 +96,7 @@ def stable(ws, remote):
                 refs.setdefault(name, oid)
     if not refs:
         raise ValueError("No stable SemVer tags on this remote.")
-    latest = max(refs, key=semver)
+    latest = max(refs, key=release_version)
     if any(
         semver(n) == semver(latest) and oid != refs[latest] for n, oid in refs.items()
     ):

@@ -411,3 +411,28 @@ def test_standalone_ruby_build_does_not_prove_rbenv_integration(ws):
 
     assert "ruby-build" in stacks.Tools(ws.home).exclusions(["ruby"])
     assert rows(ws, ["ruby"])["rbenv install"][0] == "REVIEW"
+
+
+@pytest.mark.parametrize("mode", ["direct", "link", "dart"])
+def test_doctor_cannot_confirm_flutter_through_shims(ws, monkeypatch, mode):
+    shims = ws.home / "shims"
+    for name in ("flutter", "dart"):
+        shim = binary(shims / name)
+        if mode != "direct":
+            launcher = ws.home / "bin" / name
+            if mode == "dart" and name == "flutter":
+                binary(launcher)
+            else:
+                launcher.parent.mkdir(exist_ok=True)
+                launcher.symlink_to(shim)
+    if mode == "direct":
+        monkeypatch.setenv("PATH", str(shims))
+
+    report = rows(ws, ["flutter"])
+
+    if mode == "dart":
+        assert report["Flutter Dart"][0] == "INCOMPLETE"
+    else:
+        assert report["Flutter SDK"][0] == "INCOMPLETE"
+        assert "Flutter Dart" not in report
+    assert "flutter" in stacks.Tools(ws.home).exclusions(["flutter"])

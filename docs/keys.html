@@ -72,6 +72,7 @@ code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;
 const entries = `
 #Terminal
 Ctrl R|Find a previous command
+Tab in Atuin|Edit the selected command before running it
 →|Accept a suggestion
 ⌥ + drag|Select text in iTerm2
 dev|Go to ~/Developer
@@ -266,11 +267,13 @@ $zbs-dotfiles|Ask Codex about your shortcuts (ai)
 #zbs · setup
 zbs|macdev|zbs menu|Open the main menu
 zbs --help|List commands and options
+zbs --version|Show the CLI version
 zbs keys|Open the cheatsheet
 zbs status|Check selected files, personal settings and missing software
 zbs status --json|Print configuration status as JSON
 zbs diff|Compare the expected settings with this Mac
 zbs diff git|Check only Git settings
+zbs diff --private|Show complete changes in a private terminal
 zbs sync|Apply settings or save your changes
 zbs edit|Choose personal or shared settings to edit
 zbs edit vscode|Edit VS Code settings
@@ -294,15 +297,18 @@ zbs insights --days 30 --json|Get aggregate workflow statistics as JSON
 #zbs · updates and recovery
 zbs update|Review a revision, resolve conflicts and confirm the update
 zbs update --check|Fetch and inspect the source without running incoming templates
+zbs update --check --diff|Read the full source patch without running new templates
 zbs update --channel stable|Select the latest stable release
 zbs update --channel main|Select the main branch
 zbs update --rollback|Restore the previous revision and settings after an update
-zbs update --diff|Read the upstream patch before updating
+zbs update --diff|Review the patch and optionally inspect merged files
 zbs backups|Show local backups
 zbs backups --verify|Check all backups
 zbs restore|Choose a backup and preview the restore
-zbs undo|Preview a reversal of the last file change
-zbs recover|Resume or roll back a restore
+zbs undo|Review undo for the last managed file operation
+zbs recover|Resume or roll back an interrupted operation
+zbs recover --resume|Review and finish an interrupted operation
+zbs recover --rollback|Review and reverse an interrupted operation
 
 #zbs · health
 zbs doctor|Check selected tools, SDK paths and JAVA_HOME

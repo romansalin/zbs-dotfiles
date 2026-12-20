@@ -75,7 +75,7 @@ def begin(checkout, tip, selection, incoming, desired, origins):
     before = {n: incoming.before[n] for n in desired}
     previous = s.last(home)
     ident = s.backup(home, before, "before update " + checkout.head)
-    op = dict(
+    op: dict = dict(
         version=1,
         branch=checkout.branch,
         root=str(checkout.ws.root),

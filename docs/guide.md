@@ -15,7 +15,7 @@ the installation wizard. To preview changes only, enter `zbs plan --select`.
 
 **Security** starts with the offline secrets scan selected. The full audit
 uses the network. **Recovery** lets you verify backups, undo a change,
-restore files or continue an interrupted restore.
+restore files or resume an interrupted operation.
 
 Without an interactive terminal, `zbs` prints help.
 
@@ -142,6 +142,7 @@ In LazyVim, first press **Esc**. Then press the keys in sequence.
 | Command | Function |
 | --- | --- |
 | `zbs` | Open the [main menu](#main-menu). |
+| `zbs --version` | Show the CLI version. |
 | `zbs insights` | [Find shortcuts and repeated workflows](insights.md). |
 | `zbs status` | Show file changes, personal settings, missing software and recovery status. |
 | `zbs diff shell` | Compare the shell files with the expected settings. |
@@ -157,7 +158,7 @@ In LazyVim, first press **Esc**. Then press the keys in sequence.
 | `zbs backups --verify` | Check all local backups. |
 | `zbs restore` | [Restore files](install.md#restore-a-backup) from a backup. |
 | `zbs undo` | Undo the last completed file operation. |
-| `zbs recover` | [Continue or reverse a restore](install.md#if-a-restore-stops). |
+| `zbs recover` | [Continue or reverse an interrupted operation](install.md#if-a-restore-stops). |
 | `zbs update --check` | Check the available revision without running new templates. |
 | `zbs update` | [Review an update](maintenance.md#update-the-configuration) and resolve conflicts. |
 | `zbs update --channel stable` | Select the latest stable release. |

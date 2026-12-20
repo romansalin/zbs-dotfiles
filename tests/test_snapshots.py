@@ -201,3 +201,32 @@ def test_verify_checks_all_backups(saved, capsys):
     text = capsys.readouterr().out
     assert code == 1 and "Verified 1/2" in text
     assert "before restore" in text and "REVIEW" in text
+
+
+@pytest.mark.parametrize("existing", [False, True])
+def test_resume_preserves_private_editor_parents(tmp_path, existing):
+    from zbs import recovery
+    from zbs.components import VSCODE
+
+    home = tmp_path / "home"
+    home.mkdir()
+    library = home / "Library"
+    if existing:
+        library.mkdir(mode=0o750)
+    original = library.stat().st_mode if existing else None
+    source = tmp_path / "preview"
+    target = source / VSCODE
+    target.parent.mkdir(parents=True)
+    target.write_text('{"editor.fontSize": 17}')
+    ident = store.backup(home, {VSCODE: None}, "before sync")
+    desired = store.state(source, [VSCODE])
+    recovery.stage(home, ident, source, desired, {})
+
+    recovery.finish(home, [VSCODE], "resume", initial=True)
+
+    assert store.state(home, [VSCODE]) == desired
+    assert (library / "Application Support/Code").stat().st_mode & 0o777 == 0o700
+    if existing:
+        assert library.stat().st_mode == original
+    else:
+        assert library.stat().st_mode & 0o777 == 0o700

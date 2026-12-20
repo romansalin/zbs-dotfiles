@@ -116,7 +116,14 @@ _zbs_insights_shell() {
 zbs() {
   local root
   if [[ ${1:-} == onboard ]]; then
+    # Discovery must not launch chezmoi to resolve a custom source.
     root=${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi
+    if [[ $root != /* || -n ${CHEZMOI_SOURCE_DIR:-} || -n ${CHEZMOI_CONFIG_FILE:-} ||
+          -e ${XDG_CONFIG_HOME:-$HOME/.config}/chezmoi || -L $root || -L $root/install.sh ||
+          ! -f $root/scripts/components.json || ! -f $root/src/zbs/onboarding.py ]]; then
+      print -u2 'Run ./install.sh onboard from your trusted zbs checkout. Add --scan for discovery only.'
+      return 1
+    fi
   else
     root=$(chezmoi source-path) || return
   fi

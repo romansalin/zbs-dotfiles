@@ -3,7 +3,7 @@
 The priorities below can change. See [releases](https://github.com/romansalin/zbs-dotfiles/releases)
 for features you can use today.
 
-## Available in the checkout
+## Implemented for v0.3.0
 
 - **Onboarding and migration.** [Discover local tools](docs/onboarding.md),
   review component suggestions and import selected preferences with
@@ -16,6 +16,8 @@ for features you can use today.
   `zbs edit` to review and manage [settings](docs/configuration.md#review-changes).
 - **Updates and migrations.** [Preview an update](docs/maintenance.md#update-the-configuration),
   resolve conflicts and restore the last revision and settings.
+
+See the [release notes](docs/release.md) for upgrade instructions and limitations.
 
 ## Future
 

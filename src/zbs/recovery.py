@@ -13,6 +13,27 @@ from .local import DIRECTORY, ensure_directory
 from .workspace import Workspace
 
 
+def applied_files(ws, previous):
+    """Recognize only confirmed render fingerprints, including older installs."""
+    baseline = previous.get("applied", {})
+    if "applied" not in previous and isinstance(previous.get("backup"), str):
+        # Older installations recorded only the exact files. A restore or undo
+        # can contain arbitrary edits and cannot establish a trusted base.
+        try:
+            backup = s.select(ws.home, previous["backup"])
+            _, meta = s.load(backup, allowed_paths(ws))
+        except (OSError, ValueError):
+            pass
+        else:
+            if meta.get("reason") == "before install" or str(
+                meta.get("reason")
+            ).startswith("before update "):
+                baseline = previous["files"]
+    if not isinstance(baseline, dict):
+        raise ValueError("Invalid applied file record.")
+    return dict(baseline)
+
+
 def allowed_paths(ws):
     # Imported preferences are recoverable, never chezmoi-managed.
     return ws.paths + [
@@ -81,6 +102,19 @@ def clear(folder):
         folder.rename(Path(tmp) / "finished")
 
 
+def ensure_parents(home, target):
+    """Use the same private directory modes for installation, sync and recovery."""
+    if target.parent == home / DIRECTORY:
+        ensure_directory(home)
+        return
+    private = {"Library", "Library/Application Support/Code", ".config/zbs"}
+    for parent in reversed(target.relative_to(home).parents):
+        if parent.parts:
+            (home / parent).mkdir(
+                mode=0o700 if str(parent) in private else 0o755, exist_ok=True
+            )
+
+
 def _write(home, source, name, old, new):
     target = s.safe(home, name)
     if s.fingerprint(target) != old:
@@ -88,12 +122,7 @@ def _write(home, source, name, old, new):
     if new is None:
         target.unlink()
         return
-    if Path(name).parent == DIRECTORY:
-        ensure_directory(home)
-    else:
-        # Resume can write a zbs manifest before the profile or local files.
-        mode = 0o700 if Path(name).parent == DIRECTORY.parent else 0o755
-        target.parent.mkdir(mode=mode, parents=True, exist_ok=True)
+    ensure_parents(home, target)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / "entry"
         s.copy_entry(s.safe(source, name), staged)
@@ -134,7 +163,7 @@ def finish(home, allowed, mode=None, *, initial=False):
     ):
         raise ValueError("Invalid recovery journal.")
     original = s.select(home, backup_id)
-    before, _ = s.load(original, allowed)
+    before, metadata = s.load(original, allowed)
     after = op["files"]
     if before.keys() != after.keys() or s.state(folder, after) != after:
         raise ValueError("Recovery data is incomplete. Inspect the backup.")
@@ -189,6 +218,12 @@ def finish(home, allowed, mode=None, *, initial=False):
             s.safe(home, s.LAST).unlink(missing_ok=True)
     elif changed:
         s.record(home, original.name, target, op["origins"], applied=op.get("applied"))
+    elif metadata.get("reason") == "before install" and op.get("applied"):
+        # A verified no-op install refreshes the baseline without inventing an undo.
+        previous = op["previous"] or {"files": {}, "origins": {}}
+        applied = {**previous.get("applied", {}), **op["applied"]}
+        if applied != previous.get("applied"):
+            s.atomic_json(s.safe(home, s.LAST), dict(previous, applied=applied))
     clear(folder)
     if not initial:
         print("Recovery complete. Open a new terminal tab.")
@@ -257,7 +292,15 @@ def restore(home, folder, allowed, detail=False, *, undo=False, root=None):
         ):
             return
         ident = s.backup(home, before, "before undo" if undo else "before restore")
-        stage(home, ident, source, saved, meta.get("origins", {}))
+        # Do not promote restored user edits to a trusted render baseline.
+        current = s.last(home)
+        applied = {
+            k: v for k, v in current.get("applied", {}).items() if k not in saved
+        }
+        applied.update({k: v for k, v in meta.get("applied", {}).items() if k in saved})
+        # A sync snapshot does not change the selection or its original backups.
+        selection = meta if s.PROFILE in saved else current
+        stage(home, ident, source, saved, selection.get("origins", {}), applied=applied)
     finish(home, allowed, "resume", initial=True)
     print("Restored. Open a new terminal tab.")
 

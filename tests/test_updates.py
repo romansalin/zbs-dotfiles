@@ -8,7 +8,7 @@ import pytest
 
 from zbs import snapshots as s
 from zbs import transaction
-from zbs.revisions import semver
+from zbs.revisions import release_version, semver
 from zbs.workspace import Workspace
 
 macos = pytest.mark.skipif(sys.platform != "darwin", reason="macOS installation")
@@ -33,7 +33,7 @@ def test_skip_non_release(tag):
 def test_release_sort_order():
     tags = ["v1.10.0", "v1.2.10", "1.2.9", "v1.2.10+build.2"]
 
-    ordered = sorted(tags, key=semver)
+    ordered = sorted(tags, key=release_version)
 
     assert ordered == ["1.2.9", "v1.2.10", "v1.2.10+build.2", "v1.10.0"]
 
@@ -143,6 +143,7 @@ def test_independent_and_local_only_changes(incoming):
 def test_migrate_selection_paths_and_rollback(mac, skip):
     cmd, home, repo, remote = mac
     cmd("./install.sh", "apply", "--components", "git,security", answer="y\n")
+    (home / s.PROFILE).chmod(0o600)
     catalog = remote / "scripts/components.json"
     steps = remote / "scripts/migrations.json"
     groups = json.loads(catalog.read_text())
@@ -180,6 +181,7 @@ def test_migrate_selection_paths_and_rollback(mac, skip):
     cmd("./install.sh", "update", answer="y\ny\n")
 
     assert (home / s.PROFILE).read_text().strip() == "shell,suite"
+    assert (home / s.PROFILE).stat().st_mode & 0o777 == 0o600
     assert (home / ".newprofile").read_bytes() == (home / ".zprofile").read_bytes()
     assert (home / ".config/git/config").exists() and not (home / ".optional").exists()
     cmd("./install.sh", "update", "--rollback", answer="y\n")
@@ -210,6 +212,7 @@ def test_rollback_refuses_later_changes_or_damage(incoming, change):
     cmd("./install.sh", "update", answer="y\ny\n")
     head = cmd("git", "rev-parse", "HEAD")
     folder = s.select(home, s.last(home)["backup"])
+    assert folder is not None
     path = {
         "target": home / ".zshrc",
         "source": repo / "dot_zshrc",
@@ -445,3 +448,129 @@ def test_moving_pending_source_cannot_bypass_recovery(tmp_path):
 
     with pytest.raises(ValueError, match="different checkout"):
         transaction.pending(moved)
+
+
+@macos
+def test_restore_removed_after_update_requires_consent(mac):
+    cmd, home, _, remote = mac
+    cmd("./install.sh", "apply", "--components", "nvim", answer="y\n")
+    init = home / ".config/nvim/init.lua"
+    init.write_text("-- local edit")
+    with (remote / "dot_zshrc").open("a") as script:
+        script.write("# update\n")
+    commit(mac)
+    cmd("./install.sh", "update", answer="y\ny\n")
+    previous = s.last(home)
+
+    out = cmd(
+        "./install.sh",
+        "apply",
+        "--components",
+        "shell",
+        "--restore-removed",
+        "nvim",
+        answer="y\nn\n",
+    )
+
+    assert "Personal changes" in out
+    assert s.last(home) == previous
+    assert init.read_text() == "-- local edit"
+
+
+def test_source_update_keeps_private_selection(installed):
+    cmd, home, _, _ = installed
+    profile = home / s.PROFILE
+    profile.chmod(0o600)
+    before = s.fingerprint(profile)
+    commit(installed)
+
+    cmd("./install.sh", "update", answer="y\ny\n")
+
+    assert s.fingerprint(profile) == before
+
+
+@pytest.mark.parametrize("show", ["y", "n"])
+def test_merged_diff_needs_permission(incoming, show):
+    cmd, home, _, _ = incoming
+    path = home / ".zshrc"
+    text = path.read_text()
+    path.write_text("# private-context\n" + text)
+    # The incoming change is at the end, so use a nearby local context
+    # marker that does not overlap the incoming hunk.
+    lines = path.read_text().splitlines(keepends=True)
+    lines.insert(-2, "# private-marker\n")
+    path.write_text("".join(lines))
+    before = path.read_bytes()
+
+    report = cmd("./install.sh", "update", "--diff", answer=f"y\n{show}\nn\n")
+
+    assert "Show the merged diff" in report
+    assert ("private-marker" in report) == (show == "y")
+    assert path.read_bytes() == before
+
+
+@macos
+@pytest.mark.parametrize("added", [True, False])
+def test_legacy_selection_matches_reviewed_components(mac, added):
+    cmd, home, repo, remote = mac
+    from zbs.components import selected
+
+    groups = selected(Workspace(repo, home))
+    cmd("./install.sh", "apply", answer="y\ny\n")
+    profile = home / s.PROFILE
+    profile.unlink()
+    if added:
+        catalog = remote / "scripts/components.json"
+        data = json.loads(catalog.read_bytes())
+        data["optional"] = {"label": "New component", "paths": [".optional"]}
+        catalog.write_text(json.dumps(data))
+        (remote / "dot_optional").write_text("optional\n")
+        with (remote / "scripts/managed.txt").open("a") as manifest:
+            manifest.write(".optional\n")
+    commit(mac)
+
+    report = cmd("./install.sh", "update", answer="y\ny\n")
+
+    assert ("Save selection" in report) == added
+    assert profile.exists() == added
+    assert selected(Workspace(repo, home)) == groups
+    assert ".optional" not in cmd("chezmoi", "managed")
+    assert not (home / ".optional").exists()
+
+
+@pytest.mark.parametrize("mode", [0o644, 0o600])
+def test_reinstall_after_update_preserves_rollback(incoming, mode):
+    cmd, home, _, _ = incoming
+    profile = home / s.PROFILE
+    profile.chmod(mode)
+    head = cmd("git", "rev-parse", "HEAD")
+    original = s.state(home, [".zshrc", s.PROFILE])
+    cmd("./install.sh", "update", answer="y\ny\n")
+    assert s.fingerprint(profile) == original[s.PROFILE]
+    record = s.last(home)
+
+    cmd("./install.sh", "apply", answer="y\n")
+
+    assert s.fingerprint(profile) == original[s.PROFILE]
+    assert s.last(home) == record
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert s.state(home, original) == original
+
+
+def test_unavailable_remote_leaves_source_and_settings_untouched(installed):
+    cmd, home, repo, remote = installed
+    paths = [*Workspace(repo, home).paths, s.PROFILE, s.LAST]
+    before = s.state(home, paths)
+    head = cmd("git", "rev-parse", "HEAD")
+    missing = remote.with_name("offline")
+    cmd("git", "remote", "set-url", "origin", missing.as_uri())
+
+    report = cmd("./install.sh", "update", "--check", success=False)
+
+    assert "ls-remote failed" in report
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert s.state(home, paths) == before
+    assert not transaction.pending(Workspace(repo, home))
+    cmd("git", "remote", "set-url", "origin", remote.as_uri())
+    assert "up to date" in cmd("./install.sh", "update", "--check")

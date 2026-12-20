@@ -770,3 +770,16 @@ def test_nvim_reinstall_keeps_mason_tools(mac):
 
     assert "+Lazy! restore" in log.read_text()
     assert "+MasonInstall" not in log.read_text()
+
+
+def test_keep_linked_projects_outside_home(mac):
+    cmd, home, _, _ = mac
+    other = home.parent / "external"
+    other.mkdir()
+    projects = home / "Developer"
+    projects.symlink_to(other)
+
+    result = cmd("./install.sh", "apply", "--components", "shell", answer="y\n")
+
+    assert "Skipping project directories" in result
+    assert projects.is_symlink() and not list(other.iterdir())

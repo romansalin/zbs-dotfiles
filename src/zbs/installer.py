@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -11,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import recovery, terminal, wizard
-from .components import GIT_IGNORE, check_exports, targets
+from .components import GIT_CONFIG, GIT_CONFIGS, GIT_IGNORE, check_exports, targets
 from .diagnostics import verify_plugins
 from .local import DIRECTORY, Local, digest
 from .snapshots import (
@@ -32,6 +33,19 @@ if TYPE_CHECKING:
     from .preferences import Changes
 
 
+def stage_profile(home, staged, groups):
+    """Keep existing selection permissions, using the umask for a new file."""
+    current = safe(home, PROFILE)
+    staged.write_text(",".join(groups) + "\n")
+    try:
+        mode = current.lstat().st_mode
+    except FileNotFoundError:
+        return
+    if not stat.S_ISREG(mode):
+        raise ValueError(f"Expected a regular file: {current}")
+    staged.chmod(mode & 0o777)
+
+
 def render(ws: Workspace, folder, groups, names, local):
     """Evaluate the chosen profile without changing the real home or chezmoi state."""
     env = {
@@ -42,7 +56,7 @@ def render(ws: Workspace, folder, groups, names, local):
     env["HOME"] = str(folder)
     profile = folder / PROFILE
     profile.parent.mkdir(parents=True)
-    profile.write_text(",".join(groups) + "\n")
+    stage_profile(ws.home, profile, groups)
     if "vscode" in groups and local.vscode is not None:
         (folder / DIRECTORY).mkdir(mode=0o700)
         (folder / DIRECTORY / "vscode.json").write_bytes(local.vscode)
@@ -129,7 +143,7 @@ def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
     profile.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=profile.parent) as tmp:
         p = Path(tmp) / "components"
-        p.write_text(",".join(groups) + "\n")
+        stage_profile(ws.home, p, groups)
         os.replace(p, profile)
     if set(output("chezmoi", "managed", "-i", "files,symlinks").splitlines()) != set(
         names
@@ -142,13 +156,8 @@ def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
         if not names:
             return
     paths = [safe(ws.home, name) for name in names]
-    private = {"Library", "Library/Application Support/Code", ".config/zbs"}
     for path in paths:
-        for parent in reversed(path.relative_to(ws.home).parents):
-            if parent.parts:
-                (ws.home / parent).mkdir(
-                    mode=0o700 if str(parent) in private else 0o755, exist_ok=True
-                )
+        recovery.ensure_parents(ws.home, path)
     local.verify(ws.home)
     if state(ws.home, names) != {n: before[n] for n in names}:
         raise ValueError("Targets changed. Preview again.")
@@ -167,9 +176,18 @@ def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
     run("chezmoi", "verify", *paths)
 
 
-def check_git_config(ws: Workspace):
-    """Do not overwrite existing local author settings or exclusion rules."""
-    config = safe(ws.home, ".config/git/config")
+PROTECTED_GIT = r"^(user\.(name|email)|core\.excludesfile|include(if\..*)?\.path)$"
+
+
+def check_git_config(ws: Workspace, names=GIT_CONFIGS):
+    """Check only files that this operation can replace, without following includes."""
+    for name in GIT_CONFIGS:
+        if name in names:
+            _check_git_file(ws, name)
+
+
+def _check_git_file(ws, name):
+    config = safe(ws.home, name)
     if config.is_symlink():
         raise ValueError(
             "Git config is a symbolic link. Keep your personal settings or omit Git."
@@ -184,7 +202,7 @@ def check_git_config(ws: Workspace):
                 "--no-includes",
                 "-z",
                 "--get-regexp",
-                r"^(user\.(name|email)|core\.excludesfile|include(if\..*)?\.path)$",
+                PROTECTED_GIT,
             ],
             env=git_environment(),
             stdout=subprocess.PIPE,
@@ -192,13 +210,13 @@ def check_git_config(ws: Workspace):
             check=False,
         )
         if found.returncode not in (0, 1):
-            raise ValueError(
-                "Cannot read ~/.config/git/config. Check your Git settings."
-            )
+            raise ValueError(f"Cannot read ~/{name}. Check your Git settings.")
         # Accept both generations of the managed file, never arbitrary includes.
         aliases = b"include.path\naliases.gitconfig\0"
         personal = b"include.path\n~/.config/zbs/local/git.config\0"
-        if found.stdout not in (b"", aliases, aliases + personal):
+        if found.stdout and not (
+            name == GIT_CONFIG and found.stdout in (aliases, aliases + personal)
+        ):
             raise ValueError(
                 "Preserve personal Git settings in ~/.gitconfig before selecting Git. See docs/install.md."
             )
@@ -309,7 +327,7 @@ def prepare_plan(
             preferences.stage(folder)
         after.update(state(folder, [*sources, *personal]))
         changes = preview(ws.home, folder, before, after, detail)
-    previous = last(ws.home).get("files", {})
+    previous = recovery.applied_files(ws, last(ws.home))
     edits = [
         k
         for k in sources
@@ -428,18 +446,36 @@ def install_packages(plan):
         with tempfile.TemporaryDirectory(prefix="zbs-brew-") as tmp:
             brewfile = Path(tmp) / "Brewfile"
             brewfile.write_text("\n".join(plan.software.brewfile) + "\n")
-            quiet = subprocess.DEVNULL if plan.local.packages else None
-            run(
-                "brew",
-                "bundle",
-                "install",
-                "--no-upgrade",
-                f"--file={brewfile}",
-                cwd=tmp,
-                env=brew_environment(),
-                stdout=quiet,
-                stderr=quiet,
+            private = any(
+                f'{kind} "{name}"' in plan.software.brewfile
+                for kind, name in plan.local.packages
             )
+            if private:
+                print(
+                    "Installing Homebrew packages. Output hidden for personal entries."
+                )
+            quiet = subprocess.DEVNULL if private else None
+            try:
+                run(
+                    "brew",
+                    "bundle",
+                    "install",
+                    "--no-upgrade",
+                    f"--file={brewfile}",
+                    cwd=tmp,
+                    env=brew_environment(),
+                    stdout=quiet,
+                    stderr=quiet,
+                )
+            except subprocess.CalledProcessError as exc:
+                if not private:
+                    raise
+                raise ValueError(
+                    f"Homebrew failed (exit {exc.returncode}). Check brew doctor and "
+                    "packages.txt privately. Preview missing software with "
+                    f"./install.sh plan --components {','.join(plan.groups)} "
+                    "(or use zbs plan with the same components)."
+                ) from None
     if "rust" in plan.groups:
         os.environ["PATH"] = (
             output(
@@ -468,8 +504,12 @@ def install_packages(plan):
 
 
 def finish_install(ws, plan):
-    for sub in ("personal", "work", "experiments", "opensource", "scripts"):
-        (ws.home / "Developer" / sub).mkdir(parents=True, exist_ok=True)
+    projects = ws.home / "Developer"
+    if projects.is_symlink():
+        print("Keeping the Developer link. Skipping project directories.")
+    else:
+        for sub in ("personal", "work", "experiments", "opensource", "scripts"):
+            (projects / sub).mkdir(parents=True, exist_ok=True)
     plan.local.verify(ws.home)
     install_extensions(plan.software.missing_extensions, plan.local.extensions)
     if "nvim" in plan.groups:

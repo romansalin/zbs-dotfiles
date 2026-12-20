@@ -37,6 +37,35 @@ Keep the full Brewfile and extension list in agreement with the catalog.
 Use `./install.sh --check` to verify both lists.
 Do not export the installed software inventory from a personal Mac.
 
+## Maintain the migration history
+
+The [migration history](../scripts/migrations.json) uses format 1.
+Append steps with consecutive integer versions. Keep published steps
+unchanged. The new updater checks the existing prefix and applies the
+remaining steps in order. A single update can cross several versions.
+
+```json
+{
+  "format": 1,
+  "steps": [
+    {"version": 1, "rename": {"oldtools": "tools"}},
+    {"version": 2, "move": {".oldrc": ".newrc"}, "remove": ["legacy"]},
+    {"version": 3, "vscode": {"old.option": ["[python]", "new.option"]}}
+  ]
+}
+```
+
+Each map uses old names as keys and new names as values. Use the catalog
+and managed list for additions. Update the corresponding source files and
+templates for changes to file structure. Use **move** to associate a new
+path with its old file. A move keeps the old path. Review edits at both
+paths. Use **remove** to retire a name before you reuse it. The optional **vscode** map moves a literal
+top-level key to a list of nested keys in memory. The personal file stays
+unchanged during updates. The next personal sync saves the new structure.
+If two keys conflict, review `vscode.json` manually before you continue.
+A backup that contains retired paths can fail the current path check.
+Use update rollback for the latest transition. Review older copies manually.
+
 ## Test the repository
 
 The [zbs checks workflow](../.github/workflows/check.yml) tests two architectures.
@@ -144,7 +173,8 @@ The [project file](../pyproject.toml) specifies the development tools.
 
 The installed CLI uses the active chezmoi source by default.
 Use `--source` only for a checkout that you trust.
-The shell function calls the CLI from the active source.
+The shell function normally uses the active source. For discovery, see
+[custom sources](onboarding.md#keep-an-existing-chezmoi-source).
 
 ## Test installation on GitHub
 
@@ -157,9 +187,12 @@ and Intel. The runner images contain development tools.
 3. Open both jobs. Check the architecture, macOS version and commit.
 4. Examine the audit results and the final file comparison.
 
-Each job installs chezmoi for the preview. It checks cancellation first.
-It installs all components, sets a test Git author and repeats the installation.
-It compares the files and confirms that the first undo point is available.
+Each job installs chezmoi for the preview. It adds missing test files for
+Zsh, VS Code, Git exclusions, personal settings and a relative skill link.
+It supplies a fallback Git author without editing `~/.gitconfig`.
+It checks cancellation, installs all components twice and checks that
+Git, Zsh and VS Code use the expected preferences. It compares the files
+and confirms that the first undo point is available.
 It runs `zbs doctor`, `zbs doctor --deep` and both audits.
 For the deep check, the job sets the Docker endpoint to a missing local socket.
 Compose must pass. The unavailable engine must be the only item for review.
@@ -181,7 +214,8 @@ The full installation downloads software and changes the test machine.
 1. Complete [Before installation](install.md#before-installation).
 2. Copy the release checkout to `~/.local/share/chezmoi` on the test Mac.
 3. In the source, enter `./install.sh --plan --components all`.
-4. Enter `./install.sh`. Press **A** to select all components.
+4. Enter `./install.sh`. Select **Choose components manually**.
+   Press **A** to select all components.
 5. Press **Enter** for the preview. If necessary, approve the chezmoi installation.
 6. Make sure that **Cancel** is selected. Press **Enter**.
 7. Make sure that zbs did not change the targets or save the selection.
@@ -209,7 +243,9 @@ The full installation downloads software and changes the test machine.
 
 ## Prepare a release
 
-Use the [release notes](release.md) for the release description.
+Use the [release notes](release.md) for the release description. In the
+GitHub Release body, replace relative links with full URLs to the files
+in the tagged revision. Check each link after you create the tag.
 Use these GitHub topics where applicable.
 
 ```text
