@@ -58,7 +58,10 @@ Use this procedure after a change to `dot_config/zsh/aliases.zsh` in the source.
 ## Editor and tools
 
 In LazyVim, enter `:Mason` to see the language tools.
-The installer uses Mason to install Lua Language Server, StyLua and shfmt.
+Mason supplies shfmt. For Lua Language Server and StyLua, zbs reuses
+commands on PATH. Keep custom PATH entries in `~/.config/zsh/local.zsh`
+even if you select only Neovim. After plugin restore, zbs asks Mason
+to install only tools that are still missing.
 VS Code extensions do not install language servers for Neovim.
 To find a key mapping in LazyVim, press **Space s k** in normal mode.
 
@@ -80,6 +83,12 @@ The project settings control automatic formatting when you save a file.
 | [Android](stacks.md#android) | Android Studio, SDK Platform Tools and project Kotlin |
 | [JVM](stacks.md#jvm) | Java, Kotlin builds and Extension Pack for Java |
 | [Flutter](stacks.md#flutter) | Flutter and Dart extensions, SDK DevTools |
+| [.NET](stacks.md#net) | .NET SDK, NuGet and Microsoft C# |
+| [PHP](stacks.md#php) | PHP, Composer and Intelephense |
+| [DevOps](stacks.md#devops) | Microsoft Kubernetes and HashiCorp Terraform extensions |
+| [Elixir](stacks.md#elixir) | Erlang/OTP, Mix and ElixirLS |
+| [Lua](stacks.md#lua) | LuaRocks, StyLua and LuaLS |
+| [Zig](stacks.md#zig) | Zig Language and ZLS |
 | SQL | SQLTools and drivers for SQLite, MySQL and PostgreSQL |
 | [Containers](stacks.md#containers) | Docker CLI, Compose and Container Tools with VS Code |
 | Infrastructure | GitHub Actions, ShellCheck, YAML |
@@ -94,9 +103,12 @@ The project settings control automatic formatting when you save a file.
 - If you use containers, install a container runtime.
 
 With `nvim`, `~/.config/nvim/init.lua` reads your saved component selection.
-For the selected stacks, LazyVim uses existing Ruby LSP, SourceKit-LSP
-(Swift files) and Dart language server commands on PATH. Start Neovim
-from the project environment. These servers use no additional Mason packages.
+Start Neovim from the project environment. For the selected stacks,
+LazyVim uses Ruby LSP, SourceKit-LSP (Swift files), Dart, OmniSharp,
+Intelephense, Terraform LS, Helm LS, ElixirLS and ZLS if their commands
+are on PATH. Neovim can also use servers that you installed with Mason.
+zbs reuses ElixirLS and ZLS in the Mason directory.
+LazyVim also supports Lua for its own configuration.
 
 ### VS Code settings
 

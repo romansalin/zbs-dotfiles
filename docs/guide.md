@@ -48,6 +48,12 @@ Choose a preview for your project. Each preview includes the shell.
 | Rust and C++ | `zbs plan --components rust,cpp` |
 | Ruby and JVM services | `zbs plan --components ruby,jvm` |
 | Mobile app | `zbs plan --components ios,android,flutter` |
+| C# service | `zbs plan --components dotnet,vscode` |
+| PHP service | `zbs plan --components php` |
+| Kubernetes and Terraform | `zbs plan --components devops` |
+| Elixir service | `zbs plan --components elixir` |
+| Lua scripts | `zbs plan --components lua,nvim` |
+| Zig program | `zbs plan --components zig` |
 
 Use `zbs setup` to select the tools you want to keep.
 If the preview lists tools **At risk**, [preserve their shell settings](stacks.md#keep-existing-sdks-available).

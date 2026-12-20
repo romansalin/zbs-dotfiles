@@ -1,6 +1,7 @@
 """Isolated macOS tests with real Git/chezmoi and stand-ins for package installers."""
 
 import json
+import shutil
 import sys
 
 import pytest
@@ -674,3 +675,98 @@ def test_shell_replacement_requires_separate_sdk_consent(mac, mac_env, startup):
     assert str(sdk / "flutter") in result
     assert "Skip flutter" in result and "At risk" not in result
     assert not (home / "unexpected").exists()
+
+
+def test_additional_stacks_install_only_previewed_tools(mac, mac_env):
+    cmd, home, _, _ = mac
+    tools = home.parent / "bin"
+    for name in ("python3", "chezmoi"):
+        (tools / name).symlink_to(shutil.which(name))
+    mac_env["PATH"] = f"{tools}:/usr/bin:/bin:/usr/sbin:/sbin"
+    for name in ("terraform", "php", "stylua"):
+        path = tools / name
+        path.write_text('#!/bin/sh\necho invoked >> "$HOME/unexpected"\nexit 1\n')
+        path.chmod(0o755)
+    choice = "vscode,nvim,dotnet,php,devops,elixir,lua,zig"
+
+    report = cmd("./install.sh", "--apply", "--components", choice, answer="y\n")
+
+    bundle = (home / "bundle").read_text()
+    log = (home / "tools.log").read_text()
+    assert (home / zbs.PROFILE).read_text().strip() == "shell," + choice
+    assert "Skip hashicorp/tap/terraform" in report and "Skip composer" in report
+    assert "Mason tools: shfmt, lua-language-server" in " ".join(report.split())
+    assert "+MasonInstall shfmt lua-language-server +qa" in log
+    for name in ("kubernetes-cli", "helm", "kubectx", "elixir-ls", "luarocks", "zls"):
+        assert f'brew "{name}"' in bundle
+    for name in (
+        "php",
+        "composer",
+        "terraform",
+        "docker",
+        "stylua",
+        "lua-language-server",
+    ):
+        assert name not in bundle
+    for ext in (
+        "ms-dotnettools.csharp",
+        "bmewburn.vscode-intelephense-client",
+        "ms-kubernetes-tools.vscode-kubernetes-tools",
+        "hashicorp.terraform",
+        "jakebecker.elixir-ls",
+        "sumneko.lua",
+        "ziglang.vscode-zig",
+    ):
+        assert ext in report and f"code --install-extension {ext}" in log
+    assert not (home / "unexpected").exists()
+
+
+def test_nvim_alone_protects_lua_tools_from_shell_replacement(mac, mac_env):
+    cmd, home, _, _ = mac
+    tools = home / "tools"
+    tools.mkdir()
+    for name in ("stylua", "lua-language-server"):
+        (tools / name).symlink_to("/usr/bin/true")
+    original = 'export PATH="$HOME/tools:$PATH"\n'
+    (home / ".zshrc").write_text(original)
+    clean_path = mac_env["PATH"]
+    mac_env["PATH"] = f"{tools}:{clean_path}"
+
+    report = cmd("./install.sh", "--apply", "--components", "nvim", answer="y\n")
+
+    assert "Neovim Lua tools" in report and "Cancelled" in report
+    assert (home / ".zshrc").read_text() == original
+    assert not (home / "bundle").exists()
+
+    local = home / ".config/zsh/local.zsh"
+    local.parent.mkdir(parents=True)
+    local.write_text(original)
+    cmd("./install.sh", "--apply", "--components", "nvim", answer="y\ny\n")
+    mac_env["PATH"] = clean_path
+
+    fresh = cmd(
+        "zsh", "-ic", "command -v stylua lua-language-server && ./install.sh --plan"
+    )
+
+    assert (
+        str(tools / "stylua") in fresh and str(tools / "lua-language-server") in fresh
+    )
+    assert "none missing" in fresh and "At risk" not in fresh
+    assert "+MasonInstall shfmt +qa" in (home / "tools.log").read_text()
+    assert {p.name for p in (home / ".local/share/nvim/mason/bin").iterdir()} == {
+        "shfmt"
+    }
+
+
+def test_nvim_reinstall_keeps_mason_tools(mac):
+    cmd, home, _, _ = mac
+    flags = ("--apply", "--components", "nvim,lua")
+    cmd("./install.sh", *flags, answer="y\n")
+    log = home / "tools.log"
+    assert "+MasonInstall" in log.read_text()
+    log.write_text("")
+
+    cmd("./install.sh", *flags, answer="y\n")
+
+    assert "+Lazy! restore" in log.read_text()
+    assert "+MasonInstall" not in log.read_text()

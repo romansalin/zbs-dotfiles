@@ -136,6 +136,33 @@ command -v adb|Locate Android Debug Bridge on PATH without starting it
 flutter doctor -v|Initialize Flutter and check target platforms and devices
 dart devtools|Start Dart and Flutter DevTools
 
+#Development · .NET and PHP
+zbs plan --components dotnet,vscode|Preview the .NET SDK and C# extension
+dotnet --list-sdks|List the installed .NET SDKs
+dotnet nuget --help|Show the NuGet commands in the selected SDK
+zbs plan --components php|Preview PHP and Composer
+php -v|Show the active PHP version
+command -v composer|Locate Composer on PATH
+
+#Development · DevOps
+zbs plan --components devops|Preview Kubernetes tools and Terraform without Docker
+command -v kubectl helm k9s|Locate the Kubernetes clients
+command -v kubectx kubens|Locate the context and namespace tools
+command -v terraform|Locate Terraform without running it
+
+#Development · Elixir
+zbs plan --components elixir|Preview Elixir, Erlang/OTP, Mix and ElixirLS
+elixir --version|Show the Elixir and Erlang/OTP versions
+command -v mix elixir-ls|Locate Mix and ElixirLS
+
+#Development · Lua and Zig
+zbs plan --components lua,nvim|Preview Lua tools with Neovim and Mason
+lua -v|Show the active Lua version
+luarocks --version|Show the LuaRocks version
+zbs plan --components zig|Preview Zig and ZLS
+zig version|Show the Zig version
+zls --version|Show the ZLS version
+
 #Git · review
 g|Run Git from Zsh
 gs|git st|git s|Show Git status

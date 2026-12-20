@@ -101,7 +101,18 @@ After installation, the wizard starts with your saved selection.
 | `android` | [Android Studio and Platform Tools](stacks.md#android) |
 | `jvm` | [JDK discovery and OpenJDK fallback](stacks.md#jvm) for Java and Kotlin |
 | `flutter` | [Flutter SDK with Dart and DevTools](stacks.md#flutter) |
+| `dotnet` | [.NET SDK for C# and NuGet](stacks.md#net) |
+| `php` | [PHP and Composer](stacks.md#php) |
+| `devops` | [kubectl, Helm, K9s, kubectx, kubens and Terraform](stacks.md#devops) |
+| `elixir` | [Elixir, Erlang/OTP, Mix and ElixirLS](stacks.md#elixir) |
+| `lua` | [Lua, LuaRocks, StyLua and Lua Language Server](stacks.md#lua) |
+| `zig` | [Zig and ZLS](stacks.md#zig) |
 | `ai` | Shared skill for Codex and Claude Code |
+
+The `devops` component can install Terraform from the official
+[HashiCorp tap](https://github.com/hashicorp/homebrew-tap). Check the
+source in the preview. Confirmation lets Homebrew trust this formula.
+Select `containers` separately for Docker tools.
 
 If you select VS Code, the installer includes extensions for the selected
 components. See the [full extension list](../dot_config/private_zbs/extensions.txt).
@@ -125,10 +136,13 @@ You can [change the selection](maintenance.md#change-the-selection) later.
 ## Check installed tools
 
 Open a new iTerm2 tab. Enter `zbs doctor --deep`.
-zbs checks the selected Homebrew packages with `brew bundle check`.
+zbs uses `brew bundle check` for the selected Homebrew packages.
+It excludes tools that you manage separately. For DevOps, it checks
+only the local command paths. It does not run the clients or load the
+HashiCorp tap.
 It tests both font weights and three terminal symbols with CoreText.
 For Neovim, it compares each plugin commit with the lock file.
-It starts each Mason tool with `--version`.
+It starts each required Mason tool with `--version`.
 For Rust, it compares the commands on `PATH` with the active rustup toolchain.
 
 A restricted process can get incorrect results from system services.
@@ -214,12 +228,14 @@ You can use `--apply` without a previous preview.
 Without `--components` or `--select`, both commands use the saved selection.
 This also applies to `zbs plan` in Zsh.
 Without a saved selection, these commands use the v0.2.0 components.
-Select `ruby`, `ios`, `android`, `jvm` and `flutter` explicitly or use `all`.
+Select `ruby`, `ios`, `android`, `jvm`, `flutter`, `dotnet`, `php`, `devops`,
+`elixir`, `lua` and `zig` explicitly or use `all`.
 The wizard starts with the shell, Git and security checks in this case.
 
 ## Installation problems
 
-- If an older standalone Python CLI reports `Brewfile differs from scripts/components.json`,
+- If an older standalone Python CLI reports `Brewfile differs from scripts/components.json`
+  or `Invalid Homebrew package name`,
   run `./install.sh --check` in the updated checkout. If it passes, use
   `./install.sh --plan --select` and `./install.sh` from that checkout.
   Older CLIs cannot interpret conditional packages. Keep the full Brewfile intact.

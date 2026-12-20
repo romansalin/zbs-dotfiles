@@ -1,9 +1,12 @@
 """Separate missing tools from user-managed platform setup in zbs doctor."""
 
 import json
+import re
 
 from . import stacks
+from .snapshots import read_json
 from .stacks import Tools, android_sdk, command, executable, jdk, setting, user_tool
+from .toolchains import COMMANDS, DOTNET_ROOTS, MASON_SERVERS, mason_bin
 
 
 def optional(label, value, hint):
@@ -168,6 +171,7 @@ def java(tools, deep):
 
 def checks(ws, groups, deep, read):
     tools = Tools(ws.home)
+    yield from toolchain_checks(tools, groups, deep)
     if "ruby" in groups:
         yield required(
             "Ruby provider",
@@ -252,3 +256,134 @@ def flutter(tools):
         )
     elif dart_launcher.resolve() != dart.resolve():
         yield "Dart on PATH", "INFO", "Different Dart launcher. Check the project SDK."
+
+
+def dotnet_checks(tools, launcher, deep):
+    root = tools.toolchains.dotnet_root(launcher)
+    # Apphosts can use a different runtime from the dotnet CLI.
+    for key in DOTNET_ROOTS:
+        configured = setting(key)
+        if not configured:
+            continue
+        if not executable(configured / "dotnet") and not any(
+            p.is_file() for p in configured.glob("host/fxr/*/libhostfxr.dylib")
+        ):
+            yield key, "REVIEW", "Check the runtime directory. No .NET host found."
+        elif root and configured.resolve() != root:
+            yield key, "INFO", "Apphost runtime differs from the dotnet launcher."
+    if launcher and "shims" in launcher.parts:
+        yield (
+            ".NET SDK",
+            "INCOMPLETE",
+            "Check dotnet --list-sdks in the project. The manager shim was not run.",
+        )
+        if deep:
+            yield (
+                "NuGet",
+                "INCOMPLETE",
+                "Check dotnet nuget --help with the selected SDK.",
+            )
+        return
+    sdks = (
+        sorted(path for path in root.glob("sdk/*/dotnet.dll") if path.is_file())
+        if root
+        else []
+    )
+    yield required(
+        ".NET SDK",
+        ", ".join(path.parent.name for path in sdks),
+        "Select an SDK. A host or runtime alone is insufficient.",
+    )
+    if deep:
+        nuget = [
+            path.parent.name
+            for path in sdks
+            if (path.parent / "NuGet.CommandLine.XPlat.dll").is_file()
+        ]
+        yield required(
+            "NuGet", ", ".join(nuget), "Check the NuGet files in the selected SDK."
+        )
+
+
+def toolchain_checks(tools, groups, deep):
+    for group in groups:
+        launchers = {}
+        for package, names in COMMANDS.get(group, {}).items():
+            for name in names:
+                path = command(name)
+                label = name
+                if not path and name in MASON_SERVERS:
+                    mason = mason_bin(tools.home) / name
+                    if executable(mason):
+                        path = mason
+                        label = f"Neovim · {name}"
+                launchers[name] = path
+                if not path:
+                    provider = tools.toolchains.provider(package, names)
+                    hint = (
+                        f"Check {provider}."
+                        if provider
+                        else "Select a version or repeat setup."
+                    )
+                    yield label, "REVIEW", f"Missing on PATH. {hint}"
+                elif "shims" in path.parts:
+                    yield (
+                        label,
+                        "INFO",
+                        f"Manager shim at {path}. Verify the project version.",
+                    )
+                else:
+                    yield label, "PASS", str(path.resolve() if deep else path)
+                if name == "dotnet":
+                    yield from dotnet_checks(tools, path, deep)
+        if deep:
+            if group == "zig":
+                yield from zig_versions(tools.home, launchers)
+            for name in {
+                "dotnet": ("omnisharp",),
+                "php": ("intelephense",),
+                "devops": ("terraform-ls", "helm_ls"),
+            }.get(group, ()):
+                path = command(name)
+                if name == "omnisharp" and not path:
+                    path = command("OmniSharp")
+                yield optional(name, path, "Optional Neovim language server.")
+
+
+def zig_series(home, name, launcher):
+    """Use local install metadata only. Never run a project version manager."""
+    if not launcher or "shims" in launcher.parts:
+        return None
+    for directory in launcher.resolve().parents:
+        if directory.parent.name == name and directory.parent.parent.name in (
+            "Cellar",
+            "installs",
+        ):
+            version = directory.name.split("_")[0]
+            match = re.fullmatch(r"(\d+\.\d+)\.\d+", version)
+            if match:
+                return match[1]
+    if name == "zls" and launcher == mason_bin(home) / name:
+        receipt = launcher.parent.parent / "packages/zls/mason-receipt.json"
+        if receipt.is_file():
+            try:
+                source = read_json(receipt)["source"]["id"]
+                match = re.fullmatch(
+                    r"pkg:github/zigtools/zls@v?(\d+\.\d+)\.\d+", source
+                )
+                if match:
+                    return match[1]
+            except (OSError, ValueError, TypeError, KeyError):
+                pass
+    return None
+
+
+def zig_versions(home, launchers):
+    zig = zig_series(home, "zig", launchers["zig"])
+    zls = zig_series(home, "zls", launchers["zls"])
+    if zig and zls and zig != zls:
+        yield (
+            "Zig and ZLS",
+            "REVIEW",
+            f"Different release series ({zig} and {zls}). Check ZLS compatibility.",
+        )

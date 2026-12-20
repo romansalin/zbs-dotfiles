@@ -96,9 +96,11 @@ case "${0##*/}:$1" in
       mkdir -p "$(dirname "$plugin")"
       cp -R "$HOME/../plugin" "$plugin"
     fi
-    for name in stylua shfmt lua-language-server; do
-      ln -sf /usr/bin/true "$HOME/.local/share/nvim/mason/bin/$name"
-    done ;;
+    if [ "$2" = "-u" ]; then
+      for name in ${7#* }; do
+        ln -sf /usr/bin/true "$HOME/.local/share/nvim/mason/bin/$name"
+      done
+    fi ;;
 esac
 """)
         binary.chmod(0o755)

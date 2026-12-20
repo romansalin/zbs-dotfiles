@@ -5,6 +5,7 @@ import re
 from . import terminal, wizard
 from .snapshots import INACTIVE, PROFILE, safe
 from .stacks import STACKS
+from .toolchains import TERRAFORM
 from .workspace import Workspace
 
 GIT_IGNORE = ".config/git/ignore"
@@ -88,9 +89,14 @@ def declarations(spec):
         ("cask", spec.get("casks", {}).items()),
     ):
         for name, app in entries:
-            if not re.fullmatch(r"[a-z0-9][a-z0-9@+_.-]*", name):
+            if (kind, name) != ("brew", TERRAFORM) and not re.fullmatch(
+                r"[a-z0-9][a-z0-9@+_.-]*", name
+            ):
                 raise ValueError("Invalid Homebrew package name.")
             line = f'{kind} "{name}"'
+            if name == TERRAFORM:
+                # Grant trust only to the reviewed formula, never the whole tap.
+                line += ", trusted: true"
             if app is not None:
                 if not re.fullmatch(r"/Applications/[\w .+-]+\.app", app):
                     raise ValueError("Invalid macOS application path.")

@@ -78,6 +78,7 @@ def test_pins_distinguish_missing_and_changed(tmp_path, monkeypatch):
 
 
 def test_deep_checks_continue_after_mason_failure(ws, monkeypatch):
+    monkeypatch.setenv("PATH", str(ws.home / "bin"))
     monkeypatch.setattr(diagnostics, "restricted_host", lambda: False)
     monkeypatch.setattr(diagnostics, "homebrew", lambda *_: "OK")
     monkeypatch.setattr(diagnostics, "fonts", lambda *_: "OK")
