@@ -12,7 +12,7 @@ from . import terminal, wizard
 from .components import GIT_IGNORE, extensions, packages
 from .snapshots import PROFILE
 from .stacks import Tools
-from .toolchains import TERRAFORM, mason_tools
+from .toolchains import TERRAFORM, mason_tools, missing_mason
 from .workspace import Workspace, output
 
 
@@ -152,23 +152,28 @@ def inventory(ws: Workspace, groups, names) -> Software:
                 )
     terminal.section("Software")
     tools = Tools(ws.home)
-    skip = tools.exclusions(groups)
+    prefix = Path(output("brew", "--prefix", env=env)) if shutil.which("brew") else None
+    installed = {
+        kind: set(output("brew", "list", option, "-1", env=env).splitlines())
+        if prefix
+        else set()
+        for kind, option in (("brew", "--formula"), ("cask", "--cask"))
+    }
+    if prefix:
+        installed["brew"].update(
+            name
+            for kind, name, *_ in packages(ws, groups)
+            if kind == "brew" and (prefix / "opt" / name).is_dir()
+        )
+    if "terraform" in installed["brew"]:
+        installed["brew"].add(TERRAFORM)
+    skip = tools.exclusions(groups, installed["brew"])
     for package, reason in skip.items():
         terminal.row(f"Skip {package}", reason)
     catalog = tuple(packages(ws, groups, skip=skip))
     brewfile = []
-    prefix = Path(output("brew", "--prefix", env=env)) if shutil.which("brew") else None
-    for kind, option in (("brew", "--formula"), ("cask", "--cask")):
+    for kind, have in installed.items():
         items = [(name, app, line) for k, name, app, line in catalog if k == kind]
-        have = (
-            set(output("brew", "list", option, "-1", env=env).splitlines())
-            if shutil.which("brew")
-            else set()
-        )
-        if prefix and kind == "brew":
-            have.update(n for n, _, _ in items if (prefix / "opt" / n).is_dir())
-        if kind == "brew" and "terraform" in have:
-            have.add(TERRAFORM)
         new = []
         for name, app, line in items:
             if name not in have and not (app and Path(app).is_dir()):
@@ -206,7 +211,10 @@ def inventory(ws: Workspace, groups, names) -> Software:
     missing = preview_extensions(extensions(ws, groups))
     if "rust" in groups:
         terminal.row("Rust", "Stable toolchain and components")
-    mason = mason_tools(ws, groups)
-    if mason:
-        terminal.row("Neovim", "Restore plugins. Mason tools: " + ", ".join(mason))
+    mason = missing_mason(ws.home, mason_tools(ws, groups))
+    if "nvim" in groups:
+        terminal.row(
+            "Neovim",
+            "Restore plugins. Mason tools: " + (", ".join(mason) or "none missing"),
+        )
     return Software(tuple(brewfile), missing, tuple(tools.shell_tools(groups)), mason)

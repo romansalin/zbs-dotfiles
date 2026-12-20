@@ -30,7 +30,7 @@ COMMANDS = {
     "lua": {name: (name,) for name in ("lua", "luarocks", *LUA_EDITOR)},
     "zig": {"zig": ("zig",), "zls": ("zls",)},
 }
-# These formulae would pull in a second runtime for an external toolchain.
+# A new formula can upgrade its dependencies even under bundle --no-upgrade.
 REQUIRES = {
     "composer": "php",
     "elixir": "erlang",
@@ -76,6 +76,11 @@ def mason_tools(ws, groups):
         or not command(name)
         or executable(mason_bin(ws.home) / name)
     )
+
+
+def missing_mason(home, names):
+    root = mason_bin(home)
+    return tuple(name for name in names if not executable(root / name))
 
 
 @dataclass
@@ -162,34 +167,28 @@ class Toolchains:
             manager = self.manager(names[0])
         return manager
 
-    def brew_owned(self, package, path):
-        if not self.prefix or not isinstance(path, Path):
-            return False
-        opt = self.prefix / "opt" / package
-        return opt.is_dir() and path.resolve().is_relative_to(opt.resolve())
-
-    def exclusions(self, groups):
+    def exclusions(self, groups, installed=()):
         skip = {}
         for group in groups:
             formulas = COMMANDS.get(group, {})
-            external = set()
             for package, names in formulas.items():
                 provider = self.provider(package, names)
                 if provider:
                     skip[package] = f"Keep {provider}"
-                    if not self.brew_owned(package, provider):
-                        external.add(package)
+                elif package in installed:
+                    skip[package] = "Keep the installed Homebrew formula"
                 elif package in LUA_EDITOR and "nvim" in groups:
                     skip[package] = "Use Neovim's Mason installation"
-            if group == "elixir" and "elixir" in external:
+            if group == "elixir" and "elixir" in skip:
                 skip.setdefault(
                     "erlang", "Select OTP for the existing Elixir installation"
                 )
+            # Propagate skips in dependency order (OTP -> Elixir -> ElixirLS).
             for package in formulas:
                 runtime = REQUIRES.get(package)
-                if runtime in external:
+                if runtime in skip:
                     skip.setdefault(
-                        package, f"Add manually for the existing {runtime} toolchain"
+                        package,
+                        f"Add manually to preserve the existing {runtime} toolchain",
                     )
-                    external.add(package)
         return skip

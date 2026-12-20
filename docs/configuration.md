@@ -59,7 +59,9 @@ Use this procedure after a change to `dot_config/zsh/aliases.zsh` in the source.
 
 In LazyVim, enter `:Mason` to see the language tools.
 Mason supplies shfmt. For Lua Language Server and StyLua, zbs reuses
-commands on PATH. Mason supplies the missing tools for Neovim.
+commands on PATH. Keep custom PATH entries in `~/.config/zsh/local.zsh`
+even if you select only Neovim. After plugin restore, zbs asks Mason
+to install only tools that are still missing.
 VS Code extensions do not install language servers for Neovim.
 To find a key mapping in LazyVim, press **Space s k** in normal mode.
 

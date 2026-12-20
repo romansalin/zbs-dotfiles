@@ -96,7 +96,8 @@ case "${0##*/}:$1" in
       mkdir -p "$(dirname "$plugin")"
       cp -R "$HOME/../plugin" "$plugin"
     fi
-    for name in stylua shfmt lua-language-server; do
+    [ "$2" = "-u" ] || exit 0
+    for name in ${7#* }; do
       ln -sf /usr/bin/true "$HOME/.local/share/nvim/mason/bin/$name"
     done ;;
 esac

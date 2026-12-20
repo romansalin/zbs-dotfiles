@@ -142,7 +142,7 @@ only the local command paths. It does not run the clients or load the
 HashiCorp tap.
 It tests both font weights and three terminal symbols with CoreText.
 For Neovim, it compares each plugin commit with the lock file.
-It starts each Mason tool from the installation plan with `--version`.
+It starts each required Mason tool with `--version`.
 For Rust, it compares the commands on `PATH` with the active rustup toolchain.
 
 A restricted process can get incorrect results from system services.

@@ -23,6 +23,7 @@ from .snapshots import (
     state,
 )
 from .software import Software, install_extensions, inventory
+from .toolchains import mason_tools, missing_mason
 from .workspace import Workspace, git_environment, output, run
 
 
@@ -385,21 +386,23 @@ def finish_install(ws, plan):
         if state(ws.home, [name])[name] != expected:
             raise ValueError("Neovim changed the approved lock file during restore.")
         verify_plugins(lock, data)
-        run(
-            "nvim",
-            "--headless",
-            "-u",
-            "NONE",
-            "-i",
-            "NONE",
-            '+lua vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/mason.nvim"); require("mason").setup()',
-            "+MasonInstall " + " ".join(plan.software.mason),
-            "+qa",
-            env=git_environment(NVIM_APPNAME="nvim"),
-        )
-        mason = data / "mason/bin"
-        for tool in plan.software.mason:
-            if not os.access(mason / tool, os.X_OK):
-                raise ValueError("Missing Mason tool: " + tool)
+        # LazyVim can supply some of the approved tools during restore.
+        missing = missing_mason(ws.home, plan.software.mason)
+        if missing:
+            run(
+                "nvim",
+                "--headless",
+                "-u",
+                "NONE",
+                "-i",
+                "NONE",
+                '+lua vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/mason.nvim"); require("mason").setup()',
+                "+MasonInstall " + " ".join(missing),
+                "+qa",
+                env=git_environment(NVIM_APPNAME="nvim"),
+            )
+        missing = missing_mason(ws.home, mason_tools(ws, plan.groups))
+        if missing:
+            raise ValueError("Missing Mason tool: " + ", ".join(missing))
     run("tldr", "--update")
     print("Select Mocha in iTerm2. Open a new terminal tab and enter zbs doctor.")

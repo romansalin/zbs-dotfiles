@@ -126,14 +126,35 @@ def test_manager_must_have_the_relevant_installation(ws, monkeypatch, manager, e
 
 
 @pytest.mark.parametrize(
-    "formula,expected", [("php", {"php"}), ("php@8.3", {"php", "composer"})]
+    "group,formula,command,blocked",
+    [
+        ("php", "php", "php", {"php", "composer"}),
+        ("php", "php@8.3", "php", {"php", "composer"}),
+        ("elixir", "erlang", "erl", {"erlang", "elixir", "elixir-ls"}),
+        ("elixir", "elixir", "elixir", {"erlang", "elixir", "elixir-ls"}),
+        ("lua", "lua", "lua", {"lua", "luarocks"}),
+        ("zig", "zig", "zig", {"zig", "zls"}),
+    ],
 )
-def test_only_default_brew_runtime_can_supply_dependency(ws, formula, expected):
-    binary(ws.home / "brew/opt" / formula / "bin/php")
+def test_new_formula_cannot_upgrade_existing_brew_runtime(
+    ws, group, formula, command, blocked
+):
+    binary(ws.home / "brew/opt" / formula / "bin" / command)
 
-    skip = Tools(ws.home).exclusions(["php"])
+    skip = Tools(ws.home).exclusions([group])
 
-    assert set(skip) == expected
+    assert set(skip) == blocked
+
+
+def test_unlinked_brew_zig_also_blocks_zls(ws, monkeypatch):
+    binary(ws.home / "bin/brew")
+    monkeypatch.setattr(
+        software, "output", Mock(side_effect=[str(ws.home / "brew"), "zig", ""])
+    )
+
+    plan = software.inventory(ws, ["zig"], [])
+
+    assert not plan.brewfile
 
 
 def test_dotnet_brew_wrapper_resolves_sdk_and_nuget(ws):
@@ -247,8 +268,8 @@ def test_lua_editor_packages_have_one_provider(ws, monkeypatch, nvim, provider):
 
     for name in LUA_EDITOR:
         assert (f'brew "{name}"' in plan.brewfile) == (provider == "none" and not nvim)
-        assert (name in plan.mason) == (nvim and provider != "path")
-    assert plan.mason == mason_tools(ws, groups)
+        assert (name in plan.mason) == (nvim and provider == "none")
+        assert (name in mason_tools(ws, groups)) == (nvim and provider != "path")
     if provider == "mason":
         assert rows(ws, "lua")["Neovim · stylua"][0] == "PASS"
 

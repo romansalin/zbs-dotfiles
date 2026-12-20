@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
-from .toolchains import COMMANDS, Toolchains, command, executable, setting
+from .toolchains import COMMANDS, LUA_EDITOR, Toolchains, command, executable, setting
 
 STACKS = set(COMMANDS) | {"ruby", "ios", "android", "jvm", "flutter"}
 APPLICATIONS = Path("/Applications")
@@ -234,6 +234,12 @@ class Tools:
             or setting("FLUTTER_HOME")
         ):
             yield "Flutter"
+        if (
+            "nvim" in groups
+            and "lua" not in groups
+            and any(command(name) for name in LUA_EDITOR)
+        ):
+            yield "Neovim Lua tools"
         for group in groups:
             if any(
                 self.toolchains.provider(pkg, names)
@@ -241,9 +247,9 @@ class Tools:
             ):
                 yield group
 
-    def exclusions(self, groups):
+    def exclusions(self, groups, installed=()):
         """Return skipped catalog entries and reasons for both plan and doctor."""
-        skip = self.toolchains.exclusions(groups)
+        skip = self.toolchains.exclusions(groups, installed)
         if "ruby" in groups:
             provider = self.ruby_provider or self.ruby_config
             if provider:

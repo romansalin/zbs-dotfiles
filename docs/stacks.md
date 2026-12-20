@@ -14,6 +14,12 @@ The preview lists the software to install and explains which existing
 tools zbs can reuse. The full Brewfile is a catalog. Running it directly bypasses these
 checks and can install a second SDK.
 
+When you already have PHP, Erlang, Elixir, Lua or Zig, check the **Skip**
+rows for tools that depend on the installed runtime. Homebrew can upgrade
+a runtime when it installs a new formula, even with `--no-upgrade`.
+To keep your version, zbs leaves these additions to you. Use your existing
+manager to add a compatible version of each missing tool.
+
 After setup, open a new terminal tab and run `zbs doctor`. Use
 `zbs doctor --deep` for additional checks. An **INFO** row describes an
 optional tool or manual step. **REVIEW** and **INCOMPLETE** affect the exit
