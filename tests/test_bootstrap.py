@@ -170,10 +170,11 @@ def test_only_selected_servers_use_existing_launchers(startup, selection, server
         end
       end} end
     vim.fn.executable=function() return 1 end
-    vim.fn.exepath=function() return "" end"""
+    vim.fn.exepath=function(cmd) return cmd=="lua-language-server" and "" or "/tools/" .. cmd end"""
 
     if selection == "nvim,zig,elixir":
         stub += """
+        vim.fn.exepath=function() return "" end
         vim.fn.executable=function(cmd) return cmd:find("/mason/bin/") and 1 or 0 end"""
 
     result = start("--cmd", stub)
@@ -183,6 +184,13 @@ def test_only_selected_servers_use_existing_launchers(startup, selection, server
     if server:
         assert sorted(servers) == server.split()
         assert all(opts["mason"] is False for opts in servers.values())
+        if "zls" in servers:
+            expected = (
+                marker.parent / ".local/share/nvim/mason/bin/zls"
+                if "elixir" in selection
+                else Path("/tools/zls")
+            )
+            assert servers["zls"]["cmd"] == [str(expected)]
     else:
         assert not servers
 
@@ -217,3 +225,39 @@ def test_lazyvim_uses_one_lua_provider(startup, external):
         assert opts["servers"]["lua_ls"]["mason"] is False
     else:
         assert not opts["servers"]
+
+
+@pytest.mark.parametrize("enabled", [True, False])
+def test_helm_filetypes_require_a_chart_and_selected_server(startup, enabled):
+    start, marker, _, _ = startup
+    profile = marker.parent / ".config/zbs/components"
+    profile.parent.mkdir(parents=True)
+    profile.write_text("shell,nvim,devops\n" if enabled else "shell,nvim\n")
+    for directory in ("chart", "plain"):
+        folder = marker.parent / directory
+        (folder / "templates").mkdir(parents=True)
+        for path in (
+            "templates/deployment.yaml",
+            "templates/_helpers.tpl",
+            "values.yaml",
+            "config.yaml",
+        ):
+            (folder / path).touch()
+    (marker.parent / "chart/Chart.yaml").touch()
+    stub = """lua vim.fn.exepath=function(cmd) return cmd=="helm_ls" and "/tools/helm_ls" or "" end"""
+    probe = """+lua local types = {}
+    for _,dir in ipairs({"chart", "plain"}) do
+      for _,path in ipairs({"templates/deployment.yaml","templates/_helpers.tpl","values.yaml","config.yaml"}) do
+        table.insert(types, vim.filetype.match({filename=vim.env.HOME .. "/" .. dir .. "/" .. path}) or "")
+      end
+    end
+    vim.fn.writefile(types, vim.env.HOME .. "/types")"""
+
+    result = start("--cmd", stub, probe)
+
+    assert result.returncode == 0, result.stderr
+    types = marker.with_name("types").read_text().splitlines()
+    assert types[:4] == (
+        ["helm", "helm", "yaml.helm-values", "yaml"] if enabled else types[4:]
+    )
+    assert types[4] == types[6] == types[7] == "yaml" and types[5] != "helm"

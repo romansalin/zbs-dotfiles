@@ -322,3 +322,48 @@ def test_zig_series_from_known_install_directories(ws, release, warning):
     assert ("Zig and ZLS" in checks) == warning
     if warning:
         assert checks["Zig and ZLS"][0] == "REVIEW"
+
+
+@pytest.mark.parametrize(
+    "key", [None, "DOTNET_ROOT", "DOTNET_ROOT_ARM64", "DOTNET_ROOT_X64"]
+)
+def test_dotnet_shim_cannot_prove_sdk_or_hide_broken_roots(ws, monkeypatch, key):
+    launcher = binary(ws.home / ".asdf/shims/dotnet")
+    monkeypatch.setenv("PATH", str(launcher.parent))
+    if key:
+        monkeypatch.setenv(key, str(ws.home / "missing"))
+
+    result = rows(ws, "dotnet")
+
+    assert result[".NET SDK"][0] == result["NuGet"][0] == "INCOMPLETE"
+    if key:
+        assert result[key][0] == "REVIEW"
+    assert "dotnet" in Tools(ws.home).exclusions(["dotnet"])
+
+
+def test_dotnet_apphost_can_use_another_runtime(ws, monkeypatch):
+    binary(ws.home / "bin/dotnet")
+    apphost = binary(ws.home / "other/dotnet")
+    monkeypatch.setenv("DOTNET_ROOT_X64", str(apphost.parent))
+
+    report = rows(ws, "dotnet")
+
+    assert report["DOTNET_ROOT_X64"][0] == "INFO"
+
+
+@pytest.mark.parametrize("external", [True, False])
+def test_zls_version_uses_the_server_selected_by_neovim(ws, external):
+    (ws.home / "bin").mkdir()
+    for name in ("zig", "zls") if external else ("zig",):
+        path = binary(ws.home / "brew/Cellar" / name / "0.15.2/bin" / name)
+        (ws.home / "bin" / name).symlink_to(path)
+    mason = binary(mason_bin(ws.home) / "zls")
+    receipt = mason.parent.parent / "packages/zls/mason-receipt.json"
+    receipt.parent.mkdir(parents=True)
+    receipt.write_text('{"source":{"id":"pkg:github/zigtools/zls@0.16.0"}}')
+
+    checks = rows(ws, "zig")
+
+    assert ("Zig and ZLS" in checks) == (not external)
+    if not external:
+        assert checks["Zig and ZLS"][0] == "REVIEW"

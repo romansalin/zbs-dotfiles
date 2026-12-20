@@ -45,6 +45,7 @@ MANAGERS = {
     "elixir": ("kiex",),
     "zig": ("zigup", "zvm"),
 }
+DOTNET_ROOTS = ("DOTNET_ROOT", "DOTNET_ROOT_ARM64", "DOTNET_ROOT_X64")
 DOTNET_SYSTEM = Path("/usr/local/share/dotnet")
 
 
@@ -91,9 +92,7 @@ class Toolchains:
     @cached_property
     def dotnet_roots(self):
         roots = [
-            setting("DOTNET_ROOT"),
-            setting("DOTNET_ROOT_ARM64"),
-            setting("DOTNET_ROOT_X64"),
+            *(setting(name) for name in DOTNET_ROOTS),
             self.home / ".dotnet",
             DOTNET_SYSTEM,
             DOTNET_SYSTEM / "x64",
@@ -136,7 +135,7 @@ class Toolchains:
         if package == "dotnet":
             if self.dotnet_roots:
                 return self.dotnet_roots[0]
-            for key in ("DOTNET_ROOT", "DOTNET_ROOT_ARM64", "DOTNET_ROOT_X64"):
+            for key in DOTNET_ROOTS:
                 if setting(key):
                     return key
         if package in MASON_SERVERS:

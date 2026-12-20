@@ -90,6 +90,27 @@ local function bootstrap()
   end
 end
 
+-- helm_ls accepts Helm filetypes. Leave unrelated YAML and templates alone.
+local function helm_filetypes()
+  local function template(path)
+    local root = vim.fs.root(path, "Chart.yaml")
+    if root and vim.startswith(path, root .. "/templates/") then
+      return "helm"
+    end
+  end
+  vim.filetype.add({
+    pattern = {
+      [".*/templates/.*%.ya?ml"] = template,
+      [".*/templates/.*%.tpl"] = template,
+      [".*/values%.ya?ml"] = function(path)
+        if vim.fn.filereadable(vim.fs.dirname(path) .. "/Chart.yaml") == 1 then
+          return "yaml.helm-values"
+        end
+      end,
+    },
+  })
+end
+
 -- Extend the existing LazyVim servers only when the project supplies the tools.
 local function language_servers()
   local profile = vim.env.HOME .. "/.config/zbs/components"
@@ -124,8 +145,14 @@ local function language_servers()
     if vim.tbl_contains(groups, group) then
       local mason = vim.fn.stdpath("data") .. "/mason/bin/" .. command
       -- Mason adds its bin directory after this plugin specification loads.
-      if vim.fn.executable(command) == 1 or vim.fn.executable(mason) == 1 then
+      local launcher = vim.fn.exepath(command)
+      if launcher ~= "" or vim.fn.executable(mason) == 1 then
         servers[server] = { mason = false }
+        if server == "zls" or server == "elixirls" then
+          servers[server].cmd = { launcher ~= "" and launcher or mason }
+        elseif server == "helm_ls" then
+          helm_filetypes()
+        end
       end
     end
   end

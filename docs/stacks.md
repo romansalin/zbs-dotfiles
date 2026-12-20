@@ -293,8 +293,11 @@ For Neovim, put `OmniSharp` or `omnisharp` on PATH.
    that installation. Use the same manager to add a missing SDK.
    See [Microsoft's macOS instructions](https://learn.microsoft.com/en-us/dotnet/core/install/macos).
 3. Run `zbs doctor --deep` to check SDK and NuGet files. If you use a
-   version manager, check the active version in the project. zbs does
-   not run the manager, restore packages or read NuGet sources.
+   version manager, check the active version in the project. A manager
+   shim alone gives **INCOMPLETE**. Check `DOTNET_ROOT`, `DOTNET_ROOT_ARM64`
+   and `DOTNET_ROOT_X64` if you see **REVIEW**. Application hosts can use
+   a different runtime from the CLI. zbs does not run the manager,
+   restore packages or read NuGet sources.
 
 ## PHP
 
@@ -332,8 +335,10 @@ Select `containers` separately if you need Docker CLI and Compose.
   A **PASS** for a command tells you that its file is executable.
 - Add `vscode` for [Kubernetes](https://marketplace.visualstudio.com/items?itemName=ms-kubernetes-tools.vscode-kubernetes-tools)
   and [HashiCorp Terraform](https://marketplace.visualstudio.com/items?itemName=hashicorp.terraform).
-  Neovim uses `terraform-ls` and `helm_ls` on PATH. Check the active
-  context and account before you use a client or an editor extension.
+  Neovim uses `terraform-ls` and `helm_ls`. With Helm LS, Neovim detects
+  templates and `values.yaml` in charts that contain `Chart.yaml`.
+  Check the active context and account before you use a client or an
+  editor extension.
 
 ## Elixir
 
@@ -381,4 +386,5 @@ Neovim uses `zls` on PATH.
 3. Run `zbs doctor --deep` to see where the launchers point. A manager
    shim can select a different version in each project. For Homebrew,
    asdf and mise, the check compares release series when the directory
-   names identify both versions.
+   names identify both versions. Neovim and zbs prefer ZLS on PATH.
+   If only Mason supplies ZLS, zbs checks its local installation receipt.
