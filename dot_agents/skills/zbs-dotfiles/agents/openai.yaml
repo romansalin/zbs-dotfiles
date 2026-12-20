@@ -1,4 +1,4 @@
 interface:
   display_name: "zbs · Dotfiles"
-  short_description: "Manage macOS, Git and Zsh settings with chezmoi"
-  default_prompt: "Use $zbs-dotfiles to find the active setting, verify it and explain where to save changes."
+  short_description: "Find shortcuts and check your Mac’s settings"
+  default_prompt: "Use $zbs-dotfiles to show me how to stage part of one file with my current Git shortcuts. Leave the index unchanged."
