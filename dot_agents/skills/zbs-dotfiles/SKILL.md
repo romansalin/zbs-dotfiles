@@ -98,6 +98,22 @@ package metadata to OSV. It also checks installed Homebrew formulae outside zbs.
 Run `zbs audit --secrets` from any directory for an offline scan of the zbs
 working tree and Git history. Check `scripts/managed.txt` before changing managed paths.
 
+## Manage settings with zbs
+
+Use `zbs status --json` for configuration and `zbs doctor` for tool checks.
+Inspect `zbs diff COMPONENT` before changes. Keep private output out of chat.
+For an authorized change, use `zbs sync` to apply selected files or save
+personal edits. Use `zbs edit vscode` for ambiguous changes. Never copy a
+rendered template into the source. Review each portable change before
+selecting **Update shared dotfiles**. Keep identity and machine data local.
+
+For an update request, check `docs/maintenance.md` and use `zbs update --check`
+for a static preview. Explain the selected channel and commit before trust.
+Get explicit approval for incoming code and the file plan. Preserve local edits.
+Never install software as part of an update. Use `zbs update --rollback`
+for the source and settings together. Use `zbs recover` to resume an
+approved operation. Never discard later work to force a rollback.
+
 ## Personal settings first
 
 For an individual preference, suggest a local override by default. Only change

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
 import os
 import subprocess
 import sys
@@ -11,7 +12,7 @@ from contextlib import redirect_stderr
 from importlib import metadata
 from pathlib import Path
 
-from . import insights, recovery, wizard
+from . import configuration, insights, recovery, sync, transaction, wizard
 from .audit import Result, audit, report
 from .check import check
 from .components import selected
@@ -27,6 +28,10 @@ from .workspace import Workspace, run
 COMMANDS = {
     "menu": "Open the main menu",
     "insights": "Find shortcuts and workflows in local Atuin history",
+    "status": "Show selected files, personal settings and missing software",
+    "diff": "Compare rendered settings with files on this Mac",
+    "sync": "Review and synchronize selected changes",
+    "edit": "Edit personal or shared settings",
     "setup": "Choose components and preview installation",
     "plan": "Preview software and file changes, then exit",
     "apply": "Preview changes and ask for confirmation before installation",
@@ -75,6 +80,24 @@ def parser() -> argparse.ArgumentParser:
                 "--diff",
                 action="store_true",
                 help="Include file contents in the preview",
+            )
+        if name == "update":
+            cmd.add_argument(
+                "--check", action="store_true", help="Fetch and inspect the source only"
+            )
+            cmd.add_argument("--channel", choices=("stable", "main"))
+            cmd.add_argument(
+                "--rollback",
+                action="store_true",
+                help="Restore the previous revision and settings",
+            )
+        if name == "status":
+            cmd.add_argument("--json", action="store_true", help="Write a JSON report")
+        if name in ("diff", "sync", "edit"):
+            cmd.add_argument("component", nargs="?")
+        if name == "diff":
+            cmd.add_argument(
+                "--private", action="store_true", help="Show private file contents"
             )
         if name == "restore":
             cmd.add_argument("id", metavar="ID", nargs="?")
@@ -135,12 +158,19 @@ def parser() -> argparse.ArgumentParser:
 def menu_command() -> list[str]:
     """Return the same arguments a user would type at the shell prompt."""
     sections = {
+        "Settings": [
+            ("Status", "Check configuration and software", "status"),
+            ("Diff", "Compare settings", "diff"),
+            ("Sync", "Review and apply changes", "sync"),
+            ("Edit", "Open settings", "edit"),
+        ],
         "Security": [
             ("Offline", "Scan zbs files and history", "audit --secrets"),
             ("Online", "Send package data and plugin IDs", "audit"),
         ],
         "Recovery": [
             ("Backups", "List and verify backups", "backups --verify"),
+            ("Rollback", "Reverse the last update", "update --rollback"),
             ("Undo", "Review the last file change", "undo"),
             ("Restore", "Choose a backup to restore", "restore"),
             ("Recover", "Resume or roll back a restore", "recover"),
@@ -152,6 +182,7 @@ def menu_command() -> list[str]:
         ("Doctor", "Check this Mac", "doctor"),
         ("Update", "Fetch and preview changes", "update"),
         ("Components", "Choose tools and preview setup", "setup"),
+        ("Settings", "Status, diff, sync and edit", ""),
         ("Security", "Offline scan or online audit", ""),
         ("Recovery", "Backups, undo and restore", ""),
     ]
@@ -176,12 +207,42 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return 0
     if action == "insights":
         return insights.run(ws, args.days, args.json)
+    if action == "status":
+        configuration.status(ws, args.json)
+        return 0
+    if action == "diff":
+        with configuration.plan(ws) as current:
+            configuration.diff(current, args.component, args.private)
+        return 0
     allowed = ws.paths + [PROFILE]
+    if action == "update" and args.rollback:
+        if args.diff or args.check or args.channel:
+            raise ValueError("Use --rollback alone.")
+        transaction.recover(ws, "rollback")
+        return 0
+    if action in (
+        "apply",
+        "recover",
+        "edit",
+        "sync",
+        "update",
+        "restore",
+        "extensions",
+        "undo",
+    ) and transaction.pending(ws):
+        if action == "recover":
+            transaction.recover(ws, args.mode)
+            return 0
+        raise ValueError(
+            "Interrupted update. Run ./install.sh --recover or zbs update --rollback."
+        )
     if action == "recover":
         recovery.finish(ws.home, allowed, args.mode)
         return 0
     if action in (
         "apply",
+        "edit",
+        "sync",
         "update",
         "restore",
         "extensions",
@@ -197,14 +258,20 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return doctor(ws, args.deep)
     if action == "audit":
         return audit(ws, args.secrets, args.json)
-    if action == "backups":
+    if action == "sync":
+        sync.sync(ws, args.component)
+    elif action == "edit":
+        sync.edit(ws, args.component)
+    elif action == "backups":
         return list_backups(ws.home, allowed, args.verify)
     elif action == "restore":
-        recovery.restore(ws.home, select(ws.home, args.id), allowed, args.diff)
+        recovery.restore(
+            ws.home, select(ws.home, args.id), allowed, args.diff, root=ws.root
+        )
     elif action == "undo":
-        recovery.undo(ws.home, allowed, args.diff)
+        recovery.undo(ws, allowed, args.diff)
     elif action == "update":
-        update(ws, args.diff)
+        update(ws, args.diff, check=args.check, channel=args.channel)
     elif action == "check":
         check(ws, COMMANDS, render_only=args.render)
     elif action == "keys":
@@ -279,11 +346,19 @@ def main(argv: list[str] | None = None) -> int:
         EOFError,
         KeyboardInterrupt,
     ) as exc:
+        if args.command == "update" and (Path.home() / configuration.UPDATE).is_file():
+            print(
+                "If an update is pending, use zbs recover or zbs update --rollback.",
+                file=sys.stderr,
+            )
         if args.command == "insights":
             return insights.error(
                 "cancelled" if isinstance(exc, KeyboardInterrupt) else "source",
                 args.json,
             )
+        if args.command == "status" and args.json:
+            print(json.dumps({"error": "Cannot inspect configuration."}))
+            return 1
         if args.command == "audit" and args.json:
             return report(
                 [Result("zbs", "ERROR", str(exc) or "Cancelled.")], args.secrets, True

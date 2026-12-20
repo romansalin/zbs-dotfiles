@@ -97,6 +97,36 @@ def digest(data):
     return "absent" if data is None else hashlib.sha256(data).hexdigest()
 
 
+def project_settings(overrides, steps):
+    """Translate old literal keys into the new object structure in memory only."""
+    for step in steps:
+        moves = step.get("vscode", {})
+        if not isinstance(moves, dict):
+            raise ValueError("Invalid settings migration.")
+        for key, path in moves.items():
+            if (
+                not key
+                or not isinstance(path, list)
+                or not path
+                or not all(isinstance(item, str) and item for item in path)
+                or path[0] == key
+            ):
+                raise ValueError("Invalid VS Code key migration.")
+            if key not in overrides:
+                continue
+            target = overrides
+            for segment in path[:-1]:
+                target = target.setdefault(segment, {})
+                if not isinstance(target, dict):
+                    raise ValueError(
+                        "A personal setting blocks migration. Review vscode.json."
+                    )
+            if path[-1] in target:
+                raise ValueError("Conflicting personal keys. Review vscode.json.")
+            target[path[-1]] = overrides.pop(key)
+    return overrides
+
+
 def render_settings(home, shared):
     data = inputs(home, ("vscode.json",))["vscode.json"]
     expected = os.getenv("ZBS_EXPECTED_VSCODE")
@@ -105,6 +135,11 @@ def render_settings(home, shared):
     overrides = settings(data)
     if not overrides:
         return shared
+    # This file also runs as an isolated script from the trusted chezmoi source.
+    history = Path(__file__).resolve().parents[2] / "scripts/migrations.json"
+    if history.is_file():
+        steps = json.loads(history.read_text(), object_pairs_hook=unique)["steps"]
+        project_settings(overrides, steps)
     return (
         json.dumps(merge(json.loads(shared), overrides), indent=2, ensure_ascii=False)
         + "\n"
@@ -196,7 +231,7 @@ if __name__ == "__main__":
         sys.stdout.buffer.write(
             render_settings(Path(sys.argv[1]), sys.argv[2]).encode("utf-8")
         )
-    except (OSError, ValueError, RecursionError):
+    except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError):
         sys.exit(
             "Cannot render VS Code settings. Check ~/.config/zbs/local/vscode.json and preview again."
         )

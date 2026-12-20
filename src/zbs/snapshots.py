@@ -92,8 +92,11 @@ def last(home):
     return data
 
 
-def record(home, ident, files, origins):
-    atomic_json(safe(home, LAST), {"backup": ident, "files": files, "origins": origins})
+def record(home, ident, files, origins, *, applied=None):
+    data = {"backup": ident, "files": files, "origins": origins}
+    if applied is not None:
+        data["applied"] = applied
+    atomic_json(safe(home, LAST), data)
 
 
 def backup(home, before, reason):

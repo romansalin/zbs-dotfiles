@@ -17,7 +17,7 @@ pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="macOS installa
 
 
 @contextmanager
-def terminal_session(repo, env, *args, command=("./install.sh",)):
+def terminal_session(repo, env, *args, command=("./install.sh",), expected=0):
     master, slave = pty.openpty()
     try:
         child = subprocess.Popen(
@@ -49,7 +49,7 @@ def terminal_session(repo, env, *args, command=("./install.sh",)):
                 assert time.monotonic() < deadline, "Wizard did not exit"
                 if select.select([master], [], [], 0.05)[0]:
                     os.read(master, 8192)
-            assert child.returncode == 0
+            assert child.returncode == expected
         finally:
             if child.poll() is None:
                 child.kill()
@@ -181,3 +181,60 @@ def test_return_cancels_file_changes_in_terminal(mac, mac_env, operation):
     assert (home / ".zshrc").read_bytes() == before
     assert cmd("git", "rev-parse", "HEAD") == head
     assert len(zbs.backups(home)) == 1
+
+
+def test_settings_menu_cancel_sync(mac, mac_env):
+    cmd, home, repo, _ = mac
+    cmd("./install.sh", "apply", "--components", "shell", answer="y\n")
+    (home / ".zshrc").write_text("# local change\n")
+
+    with terminal_session(repo, mac_env, "menu") as (wait_for, send):
+        wait_for(b"Esc Exit")
+        send(b"kkk\r")
+        wait_for(b"Esc Back")
+        send(b"jj\r")
+        screen = wait_for(b"Update shared dotfiles")
+        send(b"\r")
+
+    assert b"Choose direction" in screen
+    assert (home / ".zshrc").read_text() == "# local change\n"
+    assert len(zbs.backups(home)) == 1
+
+
+def test_reject_target_change_after_update_plan(mac, mac_env):
+    cmd, home, repo, remote = mac
+    cmd("./install.sh", "apply", "--components", "shell", answer="y\n")
+    head = cmd("git", "rev-parse", "HEAD")
+    (remote / "dot_zshrc").write_text("# upstream\n")
+    cmd("git", "commit", "-qam", "change", cwd=remote)
+
+    with terminal_session(repo, mac_env, "update", expected=1) as (wait_for, send):
+        wait_for(b"   Update ")
+        send(b"l\r")
+        preview = wait_for(b"   Update ")
+        (home / ".zshrc").write_text("# private-change\n")
+        send(b"l\r")
+        error = wait_for(b"Preview again.")
+
+    assert b"Apply the reviewed update" in preview
+    assert b"private-change" not in error
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert len(zbs.backups(home)) == 1
+
+
+def test_sync_file_selection(mac, mac_env):
+    cmd, home, repo, _ = mac
+    cmd("./install.sh", "apply", "--components", "shell", answer="y\n")
+    for name in (".zprofile", ".zshrc"):
+        (home / name).write_text("# changed\n")
+
+    with terminal_session(repo, mac_env, "sync", "shell") as (wait_for, send):
+        wait_for(b"Enter Preview")
+        send(b"j \r")
+        wait_for(b"Update shared dotfiles")
+        send(b"j\r")
+        wait_for(b"   Apply ")
+        send(b"l\r")
+
+    assert (home / ".zprofile").read_text() == "# changed\n"
+    assert (home / ".zshrc").read_bytes() == (repo / "dot_zshrc").read_bytes()

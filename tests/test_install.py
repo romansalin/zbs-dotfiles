@@ -175,7 +175,7 @@ def test_update_stops_before_merge(newer, reason):
         "./install.sh",
         "--update",
         answer="n\n" if reason == "cancel" else "y\n",
-        success=reason == "cancel",
+        success=reason in ("cancel", "target"),
     )
 
     assert cmd("git", "rev-parse", "HEAD") == old
@@ -188,7 +188,7 @@ def test_fast_forward(newer):
     original = (home / ".zshrc").read_bytes()
     tools = (home / "tools.log").read_bytes()
 
-    report = cmd("./install.sh", "--update", "--diff", answer="y\n")
+    report = cmd("./install.sh", "--update", "--diff", answer="y\ny\n")
 
     assert "Upstream change" in report
     assert cmd("git", "rev-parse", "HEAD") != old
@@ -210,7 +210,7 @@ def test_update_keeps_ignored_local_file(installed):
     original = cmd("git", "rev-parse", "HEAD")
     target = (home / ".zshrc").read_bytes()
 
-    cmd("./install.sh", "--update", answer="y\n", success=False)
+    cmd("./install.sh", "--update", answer="y\ny\n", success=False)
 
     assert cmd("git", "rev-parse", "HEAD") == original
     assert (repo / name).read_text() == "# personal"
@@ -234,7 +234,7 @@ def test_clean_mac_author_survives_reinstall_and_update(mac, mac_env):
         cmd("git", "config", "--file", str(home / ".gitconfig"), key, value)
     cmd(*install, answer="y\n")
     cmd("git", "commit", "--allow-empty", "-qm", "next", cwd=upstream)
-    cmd("./install.sh", "--update", answer="y\n")
+    cmd("./install.sh", "--update", answer="y\ny\n")
 
     assert cmd("git", "config", "user.name") == "Test Author"
     assert cmd("git", "config", "user.email") == "local@example.invalid"
@@ -288,7 +288,7 @@ def test_redirected_update_and_audit_stay_in_source(newer, mac_env):
         GIT_COMMON_DIR=str(other / ".git"),
     )
 
-    cmd("./install.sh", "--update", answer="y\n")
+    cmd("./install.sh", "--update", answer="y\ny\n")
     cmd("./install.sh", "--audit", "--secrets")
 
     assert (home / "scans").read_text().splitlines() == [str(repo)] * 2
@@ -315,7 +315,7 @@ def test_global_ignore_remains_private_after_apply_and_update(mac, link):
 
     cmd("./install.sh", "--apply", "--components", "git", answer="y\n")
     cmd("git", "commit", "--allow-empty", "-qm", "next", cwd=upstream)
-    cmd("./install.sh", "--update", answer="y\n")
+    cmd("./install.sh", "--update", answer="y\ny\n")
     cmd("git", "add", "--all", cwd=project)
 
     assert ignore.read_text() == ".env\n"

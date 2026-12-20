@@ -267,6 +267,13 @@ $zbs-dotfiles|Ask Codex about your shortcuts (ai)
 zbs|macdev|zbs menu|Open the main menu
 zbs --help|List commands and options
 zbs keys|Open the cheatsheet
+zbs status|Check selected files, personal settings and missing software
+zbs status --json|Print configuration status as JSON
+zbs diff|Compare the expected settings with this Mac
+zbs diff git|Check only Git settings
+zbs sync|Apply settings or save your changes
+zbs edit|Choose personal or shared settings to edit
+zbs edit vscode|Edit VS Code settings
 zbs local|Create and print ~/.config/zbs/local for personal settings
 cd "$(zbs local)"|Go to the directory for vscode.json, git.config, shell.zsh, packages.txt and extensions.txt
 zbs plan|Preview shared and personal changes and exit
@@ -283,7 +290,11 @@ zbs insights --days 7|Review the last seven days
 zbs insights --days 30 --json|Get aggregate workflow statistics as JSON
 
 #zbs · updates and recovery
-zbs update|Preview an update
+zbs update|Review a revision, resolve conflicts and confirm the update
+zbs update --check|Fetch and inspect the source without running incoming templates
+zbs update --channel stable|Select the latest stable release
+zbs update --channel main|Select the main branch
+zbs update --rollback|Restore the previous revision and settings after an update
 zbs update --diff|Read the upstream patch before updating
 zbs backups|Show local backups
 zbs backups --verify|Check all backups

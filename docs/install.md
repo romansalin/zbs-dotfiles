@@ -135,6 +135,10 @@ You can [change the selection](maintenance.md#change-the-selection) later.
 6. Complete the [manual platform steps](stacks.md) for the selected tools.
 7. Repeat `zbs doctor`. Check for `All checks passed.` and read any **INFO** rows.
 
+Enter `zbs status` to check the selected configuration. Use
+[`zbs sync`](configuration.md#review-changes) to apply individual files
+without installing software.
+
 ## Check installed tools
 
 Open a new iTerm2 tab. Enter `zbs doctor --deep`.
@@ -286,6 +290,11 @@ zbs cannot verify older backups without integrity data.
 For a backup without `snapshot.json`, inspect the files and copy them manually.
 zbs does not apply unverified backups.
 
+If a saved selection uses a component name that the current version
+cannot read, `zbs undo` and `zbs restore` stop before changing files.
+To reverse the last migration, use [`zbs update --rollback`](maintenance.md#if-the-update-stops)
+to restore the source and selection together.
+
 Restore does not remove directories, packages, extensions or plugins.
 It does not change the Git history or the source.
 If the first installation had no previous selection, its restore sets
@@ -296,7 +305,11 @@ For other backups, examine `chezmoi diff` before you use `chezmoi apply`.
 
 ## If a restore stops
 
-A restore, installation or update can stop after zbs changes some files.
+For an interrupted update, follow [update recovery](maintenance.md#if-the-update-stops).
+Use `zbs update --rollback` to restore the revision and the settings together.
+The dismiss option applies to ordinary file recovery only.
+
+A restore or installation can stop after zbs changes some files.
 zbs keeps the backup and a local copy of the proposed files.
 Do not use `chezmoi apply` during recovery.
 

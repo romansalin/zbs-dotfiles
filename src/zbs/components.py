@@ -63,7 +63,9 @@ def omitted(ws: Workspace, groups, field):
 def targets(ws: Workspace, groups):
     skip = omitted(ws, groups, "paths")
     # Seed the global exclusions once. Users own the file from then on.
-    if "git" in groups:
+    if GIT_IGNORE in ws.paths and not any(
+        GIT_IGNORE == n or GIT_IGNORE.startswith(n + "/") for n in skip
+    ):
         ignore = safe(ws.home, GIT_IGNORE)
         if ignore.exists() or ignore.is_symlink():
             skip.add(GIT_IGNORE)

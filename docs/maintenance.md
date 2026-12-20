@@ -10,15 +10,10 @@ create `~/.config/zbs/local/vscode.json`. Then use `zbs local` and
 [apply your preferences](configuration.md#local-settings).
 
 An older installer cannot see a pre-existing `vscode.json` in its temporary
-preview. If you already have that file, keep it in place and do this once.
-
-1. Close VS Code. In the zbs source, check `git status` and `chezmoi status`.
-   Save any changes before you continue.
-2. Enter `zbs update` to fetch the revision. Review it and **cancel** the
-   installation. If you trust the revision, advance only the source with
-   `git merge --ff-only --no-overwrite-ignore '@{upstream}'`.
-3. Run `./install.sh plan` and `./install.sh apply` from the updated source.
-   The new installer reads your local file for both operations.
+preview. Keep that file in place. Use the
+[first transition procedure](#first-transition-to-the-new-updater) before
+you apply the settings. The new installer reads the local file during the
+preview and when it applies the configuration.
 
 If the old installer already stopped with **Personal change detected** for
 VS Code, check `chezmoi verify --include=files,symlinks` and review the saved
@@ -27,51 +22,142 @@ selection and current files. Only if they match what you want, use
 operation. The backup remains available. Otherwise follow the
 [recovery procedure](install.md#if-a-restore-stops).
 
+## First transition to the new updater
+
+Run `zbs update --help`. If it lists `--rollback`, go to
+[Update the configuration](#update-the-configuration).
+
+Older commands can stop when the catalog or the list of target files
+changes. They cannot run the new migrations or save a source rollback point.
+Before the first transition, make a separate copy of the source revision,
+the selection, the local settings directory and the managed files.
+
+1. Check `git status` in the source and `chezmoi status`. Save any edits.
+2. Fetch the trusted upstream with `git fetch --no-tags`. Use
+   `git rev-parse '@{upstream}'` to get the full commit ID.
+3. Replace COMMIT with that ID. Examine `git diff HEAD COMMIT`.
+   Check the component names and paths. Select a revision that still
+   accepts your current component names. Use the first revision with
+   the new updater if later releases rename your components.
+4. If you trust the changes, enter
+   `git merge --ff-only --no-overwrite-ignore COMMIT`. This step advances
+   the source only. Stop if Git reports a collision.
+5. Enter `./install.sh status`. Review `./install.sh diff` and use
+   `./install.sh sync` for the required files. Use `zbs setup` to save
+   an explicit selection if you have no selection file.
+
+Use the new command for subsequent updates. It can then follow the
+migration steps that start at your installed revision.
+
 ## Update the configuration
 
-The command `zbs update` uses the upstream branch of your zbs source.
-It keeps the component selection and [personal settings](configuration.md#local-settings)
-for this Mac. Apply pending edits to `vscode.json` with `zbs apply` first.
-It does not install packages, extensions or plugins.
+Enter `zbs update --check` to fetch and compare revisions. For the full
+source patch, enter `zbs update --check --diff`. The static preview reads
+Git objects. It cannot calculate the result of new templates. No incoming
+code runs during this check. Use a trusted Git transport, configuration
+and credential helpers. Review the commit ID. A version tag alone does
+not authenticate a publisher.
 
-1. Close applications that can change the target files.
-2. Enter `zbs update`.
-3. Examine the commit list and the file summary.
-4. To cancel, press **Return** at the confirmation prompt.
-5. For a full diff, enter `zbs update --diff`.
-6. If you trust the revision, select **Update** and press **Enter**.
-7. Open a new terminal tab.
-8. Enter `zbs doctor`.
-9. Enter `zbs plan` to identify new dependencies.
+| Command | Source |
+| --- | --- |
+| `zbs update` | The saved channel or, by default, the configured upstream branch |
+| `zbs update --channel stable` | The highest stable SemVer tag on the remote |
+| `zbs update --channel main` | The main branch on the remote |
+| `zbs update --diff` | The selected source with the full patch |
 
-The local status check disables the Git file system monitor. The preview
-fetches remote references with your configured Git transport. Use a trusted
-remote and Git configuration, including any credential helpers and hooks.
-After confirmation, zbs saves a backup before it advances the branch.
-zbs then applies the selected files with chezmoi.
-The backup does not move the Git branch to its previous commit.
+The channel uses the tracking remote or origin for an explicit channel.
+A confirmed channel choice stays local. A check does not save it.
+Stable accepts tags with or without a leading v. It skips prereleases
+and ignores build metadata for sorting. If no stable tag exists, it stops.
+A newer checkout stays in place. Divergent histories require manual review.
+
+1. Close VS Code and other applications that can write the files.
+2. Enter `zbs update --channel stable` for the latest stable release,
+   or use one of the other commands above.
+3. Check the source revision, changed files and catalog. Press **Enter**
+   to cancel. To trust that specific commit for rendering, select **Update**.
+   Incoming templates can run programs with your account permissions.
+4. Examine the selected components, dependencies, changes and conflicts.
+   New optional components stay off. Retired paths stay on disk and
+   can still affect your tools.
+5. Confirm the exact file plan. If inputs change, start the preview again.
+6. Open a new terminal tab. Enter `zbs status` and `zbs doctor`.
+7. Use `zbs plan` to check dependencies. Use `zbs apply` only if you
+   want to install the listed software. The updater does not install
+   packages, extensions or plugins. Review plugin changes before you
+   open Neovim. Editors can install plugins at startup.
+
+### Resolve a conflict
+
+zbs compares the current files with the old and new rendered settings.
+It checks the recorded fingerprints when available. It preserves local-only
+edits and can combine independent text changes. Review the combined result.
+When zbs cannot determine a safe result, select one of these actions.
+
+- **Keep local** preserves the local version. You can still see the difference
+  with `zbs diff`. Use `zbs sync` to save the change as a personal preference.
+- **Use incoming** replaces the file with the new settings, including
+  applicable personal preferences.
+- **Review diff** shows the file comparison and returns to the choice.
+  Use **Review full diff** only in a private terminal. It can show secrets.
+- **Resolve manually** stops the update. Edit or save your settings and
+  run the update again.
+- **Cancel** leaves the source and the target files in place.
+
+If the source has local edits, save them before the update. If the preview
+reports an ignored file collision, move the personal file to a safe location
+first. If new Git ignore rules would expose a local file, zbs stops before
+it changes the index. Check the affected paths with `git status --ignored`
+and move private files outside the source before you retry.
 
 ## If the update stops
 
-- If there is no upstream branch, examine `git branch -vv` in the source.
-  Use a remote that you trust.
-- For changes in the source, examine `git status` and `git diff`.
-  Save your work before you continue.
-- For changes to a target, enter `chezmoi diff`.
-  [Keep the necessary changes](configuration.md#shared-settings).
-- If the branches diverge, examine the commits in the source.
-  zbs does not merge different histories or rebase local commits.
-- If the target or component list changes, examine the new list first.
-  After approval, enter this command in the source.
+Enter `zbs status`. For a pending update, enter `zbs recover` to finish
+the approved file changes or `zbs update --rollback` to restore the previous
+revision and settings. Use `./install.sh update --rollback` in the source
+if the shell command is unavailable. If the source transition did not
+finish, select rollback. Check the revision and paths before confirmation.
 
-  ```sh
-  git merge --ff-only --no-overwrite-ignore '@{upstream}'
-  ```
+Rollback uses the verified backup for the most recent update. It restores
+the branch revision, channel, selection, managed files and operation record.
+It stops for a different branch, later edits or a damaged backup. Save later
+work separately before retrying. A subsequent file operation can invalidate
+the rollback point. Keep the backups and Git objects until verification.
+If you move the source after a completed update, you can still use sync.
+Return the source to its original location before you roll back that update.
+Do not move the source while an update or recovery is pending.
+If the checkout itself is damaged, preserve a copy before manual recovery.
+The local settings directory stays in place. Installed packages, extensions
+and plugins stay installed. Use their own tools to change them.
 
-  [Move an old selection](#move-an-old-selection) if necessary.
-  Then enter `./install.sh --plan` before a new installation.
-- If the source advanced but the file changes stopped, inspect `chezmoi status`.
-  Compare the files with the [backup](install.md#restore-a-backup).
+## Migration format
+
+The [migration history](../scripts/migrations.json) uses format 1.
+Append steps with consecutive integer versions. Keep published steps
+unchanged. The new updater checks the existing prefix and applies the
+remaining steps in order. A single update can cross several versions.
+
+```json
+{
+  "format": 1,
+  "steps": [
+    {"version": 1, "rename": {"oldtools": "tools"}},
+    {"version": 2, "move": {".oldrc": ".newrc"}, "remove": ["legacy"]},
+    {"version": 3, "vscode": {"old.option": ["[python]", "new.option"]}}
+  ]
+}
+```
+
+Each map uses old names as keys and new names as values. Use the catalog
+and managed list for additions. Update the corresponding source files and
+templates for changes to file structure. Use **move** to associate a new
+path with its old file. A move keeps the old path. Review edits at both
+paths. Use **remove** to retire a name before you reuse it. The optional **vscode** map moves a literal
+top-level key to a list of nested keys in memory. The personal file stays
+unchanged during updates. The next personal sync saves the new structure.
+If two keys conflict, review `vscode.json` manually before you continue.
+A backup that contains retired paths can fail the current path check.
+Use update rollback for the latest transition. Review older copies manually.
 
 ## Move an old selection
 
