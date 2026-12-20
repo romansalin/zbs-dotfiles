@@ -226,6 +226,9 @@ def flutter(tools):
             "Select an SDK with FVM or check Flutter and Dart on PATH.",
         )
         return
+    if stacks.is_shim(sdk):
+        yield "Flutter SDK", "INCOMPLETE", "Only a shim found. Check your SDK manager."
+        return
     launcher = command("flutter")
     if not launcher:
         yield (
@@ -245,6 +248,9 @@ def flutter(tools):
     dart = sdk.resolve().with_name("dart")
     if not executable(dart):
         yield "Flutter Dart", "REVIEW", "Check the Dart launcher in the Flutter SDK."
+        return
+    if stacks.is_shim(dart):
+        yield "Flutter Dart", "INCOMPLETE", "Check the Dart shim and the selected SDK."
         return
     yield "Flutter Dart", "PASS", str(dart)
     dart_launcher = command("dart")

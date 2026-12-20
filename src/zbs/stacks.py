@@ -30,6 +30,10 @@ def developer_dir():
     return Path(value) if value else None
 
 
+def is_shim(path):
+    return "shims" in path.parts or "shims" in path.resolve().parts
+
+
 def user_tool(path):
     return path and path.resolve().parent != Path("/usr/bin")
 
@@ -214,11 +218,7 @@ class Tools:
                 return root / "bin/flutter"
         # A launcher alone does not identify the installed SDK.
         active = command("flutter")
-        if (
-            active
-            and "shims" not in active.parts
-            and "shims" not in active.resolve().parts
-        ):
+        if active and not is_shim(active):
             return active
         cache = setting("FVM_CACHE_PATH") or self.home / "fvm/versions"
         for root in (

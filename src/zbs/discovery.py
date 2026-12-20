@@ -168,7 +168,7 @@ def sdk_evidence(tools):
     if (
         tools.flutter
         and tools.flutter != command("flutter")
-        and "shims" not in tools.flutter.parts
+        and not stacks.is_shim(tools.flutter)
     ):
         yield "flutter", "Flutter SDK"
     if setting("GOROOT") and executable(Path(os.environ["GOROOT"]) / "bin/go"):
