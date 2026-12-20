@@ -529,3 +529,25 @@ def test_malformed_settings_manual_guidance(onboarding_mac, mac_env):
 
     assert b"Cannot parse" in output and b"private-content" not in output
     assert path.read_text() == "{ invalid private-content"
+
+
+def test_back_does_not_approve_new_setting_value(onboarding_mac, mac_env):
+    _, home, repo, command = onboarding_mac
+    path = home / "Library/Application Support/Code/User/settings.json"
+
+    with terminal_session(repo, mac_env, "onboard", command=command, expected=1) as (
+        wait_for,
+        send,
+    ):
+        advance_to_plan(wait_for, send)
+        send(b"h")
+        wait_for(b"Skip migration")
+        send(b"h")
+        wait_for(b"Esc Cancel")
+        path.write_text('{"editor.tabSize": 8}')
+        send(b"\r")
+        wait_for(b"Inputs changed")
+
+    assert not (home / "tools.log").exists()
+    assert not (home / zbs.PROFILE).exists()
+    assert path.read_text() == '{"editor.tabSize": 8}'

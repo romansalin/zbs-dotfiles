@@ -52,7 +52,15 @@ def report(found):
     terminal.row(
         "Homebrew", f"{len(found.formulae)} formulae · {len(found.casks)} casks"
     )
-    terminal.row("VS Code", f"{len(found.extensions)} user extensions")
+    if found.extension_error:
+        terminal.row(
+            "VS Code",
+            "Cannot verify the extension index. Review it before selecting VS Code.",
+            "!",
+            "peach",
+        )
+    else:
+        terminal.row("VS Code", f"{len(found.extensions)} user extensions")
     if found.sdks:
         terminal.section("Toolchains on disk · check PATH separately")
         for group, reason in found.sdks:
@@ -247,6 +255,7 @@ def onboard(ws):
     }
     menu = wizard.Menu(list(ws.components), set(initial))
     kept = set()
+    reviewed = {}
     start = True
     while True:
         if start:
@@ -272,6 +281,13 @@ def onboard(ws):
             start = True
             continue
         groups = [name for name in menu.names if name in menu.enabled]
+        if "vscode" in groups and found.extension_error:
+            wizard.action(
+                "Check the VS Code extension index or omit VS Code.",
+                [("change", "Change selection")],
+                default="change",
+            )
+            continue
         names = targets(ws, groups)
         blocked = [
             name
@@ -299,6 +315,11 @@ def onboard(ws):
         if state(ws.home, [PROFILE]) != profile:
             raise ValueError(CHANGED)
         with configuration.plan(ws, groups) as baseline:
+            # Back can change the component set. Never carry a check mark
+            # over to a different value in a previously reviewed file.
+            for name, value in baseline.before.items():
+                if reviewed.setdefault(name, value) != value:
+                    raise ValueError(CHANGED)
             while True:
                 try:
                     edits = review(baseline, found, kept)

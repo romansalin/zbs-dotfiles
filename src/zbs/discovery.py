@@ -50,6 +50,7 @@ class Inventory:
     requested: frozenset[str]
     casks: frozenset[str]
     extensions: frozenset[str]
+    extension_error: bool = False
 
 
 def packages_at(folder):
@@ -107,7 +108,11 @@ def extension_ids(home):
         return frozenset()
     # The default profile index excludes stale version folders. Older installs
     # can have just the directory entries and the pending-removal list.
-    index = record(root / "extensions.json", 8 * 2**20)
+    path = root / "extensions.json"
+    index = record(path, 8 * 2**20)
+    error = "Cannot read the VS Code extension index."
+    if (path.exists() or path.is_symlink()) and not isinstance(index, list):
+        raise ValueError(error)
     active = None
     if isinstance(index, list):
         active = set()
@@ -115,12 +120,12 @@ def extension_ids(home):
             if not isinstance(item, dict) or not isinstance(
                 item.get("identifier"), dict
             ):
-                continue
+                raise ValueError(error)
             name = item["identifier"].get("id")
+            if not isinstance(name, str):
+                raise ValueError(error)
             meta = item.get("metadata")
-            if isinstance(name, str) and not (
-                isinstance(meta, dict) and meta.get("isBuiltin")
-            ):
+            if not (isinstance(meta, dict) and meta.get("isBuiltin")):
                 active.add(name.lower())
     removed = record(root / ".obsolete")
     return frozenset(
@@ -320,6 +325,12 @@ def discover(ws):
             "chezmoi source" if source.resolve() == ws.root else "Other chezmoi source"
         )
     paths = [*ws.paths, PROFILE, *(str(DIRECTORY / f) for f in FILES)]
+    try:
+        extensions = extension_ids(ws.home)
+        extension_error = False
+    except ValueError:
+        extensions = frozenset()
+        extension_error = True
     return Inventory(
         tuple(config),
         tuple(conflicts(ws, paths)),
@@ -329,5 +340,6 @@ def discover(ws):
         frozenset(formulae),
         frozenset(requested),
         frozenset(casks),
-        extension_ids(ws.home),
+        extensions,
+        extension_error,
     )

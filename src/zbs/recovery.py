@@ -9,7 +9,7 @@ from pathlib import Path
 from . import snapshots as s
 from . import terminal, wizard
 from .components import selected
-from .local import DIRECTORY
+from .local import DIRECTORY, ensure_directory
 from .workspace import Workspace
 
 
@@ -88,11 +88,12 @@ def _write(home, source, name, old, new):
     if new is None:
         target.unlink()
         return
-    target.parent.mkdir(
-        mode=0o700 if name.startswith(str(DIRECTORY) + "/") else 0o755,
-        parents=True,
-        exist_ok=True,
-    )
+    if Path(name).parent == DIRECTORY:
+        ensure_directory(home)
+    else:
+        # Resume can write a zbs manifest before the profile or local files.
+        mode = 0o700 if Path(name).parent == DIRECTORY.parent else 0o755
+        target.parent.mkdir(mode=mode, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / "entry"
         s.copy_entry(s.safe(source, name), staged)

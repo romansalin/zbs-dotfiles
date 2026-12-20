@@ -477,3 +477,50 @@ toolchains.DOTNET_SYSTEM = Path.home()/'test-dotnet'
     assert "Recommended components" in before and before == after
     assert not (home / "executed").exists()
     assert not (home / "tools.log").exists()
+
+
+@pytest.mark.parametrize("resume", [False, True])
+def test_first_import_creates_private_parents(ws, tmp_path, monkeypatch, resume):
+    from zbs import recovery, snapshots, wizard
+
+    local = ws.home / DIRECTORY
+    options = Options((), ("demo.extra",), ())
+    edits = options.select(ws.home, Local.load(ws.home), set(options.labels))
+    source = tmp_path / "staged"
+    edits.stage(source)
+    write(source / ".config/zbs/Brewfile", "# catalog")
+    names = [".config/zbs/Brewfile", *edits.paths]
+    before = snapshots.state(ws.home, names)
+    after = snapshots.state(source, names)
+    ident = snapshots.backup(ws.home, before, "before install")
+    recovery.stage(ws.home, ident, source, after, {})
+    monkeypatch.setattr(wizard, "confirm", lambda *_: True)
+    old = os.umask(0o022)
+    try:
+        if resume:
+            recovery.finish(ws.home, recovery.allowed_paths(ws), "resume")
+        else:
+            recovery.apply_preferences(ws.home, edits.paths, before, after)
+    finally:
+        os.umask(old)
+
+    assert local.parent.stat().st_mode & 0o777 == 0o700
+    assert local.stat().st_mode & 0o777 == 0o700
+    assert (local / "extensions.txt").stat().st_mode & 0o777 == 0o600
+
+
+def test_damaged_extension_index_cannot_confirm_stale_install(ws, capsys):
+    from zbs.onboarding import report
+
+    directory = ws.home / ".vscode/extensions"
+    (directory / "golang.go-1.0.0").mkdir(parents=True)
+    write(directory / "extensions.json", "{private-unreadable")
+
+    found = discover(ws)
+    report(found)
+    screen = capsys.readouterr().out
+
+    assert found.extension_error and not found.extensions
+    assert "Cannot verify" in screen and "private-unreadable" not in screen
+    with pytest.raises(ValueError, match="extension index"):
+        discovery.extension_ids(ws.home)
