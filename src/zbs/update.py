@@ -7,17 +7,35 @@ from pathlib import Path
 from . import recovery
 from .components import selected, targets
 from .installer import apply_files, render, source_check
+from .local import Local
 from .snapshots import PROFILE, backup, last, state
 from .wizard import confirm
-from .workspace import Workspace, git_environment, output, run
+from .workspace import Workspace, git_environment, output
 
 
 def git(ws: Workspace, *args):
-    return output("git", "-C", ws.root, *args)
+    # Git errors can echo private configuration values or a remote URL.
+    try:
+        return output(
+            "git",
+            "--no-pager",
+            "--no-optional-locks",
+            "-c",
+            "core.fsmonitor=false",
+            "-C",
+            ws.root,
+            *args,
+            stderr=subprocess.DEVNULL,
+        )
+    except subprocess.CalledProcessError:
+        raise ValueError(
+            f"Git {args[0]} failed. Check your Git configuration and upstream."
+        ) from None
 
 
 def update(ws: Workspace, detail):
     """Fetch only the configured upstream. Do not run incoming code before consent."""
+    local = Local.load(ws.home)
     ws.require_repository()
     source_check(ws)
     groups = selected(ws)
@@ -55,26 +73,29 @@ def update(ws: Workspace, detail):
             )
 
     clean()
-    run("git", "fetch", "--no-tags", "--", remote)
+    git(ws, "fetch", "--no-tags", "--", remote)
     tip = git(ws, "rev-parse", "--verify", upstream)
     if head == tip:
         print("zbs is up to date.")
         return
     if subprocess.call(
-        ["git", "merge-base", "--is-ancestor", head, tip], env=git_environment()
+        ["git", "merge-base", "--is-ancestor", head, tip],
+        env=git_environment(),
+        stderr=subprocess.DEVNULL,
     ):
         raise ValueError("Not a fast-forward. Resolve local commits manually.")
     print(f"{branch} {head[:10]} -> {tip[:10]}", flush=True)
-    run("git", "--no-pager", "log", "--oneline", f"{head}..{tip}")
-    run(
-        "git",
-        "--no-pager",
-        "diff",
-        "--no-ext-diff",
-        "--no-textconv",
-        "--patch" if detail else "--stat",
-        head,
-        tip,
+    print(git(ws, "log", "--oneline", f"{head}..{tip}"))
+    print(
+        git(
+            ws,
+            "diff",
+            "--no-ext-diff",
+            "--no-textconv",
+            "--patch" if detail else "--stat",
+            head,
+            tip,
+        )
     )
     if git(
         ws,
@@ -94,16 +115,18 @@ def update(ws: Workspace, detail):
     )
     if not confirm("Trust this revision and apply it?", "Update"):
         return
+    local.verify(ws.home)
     clean()
     ident = backup(ws.home, before, "before update " + head)
     with recovery.guidance(ws.home, ident):
-        run("git", "merge", "--ff-only", "--no-overwrite-ignore", tip)
+        git(ws, "merge", "--ff-only", "--no-overwrite-ignore", tip)
         with tempfile.TemporaryDirectory(prefix="zbs-update-") as tmp:
-            desired = render(ws, Path(tmp), groups, names)
+            local.verify(ws.home)
+            desired = render(ws, Path(tmp), groups, names, local)
             recovery.stage(
                 ws.home, ident, Path(tmp), desired, last(ws.home).get("origins", {})
             )
-        apply_files(ws, groups, names, before)
+        apply_files(ws, groups, names, before, local)
         recovery.finish(ws.home, ws.paths + [PROFILE], "resume", initial=True)
     print(
         "Updated. Open a new terminal tab. Use ./install.sh --plan for new dependencies."

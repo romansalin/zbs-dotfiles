@@ -52,7 +52,7 @@ the shortcut at least as often as the longer forms.
   to jump to a directory you visited. Replace `myproject` with part of its name.
 
 To add a personal alias, check the name with `whence -w pyt`.
-If the name is free, enter `zshlocal` and add the line below.
+If the name is free, add the line below to [shell.zsh](configuration.md#personal-shell-settings).
 Open a new tab to use it.
 
 ```zsh

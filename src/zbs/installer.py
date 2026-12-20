@@ -12,6 +12,7 @@ from pathlib import Path
 from . import recovery, terminal, wizard
 from .components import GIT_IGNORE, check_exports, targets
 from .diagnostics import verify_plugins
+from .local import DIRECTORY, Local, digest
 from .snapshots import (
     BASE,
     PROFILE,
@@ -27,7 +28,7 @@ from .toolchains import mason_tools, missing_mason
 from .workspace import Workspace, git_environment, output, run
 
 
-def render(ws: Workspace, folder, groups, names):
+def render(ws: Workspace, folder, groups, names, local):
     """Evaluate the chosen profile without changing the real home or chezmoi state."""
     env = {
         k: v
@@ -38,6 +39,9 @@ def render(ws: Workspace, folder, groups, names):
     profile = folder / PROFILE
     profile.parent.mkdir(parents=True)
     profile.write_text(",".join(groups) + "\n")
+    if "vscode" in groups and local.vscode is not None:
+        (folder / DIRECTORY).mkdir(mode=0o700)
+        (folder / DIRECTORY / "vscode.json").write_bytes(local.vscode)
     if "git" in groups and GIT_IGNORE not in names:
         # Reproduce the presence of a private ignore file without copying it.
         (folder / GIT_IGNORE).parent.mkdir(parents=True)
@@ -58,7 +62,7 @@ def render(ws: Workspace, folder, groups, names):
     run(*cm, "apply", "--include=files,dirs,symlinks", env=env)
     for name in names:
         if name.endswith((".zsh", ".zshrc", ".zprofile")):
-            run("zsh", "-n", folder / name)
+            run("zsh", "-dfn", folder / name, env=env)
     return state(folder, [*names, PROFILE])
 
 
@@ -100,8 +104,9 @@ def source_check(ws: Workspace):
         raise ValueError("zbs requires a chezmoi destination equal to HOME.")
 
 
-def apply_files(ws: Workspace, groups, names, before):
+def apply_files(ws: Workspace, groups, names, before, local):
     source_check(ws)
+    local.verify(ws.home)
     if state(ws.home, before) != before:
         raise ValueError("Targets changed. Inspect the backup and run the plan again.")
     profile = safe(ws.home, PROFILE)
@@ -124,7 +129,9 @@ def apply_files(ws: Workspace, groups, names, before):
                 (ws.home / parent).mkdir(
                     mode=0o700 if str(parent) in private else 0o755, exist_ok=True
                 )
-    run("chezmoi", "apply", "--include=files,symlinks", "--force", *paths)
+    # Guard even a change between the last check and the live template read.
+    env = git_environment(ZBS_EXPECTED_VSCODE=digest(local.vscode))
+    run("chezmoi", "apply", "--include=files,symlinks", "--force", *paths, env=env)
     if GIT_IGNORE in names:
         # The new file is now personal and excluded by .chezmoiignore.
         created = safe(ws.home, GIT_IGNORE)
@@ -151,24 +158,24 @@ def check_git_config(ws: Workspace):
                 "config",
                 "--file",
                 config,
-                "--name-only",
+                "--no-includes",
+                "-z",
                 "--get-regexp",
                 r"^(user\.(name|email)|core\.excludesfile|include(if\..*)?\.path)$",
             ],
             env=git_environment(),
             stdout=subprocess.PIPE,
-            text=True,
+            stderr=subprocess.DEVNULL,
             check=False,
         )
         if found.returncode not in (0, 1):
             raise ValueError(
                 "Cannot read ~/.config/git/config. Check your Git settings."
             )
-        if found.stdout and (
-            found.stdout.splitlines() != ["include.path"]
-            or output("git", "config", "--file", config, "--get", "include.path")
-            != "aliases.gitconfig"
-        ):
+        # Accept both generations of the managed file, never arbitrary includes.
+        aliases = b"include.path\naliases.gitconfig\0"
+        personal = b"include.path\n~/.config/zbs/local/git.config\0"
+        if found.stdout not in (b"", aliases, aliases + personal):
             raise ValueError(
                 "Preserve personal Git settings in ~/.gitconfig before selecting Git. See docs/install.md."
             )
@@ -180,6 +187,7 @@ class InstallationPlan:
 
     groups: tuple[str, ...]
     names: tuple[str, ...]
+    local: Local
     software: Software
     before: tuple[tuple[str, str | None], ...]
     after: tuple[tuple[str, str | None], ...]
@@ -187,10 +195,11 @@ class InstallationPlan:
     edits: tuple[str, ...]
 
     def verify(self, ws, folder):
+        self.local.verify(ws.home)
         current = Workspace(ws.root, ws.home)
         if current.components != ws.components or current.paths != ws.paths:
             raise ValueError("Source changed after preview. Preview again.")
-        render(current, folder, self.groups, self.names)
+        render(current, folder, self.groups, self.names, self.local)
         recovery.add_originals(folder, dict(self.originals))
         if state(folder, dict(self.before)) != dict(self.after):
             raise ValueError("Source changed after preview. Preview again.")
@@ -215,6 +224,7 @@ def startup_replacements(home, changes, before):
 
 
 def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=False):
+    local = Local.load(ws.home)
     check_layout(ws)
     if "nvim" in groups and os.getenv("NVIM_APPNAME", "nvim") != "nvim":
         raise ValueError("Unset NVIM_APPNAME or omit the Neovim component.")
@@ -222,7 +232,7 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
         check_git_config(ws)
     check_exports(ws)
     names = targets(ws, groups)
-    software = inventory(ws, groups, names)
+    software = inventory(ws, groups, names, local)
     sources = recovery.removed_files(
         ws, groups, restore_removed, apply and menu and wizard.interactive()
     )
@@ -245,12 +255,13 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
             "Install chezmoi with Homebrew to prepare the full preview?"
         ):
             return
+        local.verify(ws.home)
         run("brew", "install", "chezmoi")
     if apply:
         source_check(ws)
     with tempfile.TemporaryDirectory(prefix="zbs-plan-") as tmp:
         folder = Path(tmp)
-        after = render(ws, folder, groups, names)
+        after = render(ws, folder, groups, names, local)
         recovery.add_originals(folder, sources)
         after.update(state(folder, sources))
         changes = preview(ws.home, folder, before, after, detail)
@@ -263,6 +274,7 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
     plan = InstallationPlan(
         tuple(groups),
         tuple(names),
+        local,
         software,
         tuple(before.items()),
         tuple(after.items()),
@@ -279,7 +291,7 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
         terminal.row("At risk", ", ".join(software.shell_tools), "!", "peach")
         print(
             "  Replacing these files can hide tools found in this shell.\n"
-            "  Keep PATH, SDK variables and manager setup in ~/.config/zsh/local.zsh.\n"
+            "  Keep SDK setup in ~/.config/zbs/local/shell.zsh or the existing local.zsh.\n"
             "  Cancel and migrate those settings first if needed."
         )
     new = sum(before[n] is None for n in changes)
@@ -330,11 +342,12 @@ def apply_plan(ws, plan):
         origins = recovery.origins_after_install(
             ws, plan.groups, ident, {name for name, _ in plan.originals}
         )
+        plan.local.verify(ws.home)
         install_packages(plan)
         with tempfile.TemporaryDirectory(prefix="zbs-recheck-") as tmp:
             plan.verify(ws, Path(tmp))
             recovery.stage(ws.home, ident, Path(tmp), dict(plan.after), origins)
-        apply_files(ws, plan.groups, plan.names, before)
+        apply_files(ws, plan.groups, plan.names, before, plan.local)
         recovery.finish(ws.home, ws.paths + [PROFILE], "resume", initial=True)
         finish_install(ws, plan)
 
@@ -344,7 +357,17 @@ def install_packages(plan):
         with tempfile.TemporaryDirectory(prefix="zbs-brew-") as tmp:
             brewfile = Path(tmp) / "Brewfile"
             brewfile.write_text("\n".join(plan.software.brewfile) + "\n")
-            run("brew", "bundle", "install", "--no-upgrade", f"--file={brewfile}")
+            quiet = subprocess.DEVNULL if plan.local.packages else None
+            run(
+                "brew",
+                "bundle",
+                "install",
+                "--no-upgrade",
+                f"--file={brewfile}",
+                cwd=tmp,
+                stdout=quiet,
+                stderr=quiet,
+            )
     if "rust" in plan.groups:
         os.environ["PATH"] = (
             output("brew", "--prefix", "rustup") + "/bin:" + os.environ["PATH"]
@@ -368,7 +391,8 @@ def install_packages(plan):
 def finish_install(ws, plan):
     for sub in ("personal", "work", "experiments", "opensource", "scripts"):
         (ws.home / "Developer" / sub).mkdir(parents=True, exist_ok=True)
-    install_extensions(plan.software.missing_extensions)
+    plan.local.verify(ws.home)
+    install_extensions(plan.software.missing_extensions, plan.local.extensions)
     if "nvim" in plan.groups:
         name = ".config/nvim/lazy-lock.json"
         expected = dict(plan.after)[name]

@@ -116,7 +116,9 @@ Select `containers` separately for Docker tools.
 
 If you select VS Code, the installer includes extensions for the selected
 components. See the [full extension list](../dot_config/private_zbs/extensions.txt).
-Check the extension IDs in the preview before you confirm.
+Check the shared extension IDs in the preview. Review any
+[personal packages and extensions](configuration.md#local-settings) in
+`~/.config/zbs/local/` before you confirm. The preview shows their counts.
 zbs creates initial Git exclusions only if `~/.config/git/ignore` is absent.
 Existing exclusions stay local.
 

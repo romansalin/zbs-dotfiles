@@ -34,3 +34,5 @@
     navigate = true
     syntax-theme = Catppuccin Mocha
     line-numbers = true
+[include]
+    path = ~/.config/zbs/local/git.config

@@ -10,7 +10,8 @@ from pathlib import Path
 
 from . import terminal, wizard
 from .components import GIT_IGNORE, extensions, packages
-from .snapshots import PROFILE
+from .local import Local
+from .snapshots import PROFILE, state
 from .stacks import Tools
 from .toolchains import TERRAFORM, mason_tools, missing_mason
 from .workspace import Workspace, output
@@ -57,36 +58,56 @@ def existing_extensions():
     )
 
 
-def preview_extensions(ids):
-    if not ids:
+def extension_lists(ws, groups, local):
+    shared = tuple(extensions(ws, groups))
+    personal = (
+        tuple(ext for ext in local.extensions if ext not in shared)
+        if "vscode" in groups
+        else ()
+    )
+    return shared, personal
+
+
+def preview_extensions(shared, personal):
+    if not shared and not personal:
         return ()
     have = existing_extensions()
-    missing = tuple(ext for ext in ids if ext not in have)
-    terminal.count("VS Code extensions", len(missing), len(ids) - len(missing))
+    missing = tuple(ext for ext in shared if ext not in have)
+    terminal.count("VS Code extensions", len(missing), len(shared) - len(missing))
     if missing:
         terminal.row("Extension IDs", ", ".join(missing))
-    return missing
+    extra = tuple(ext for ext in personal if ext not in have)
+    if personal:
+        terminal.count("Personal extensions", len(extra), len(personal) - len(extra))
+        terminal.row("Review IDs", "~/.config/zbs/local/extensions.txt")
+    return missing + extra
 
 
 def confirm_extensions(ws: Workspace, groups):
     terminal.title("VS Code extension preview")
-    ids = tuple(extensions(ws, groups))
-    if not ids:
+    before = state(ws.home, [PROFILE])
+    local = Local.load(ws.home)
+    ids = extension_lists(ws, groups, local)
+    if "vscode" not in groups:
         print("VS Code is not selected.")
         return
-    missing = preview_extensions(ids)
+    missing = preview_extensions(*ids)
     if not missing:
         return
-    question = "Install the listed VS Code extensions?"
+    question = "Install the missing VS Code extensions?"
     if not wizard.confirm(question):
         print("Cancelled. No extensions installed.")
         return
-    if tuple(extensions(Workspace(ws.root, ws.home), groups)) != ids:
+    local.verify(ws.home)
+    if (
+        state(ws.home, [PROFILE]) != before
+        or extension_lists(Workspace(ws.root, ws.home), groups, local) != ids
+    ):
         raise ValueError("Extension selection changed. Preview again.")
-    install_extensions(missing)
+    install_extensions(missing, local.extensions)
 
 
-def install_extensions(missing):
+def install_extensions(missing, personal):
     if not missing:
         return
     cli = code_cli()
@@ -96,9 +117,12 @@ def install_extensions(missing):
     failed = []
     for ext in missing:
         if ext not in have and subprocess.call(
-            [cli, "--install-extension", ext], stdin=subprocess.DEVNULL
+            [cli, "--install-extension", ext],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL if ext in personal else None,
+            stderr=subprocess.DEVNULL if ext in personal else None,
         ):
-            failed.append(ext)
+            failed.append("personal extension" if ext in personal else ext)
     if failed:
         raise ValueError("Extensions not installed: " + ", ".join(failed))
 
@@ -111,9 +135,38 @@ class Software:
     mason: tuple[str, ...]
 
 
-def inventory(ws: Workspace, groups, names) -> Software:
+def personal_packages(ws, groups, local):
+    # A duplicate must never bypass a selected component's SDK checks.
+    selected = {
+        (kind, name.rsplit("/", 1)[-1]) for kind, name, _, _ in packages(ws, groups)
+    }
+    return [
+        (kind, name) for kind, name in local.packages if (kind, name) not in selected
+    ]
+
+
+def installed_packages(kind, names, prefix, env):
+    if not prefix:
+        return set()
+    option = "--formula" if kind == "brew" else "--cask"
+    have = set(
+        output(
+            "brew", "list", option, "-1", env=env, stderr=subprocess.DEVNULL
+        ).splitlines()
+    )
+    if kind == "brew":
+        have.update(name for name in names if (prefix / "opt" / name).is_dir())
+    return have
+
+
+def brew_environment():
+    return dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1", HOMEBREW_NO_ANALYTICS="1")
+
+
+def inventory(ws: Workspace, groups, names, local=None) -> Software:
     terminal.title("Installation preview")
-    env = dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1", HOMEBREW_NO_ANALYTICS="1")
+    local = local or Local.load(ws.home)
+    env = brew_environment()
     terminal.section("Environment")
     system = (
         "macOS " + platform.mac_ver()[0]
@@ -153,18 +206,17 @@ def inventory(ws: Workspace, groups, names) -> Software:
     terminal.section("Software")
     tools = Tools(ws.home)
     prefix = Path(output("brew", "--prefix", env=env)) if shutil.which("brew") else None
+    extras = personal_packages(ws, groups, local)
+    formulae = [
+        name.rsplit("/", 1)[-1]
+        for kind, name, *_ in packages(ws, groups)
+        if kind == "brew"
+    ]
+    formulae.extend(name for kind, name in extras if kind == "brew")
     installed = {
-        kind: set(output("brew", "list", option, "-1", env=env).splitlines())
-        if prefix
-        else set()
-        for kind, option in (("brew", "--formula"), ("cask", "--cask"))
+        "brew": installed_packages("brew", formulae, prefix, env),
+        "cask": installed_packages("cask", (), prefix, env),
     }
-    if prefix:
-        installed["brew"].update(
-            name
-            for kind, name, *_ in packages(ws, groups)
-            if kind == "brew" and (prefix / "opt" / name).is_dir()
-        )
     if "terraform" in installed["brew"]:
         installed["brew"].add(TERRAFORM)
     skip = tools.exclusions(groups, installed["brew"])
@@ -172,8 +224,11 @@ def inventory(ws: Workspace, groups, names) -> Software:
         terminal.row(f"Skip {package}", reason)
     catalog = tuple(packages(ws, groups, skip=skip))
     brewfile = []
+    if extras:
+        terminal.row("Personal packages", "~/.config/zbs/local/packages.txt")
     for kind, have in installed.items():
         items = [(name, app, line) for k, name, app, line in catalog if k == kind]
+        personal = [name for k, name in extras if k == kind]
         new = []
         for name, app, line in items:
             if name not in have and not (app and Path(app).is_dir()):
@@ -187,6 +242,11 @@ def inventory(ws: Workspace, groups, names) -> Software:
             terminal.row(
                 "Homebrew trust", f"Trust only the {TERRAFORM} formula.", "!", "peach"
             )
+        if personal:
+            additional = [name for name in personal if name not in have]
+            label = "Personal formulae" if kind == "brew" else "Personal casks"
+            terminal.count(label, len(additional), len(personal) - len(additional))
+            brewfile.extend(f'{kind} "{name}"' for name in additional)
     for group, note in (
         (
             "ruby",
@@ -208,7 +268,7 @@ def inventory(ws: Workspace, groups, names) -> Software:
     ):
         if group in groups:
             terminal.row(group, note)
-    missing = preview_extensions(extensions(ws, groups))
+    missing = preview_extensions(*extension_lists(ws, groups, local))
     if "rust" in groups:
         terminal.row("Rust", "Stable toolchain and components")
     mason = missing_mason(ws.home, mason_tools(ws, groups))

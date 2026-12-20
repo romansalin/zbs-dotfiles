@@ -3,10 +3,35 @@
 [User guide](guide.md) · [Installation](install.md) ·
 [Recovery](install.md#restore-a-backup)
 
+## First update with personal settings
+
+If your version has no `zbs local` command, update zbs **before** you
+create `~/.config/zbs/local/vscode.json`. Then use `zbs local` and
+[apply your preferences](configuration.md#local-settings).
+
+An older installer cannot see a pre-existing `vscode.json` in its temporary
+preview. If you already have that file, keep it in place and do this once.
+
+1. Close VS Code. In the zbs source, check `git status` and `chezmoi status`.
+   Save any changes before you continue.
+2. Enter `zbs update` to fetch the revision. Review it and **cancel** the
+   installation. If you trust the revision, advance only the source with
+   `git merge --ff-only --no-overwrite-ignore '@{upstream}'`.
+3. Run `./install.sh plan` and `./install.sh apply` from the updated source.
+   The new installer reads your local file for both operations.
+
+If the old installer already stopped with **Personal change detected** for
+VS Code, check `chezmoi verify --include=files,symlinks` and review the saved
+selection and current files. Only if they match what you want, use
+`./install.sh --recover --dismiss` to keep the files and discard the pending
+operation. The backup remains available. Otherwise follow the
+[recovery procedure](install.md#if-a-restore-stops).
+
 ## Update the configuration
 
 The command `zbs update` uses the upstream branch of your zbs source.
-It keeps the component selection for this Mac.
+It keeps the component selection and [personal settings](configuration.md#local-settings)
+for this Mac. Apply pending edits to `vscode.json` with `zbs apply` first.
 It does not install packages, extensions or plugins.
 
 1. Close applications that can change the target files.
@@ -19,7 +44,9 @@ It does not install packages, extensions or plugins.
 8. Enter `zbs doctor`.
 9. Enter `zbs plan` to identify new dependencies.
 
-The preview fetches remote references.
+The local status check disables the Git file system monitor. The preview
+fetches remote references with your configured Git transport. Use a trusted
+remote and Git configuration, including any credential helpers and hooks.
 After confirmation, zbs saves a backup before it advances the branch.
 zbs then applies the selected files with chezmoi.
 The backup does not move the Git branch to its previous commit.

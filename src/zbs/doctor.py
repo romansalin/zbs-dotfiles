@@ -7,9 +7,17 @@ from itertools import chain
 from pathlib import Path
 
 from . import diagnostics, stack_checks
-from .components import extensions, selected
+from .components import selected
+from .local import Local
 from .snapshots import PROFILE, safe
-from .software import code_cli, existing_extensions
+from .software import (
+    brew_environment,
+    code_cli,
+    existing_extensions,
+    extension_lists,
+    installed_packages,
+    personal_packages,
+)
 from .toolchains import mason_bin, mason_tools
 from .workspace import Workspace, git_environment, output
 
@@ -22,6 +30,23 @@ def read(*args) -> str:
 
 
 def problems(ws: Workspace, groups: list[str]):
+    local = Local.load(ws.home)
+    extras = personal_packages(ws, groups, local)
+    if extras and shutil.which("brew"):
+        try:
+            env = brew_environment()
+            prefix = Path(
+                output("brew", "--prefix", env=env, stderr=subprocess.DEVNULL)
+            )
+            for kind in ("brew", "cask"):
+                wanted = {name for k, name in extras if k == kind}
+                if wanted:
+                    missing = wanted - installed_packages(kind, wanted, prefix, env)
+                    if missing:
+                        label = "formulae" if kind == "brew" else "casks"
+                        yield f"Missing personal {label} · {len(missing)}. Review packages.txt."
+        except (OSError, subprocess.SubprocessError):
+            yield "Cannot check personal Homebrew packages"
     for group in groups:
         for tool in ws.components[group].get("tools", []):
             if not shutil.which(tool):
@@ -41,7 +66,7 @@ def problems(ws: Workspace, groups: list[str]):
     ).is_file():
         yield "Missing iTerm2 profile"
     if "git" in groups:
-        if read("git", "config", "--get", "core.pager") != "delta":
+        if "delta" not in read("git", "config", "--get-all", "core.pager").splitlines():
             yield "Check git config --show-origin --get core.pager"
         if not all(
             read("git", "config", "--get", key) for key in ("user.name", "user.email")
@@ -54,8 +79,12 @@ def problems(ws: Workspace, groups: list[str]):
             if not shutil.which("code"):
                 yield "Install the code command from the VS Code command palette"
             try:
-                missing = set(extensions(ws, groups)) - existing_extensions()
-                for ext in sorted(missing):
+                shared, personal = extension_lists(ws, groups, local)
+                have = existing_extensions()
+                extra = set(personal) - have
+                if extra:
+                    yield f"Missing personal extensions · {len(extra)}. Review extensions.txt."
+                for ext in sorted(set(shared) - have):
                     yield f"VS Code · {ext}"
             except (OSError, subprocess.SubprocessError):
                 yield "Cannot read the VS Code extension list"

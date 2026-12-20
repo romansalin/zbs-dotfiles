@@ -231,7 +231,7 @@ def flutter(tools):
         yield (
             "Flutter SDK",
             "REVIEW",
-            f"{sdk} is outside PATH. Add its bin directory to ~/.config/zsh/local.zsh.",
+            f"{sdk} is outside PATH. Add its bin directory to ~/.config/zbs/local/shell.zsh.",
         )
     elif launcher.resolve() != sdk.resolve():
         yield (
