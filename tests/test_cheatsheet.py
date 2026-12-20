@@ -36,6 +36,15 @@ def test_unique_examples(examples):
     assert len(commands) == len(examples)
 
 
+def test_shared_skill_shortcuts(examples):
+    skill = ROOT / "dot_agents/skills/zbs-dotfiles"
+
+    metadata = (skill / "SKILL.md").read_text().split("---", 2)[1].splitlines()
+
+    assert f"name: {skill.name}" in metadata
+    assert {f"${skill.name}", f"/{skill.name}"} <= set(examples)
+
+
 def test_zsh_shortcuts(examples, mac_env):
     # Make conditional aliases available even on a runner without eza or LazyGit.
     script = """

@@ -124,34 +124,40 @@ Codex reads the repository instructions in [AGENTS.md](../AGENTS.md).
 Claude Code imports the same instructions through [CLAUDE.md](../CLAUDE.md).
 zbs does not install the assistants or supply account data.
 
-1. Read the [shared skill](../dot_agents/skills/mac-dotfiles/SKILL.md).
+1. Select `ai` in the [installation wizard](install.md#choose-components) to
+   install the [shared skill](../dot_agents/skills/zbs-dotfiles/SKILL.md).
 2. Install the applicable assistant.
 3. Sign in to your account.
 4. Start a new session.
-5. Enter the command for your assistant.
+5. Ask about your shortcuts. To select the skill explicitly, enter the
+   command for your assistant before your question.
 
 | Assistant | Command | Skill directory |
 | --- | --- | --- |
-| Codex | `$mac-dotfiles` | `~/.agents/skills/mac-dotfiles/` |
-| Claude Code | `/mac-dotfiles` | `~/.claude/skills/mac-dotfiles` |
+| Codex | `$zbs-dotfiles` | `~/.agents/skills/zbs-dotfiles/` |
+| Claude Code | `/zbs-dotfiles` | `~/.claude/skills/zbs-dotfiles` |
 
-The skill helps you find settings and compare the targets with the source.
+The skill is available across local projects for your user account.
+It directs the assistant to compare the [cheatsheet](keys.html) with the
+active configuration and check the tools for your task. For example, ask
+“How do I edit a command from history before I run it?” With the zbs
+Atuin bindings, press **Ctrl+R**, select the command and press **Tab**.
+
+The skill also helps you find settings and compare the targets with the source.
 Claude Code uses a relative symbolic link to the directory that Codex reads.
 Both assistants use the same `SKILL.md` file.
 The file `agents/openai.yaml` contains interface data for Codex.
 
 ### Move a previous installation of the skill
 
-The previous skill can be in `~/.codex/skills/mac-dotfiles/` or
-`~/.claude/skills/mac-dotfiles/`.
-If the Claude Code path is a symbolic link to the shared skill, keep that link.
+The previous name was `mac-dotfiles`. Check `~/.agents/skills/`,
+`~/.codex/skills/` and `~/.claude/skills/` for that name.
 
-1. Compare each previous copy with `dot_agents/skills/mac-dotfiles/` in the
-   source.
-2. Save a copy of your local changes.
-3. Move each previous copy to a backup directory that the assistants do not
-   search.
-4. After installation, start a new session.
+1. Compare each previous copy with `dot_agents/skills/zbs-dotfiles/` in
+   the source. Save your local changes outside the skill directories.
+2. If `~/.claude/skills/mac-dotfiles` is a symbolic link to the old skill,
+   remove only the link. Move any old skill directories outside the search paths.
+3. Select `ai` during installation. Start a new assistant session.
 
-To change the shared skill, edit `dot_agents/skills/mac-dotfiles/SKILL.md` in
+To change the shared skill, edit `dot_agents/skills/zbs-dotfiles/SKILL.md` in
 the source.

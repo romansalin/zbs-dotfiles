@@ -19,8 +19,8 @@ build from source or fail to install.
 3. Use the shell instructions that Homebrew shows after installation.
 4. Make sure that `python3 --version` shows Python 3.9 or later.
 5. Read the [installer](../src/zbs/installer.py), the
-   [package list](../dot_config/private_mac-setup/Brewfile)
-   and the [extension list](../dot_config/private_mac-setup/extensions.txt).
+   [package list](../dot_config/private_zbs/Brewfile)
+   and the [extension list](../dot_config/private_zbs/extensions.txt).
 
 The installer uses only the Python standard library.
 zbs expects the standard `~/.config` directory and Zsh startup files in `~`.
@@ -99,7 +99,7 @@ Check the extension IDs in the preview before you confirm.
 zbs creates initial Git exclusions only if `~/.config/git/ignore` is absent.
 Existing exclusions stay local.
 
-During installation, zbs saves the selection in `~/.config/mac-setup/components`.
+During installation, zbs saves the selection in `~/.config/zbs/components`.
 You can [change the selection](maintenance.md#change-the-selection) later.
 
 ## After installation
@@ -208,7 +208,7 @@ The wizard starts with the shell, Git and security checks in this case.
 ## Restore a backup
 
 zbs keeps local copies of files, symbolic links and the component selection
-in `~/.config/mac-setup/backup/`. Backups can contain personal data.
+in `~/.local/state/zbs/backups/`. Backups can contain personal data.
 Do not publish them.
 
 1. Close applications that can change the targets.
@@ -238,7 +238,7 @@ zbs does not apply unverified backups.
 Restore does not remove directories, packages, extensions or plugins.
 It does not change the Git history or the source.
 If the first installation had no previous selection, its restore sets
-`~/.config/mac-setup/components` to `inactive`.
+`~/.config/zbs/components` to `inactive`.
 Keep this file. In this state, `chezmoi apply` has no zbs targets.
 To activate zbs again, enter `./install.sh` and select components.
 For other backups, examine `chezmoi diff` before you use `chezmoi apply`.

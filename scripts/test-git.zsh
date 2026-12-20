@@ -44,3 +44,14 @@ gst -m draft >/dev/null
 [[ $(FZF_DEFAULT_OPTS="--filter=draft" gstash) == *wip* ]]
 gsp >/dev/null
 [[ $(gd) == *wip* ]]
+
+# Stage the fix and leave the debug line unstaged, as in the skill example.
+print -l original {1..10} > app.py
+git add -- app.py
+git commit -qm "Seed staging example" -- app.py
+print -l fix {1..10} debug > app.py
+
+printf 'y\nn\n' | gap -- app.py >/dev/null
+
+[[ $(gds -- app.py) == *+fix* && $(gd -- app.py) == *+debug* ]]
+[[ $(git show :app.py) != *debug* ]]

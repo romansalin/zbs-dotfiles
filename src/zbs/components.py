@@ -13,6 +13,12 @@ def selected(ws: Workspace, value=None, menu=False):
     profile = safe(ws.home, PROFILE)
     if profile.is_symlink():
         raise ValueError(f"Expected a regular file: {profile}")
+    legacy = ws.home / ".config/mac-setup/components"
+    if not profile.exists() and (legacy.exists() or legacy.is_symlink()):
+        raise ValueError(
+            "Move ~/.config/mac-setup/components to ~/.config/zbs/components "
+            "before continuing. See docs/maintenance.md."
+        )
     saved = profile.read_text().strip() if profile.exists() else None
     if menu and wizard.interactive():
         initial = (

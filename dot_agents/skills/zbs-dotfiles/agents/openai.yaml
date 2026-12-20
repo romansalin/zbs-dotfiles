@@ -1,0 +1,4 @@
+interface:
+  display_name: "zbs · Dotfiles"
+  short_description: "Find shortcuts and check your Mac’s settings"
+  default_prompt: "Use $zbs-dotfiles to show me how to stage part of one file with my current Git shortcuts. Leave the index unchanged."

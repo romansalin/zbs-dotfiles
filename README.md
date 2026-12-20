@@ -24,6 +24,7 @@ Run `./install.sh` to open the wizard. Start with the shell and choose from ten 
 Want Go in VS Code without the Python or Rust extensions? Pick **VS Code** and **Go**. The [selection tests](tests/test_components.py) check the file, package and extension choices for all 1,024 combinations.
 
 Just here for the shortcuts? The [interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) covers every zbs alias, public shell function and CLI command, plus a selection of editor shortcuts. For a walkthrough, open the [Git guide](docs/git.md).
+You can also [ask Codex or Claude Code](#coding-assistants) which shortcut works on your Mac.
 
 ## Set up a new Mac
 
@@ -83,7 +84,13 @@ Neovim checks the pinned lazy.nvim commit before loading the plugin manager. The
 
 ## Coding assistants
 
-[Codex](AGENTS.md) and [Claude Code](CLAUDE.md) share one set of project rules. Select `ai` to use `$mac-dotfiles` in Codex or `/mac-dotfiles` in Claude Code. Both read [the same skill](docs/configuration.md#coding-assistants). Sign-in, SSH keys and Git identity stay local.
+Select `ai` during setup and you can ask Codex or Claude Code about your shortcuts from any local project. Both use [the same skill](docs/configuration.md#coding-assistants) to check the cheatsheet against your aliases, key bindings and installed tools.
+
+> I fixed a bug and added debug logging in `app.py`. How do I stage just the fix?
+
+With the Git shortcuts installed, try `gap -- app.py`. Press **y** for the fix and **n** for the logging. If Git groups them together, press **s** to split the hunk when available. Review the result with `gds`. Without the shortcuts, use `git add -p -- app.py` and `git diff --staged`.
+
+Ask in your own words or start with `$zbs-dotfiles` in Codex or `/zbs-dotfiles` in Claude Code. You install and sign in to the assistant separately.
 
 ## Etymology
 

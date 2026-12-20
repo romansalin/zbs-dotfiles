@@ -14,8 +14,8 @@ from pathlib import Path
 
 from . import terminal
 
-PROFILE = ".config/mac-setup/components"
-BASE = ".config/mac-setup/backup"
+PROFILE = ".config/zbs/components"
+BASE = ".local/state/zbs/backups"
 INACTIVE = "inactive"
 LAST = BASE + "/last.json"
 PENDING = BASE + "/.recovery"

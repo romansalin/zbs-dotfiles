@@ -26,7 +26,10 @@ private_Library/Application Support/private_Code/User/*
 *dot_config/gh/
 *dot_config/private_gh/
 *dot_config/*mac-setup/*backup/
-# Only the reviewed shared skill and its Claude Code link belong in Git.
+*dot_config/*zbs/*components
+*dot_local/*state/*zbs/
+.local/state/zbs/
+# The history scan also checks the three published paths of the previous skill.
 *dot_codex/
 private_dot_agents/
 private_dot_claude/
@@ -35,15 +38,22 @@ dot_agents/*
 !dot_agents/skills/
 dot_agents/skills/*
 !dot_agents/skills/mac-dotfiles/
+!dot_agents/skills/zbs-dotfiles/
 dot_agents/skills/mac-dotfiles/*
+dot_agents/skills/zbs-dotfiles/*
 !dot_agents/skills/mac-dotfiles/SKILL.md
+!dot_agents/skills/zbs-dotfiles/SKILL.md
 !dot_agents/skills/mac-dotfiles/agents/
+!dot_agents/skills/zbs-dotfiles/agents/
 dot_agents/skills/mac-dotfiles/agents/*
+dot_agents/skills/zbs-dotfiles/agents/*
 !dot_agents/skills/mac-dotfiles/agents/openai.yaml
+!dot_agents/skills/zbs-dotfiles/agents/openai.yaml
 dot_claude/*
 !dot_claude/skills/
 dot_claude/skills/*
 !dot_claude/skills/symlink_mac-dotfiles
+!dot_claude/skills/symlink_zbs-dotfiles
 __pycache__/
 .venv/
 .ruff_cache/
