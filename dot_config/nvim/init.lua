@@ -90,6 +90,30 @@ local function bootstrap()
   end
 end
 
+-- Extend the existing LazyVim servers only when the project supplies the tools.
+local function language_servers()
+  local profile = vim.env.HOME .. "/.config/zbs/components"
+  local stat = vim.uv.fs_lstat(profile)
+  if not stat or stat.type ~= "file" then
+    return {}
+  end
+  local groups = vim.split(vim.fn.readfile(profile, "", 1)[1] or "", ",")
+  local servers = {}
+  if not vim.tbl_contains(groups, "nvim") then
+    return servers
+  end
+  if vim.tbl_contains(groups, "ruby") and vim.fn.executable("ruby-lsp") == 1 then
+    servers.ruby_lsp = { mason = false }
+  end
+  if vim.tbl_contains(groups, "ios") and vim.fn.executable("sourcekit-lsp") == 1 then
+    servers.sourcekit = { mason = false, filetypes = { "swift" } }
+  end
+  if vim.tbl_contains(groups, "flutter") and vim.fn.executable("flutter") == 1 and vim.fn.executable("dart") == 1 then
+    servers.dartls = { mason = false }
+  end
+  return servers
+end
+
 local function setup()
   bootstrap()
   vim.opt.rtp:prepend(path)
@@ -104,6 +128,7 @@ local function setup()
     spec = {
       { "folke/lazy.nvim", branch = "main", commit = pinned, pin = true },
       { "LazyVim/LazyVim", import = "lazyvim.plugins" },
+      { "neovim/nvim-lspconfig", optional = true, opts = { servers = language_servers() } },
       { import = "plugins" },
     },
     install = { colorscheme = { "catppuccin", "habamax" } },

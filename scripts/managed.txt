@@ -10,7 +10,6 @@
 .config/nvim/init.lua
 .config/nvim/lazy-lock.json
 .config/nvim/lua/config/options.lua
-.config/nvim/lua/plugins/languages.lua
 .config/nvim/lua/plugins/theme.lua
 .config/starship.toml
 .config/zbs/Brewfile

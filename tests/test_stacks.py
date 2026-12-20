@@ -7,8 +7,7 @@ from unittest.mock import Mock
 import pytest
 
 from zbs import diagnostics, doctor, software, stack_checks, stacks
-from zbs.components import selected, targets
-from zbs.installer import render
+from zbs.components import selected
 from zbs.snapshots import PROFILE
 from zbs.workspace import Workspace
 
@@ -271,16 +270,33 @@ def test_doctor_counts_issues_once_for_shared_jdk(ws, monkeypatch, capsys):
     assert "Flutter" not in report
 
 
-@pytest.mark.parametrize(
-    "name,server", [("ruby", "ruby_lsp"), ("ios", "sourcekit"), ("flutter", "dartls")]
-)
-def test_neovim_uses_only_selected_servers(tmp_path, name, server):
-    ws = Workspace(Workspace.locate().root, tmp_path)
-    folder = tmp_path / "render"
-    groups = ["shell", "nvim", name]
+def test_stale_ruby_config_is_preserved_and_reported(ws, monkeypatch):
+    monkeypatch.setenv("RBENV_ROOT", str(ws.home / "missing"))
 
-    render(ws, folder, groups, targets(ws, groups))
+    assert "rbenv" in stacks.Tools(ws.home).exclusions(["ruby"])
+    assert rows(ws, ["ruby"])["Ruby provider"][0] == "REVIEW"
 
-    lua = (folder / ".config/nvim/lua/plugins/languages.lua").read_text()
-    assert f"servers.{server} = " in lua
-    assert lua.count("mason = false") == 1
+
+@pytest.mark.parametrize("alias", [True, False])
+def test_apple_launchers_do_not_validate_java_home(ws, monkeypatch, alias):
+    root = Path("/usr")
+    if alias:
+        root = ws.home / "linked"
+        (root / "bin").mkdir(parents=True)
+        for name in ("java", "javac"):
+            (root / "bin" / name).symlink_to(Path("/usr/bin") / name)
+    monkeypatch.setenv("JAVA_HOME", str(root))
+
+    assert "openjdk@21" not in stacks.Tools(ws.home).exclusions(["jvm"])
+    assert rows(ws, ["jvm"])["JAVA_HOME"][0] == "REVIEW"
+
+
+def test_stale_sdk_setting_does_not_hide_an_installed_adb(ws, monkeypatch):
+    monkeypatch.setenv("ANDROID_HOME", str(ws.home))
+    adb = binary(ws.home / "Library/Android/sdk/platform-tools/adb")
+
+    report = rows(ws, ["android"])
+
+    assert report["Android SDK"][0] == "REVIEW"
+    assert report["adb"] == ("PASS", str(adb))
+    assert "android-platform-tools" in stacks.Tools(ws.home).exclusions(["android"])

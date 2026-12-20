@@ -43,8 +43,31 @@ def developer_dir():
     return Path(value) if value else None
 
 
+def user_tool(path):
+    return path and path.resolve().parent != Path("/usr/bin")
+
+
 def jdk(path):
-    return path and all(executable(path / "bin" / tool) for tool in ("java", "javac"))
+    if not path:
+        return False
+    for name in ("java", "javac"):
+        tool = path / "bin" / name
+        if not executable(tool) or not user_tool(tool):
+            return False
+    return True
+
+
+def android_sdk(path):
+    return path and any(
+        (path / directory).is_dir()
+        for directory in (
+            "platforms",
+            "platform-tools",
+            "build-tools",
+            "cmdline-tools",
+            "emulator",
+        )
+    )
 
 
 @dataclass
@@ -59,13 +82,22 @@ class Tools:
     @cached_property
     def ruby_provider(self):
         ruby = command("ruby")
-        if ruby and ruby != Path("/usr/bin/ruby"):
+        if user_tool(ruby):
             return str(ruby)
+        for name in ("rbenv", "rvm", "chruby", "mise", "asdf"):
+            if command(name):
+                return name
+        return None
+
+    @cached_property
+    def ruby_config(self):
+        # A stale configuration should prevent a competing installation,
+        # but it is not proof of a working provider.
         for variable in ("RBENV_ROOT", "RVM_PATH", "rvm_path", "RUBY_ROOT"):
             if os.getenv(variable):
                 return variable
-        for name in ("rbenv", "rvm", "chruby", "mise", "asdf"):
-            if command(name) or (self.home / f".{name}").is_dir():
+        for name in (".rbenv", ".rvm", ".chruby", ".mise", ".asdf"):
+            if (self.home / name).is_dir():
                 return name
         return None
 
@@ -127,33 +159,38 @@ class Tools:
         return next((path for path in homes if jdk(path)), None)
 
     @cached_property
-    def sdk(self):
-        configured = setting("ANDROID_HOME") or setting("ANDROID_SDK_ROOT")
-        if configured:
-            return configured
-        default = self.home / "Library/Android/sdk"
-        if default.is_dir():
-            return default
+    def sdk_roots(self):
+        roots = [
+            setting("ANDROID_HOME"),
+            setting("ANDROID_SDK_ROOT"),
+            self.home / "Library/Android/sdk",
+        ]
         for name in ("sdkmanager", "adb", "emulator"):
             binary = command(name)
             if binary:
                 for parent in binary.resolve().parents:
                     if parent.name in ("cmdline-tools", "platform-tools", "emulator"):
                         if "Caskroom" not in parent.parts:
-                            return parent.parent
-        return None
+                            roots.append(parent.parent)
+                        break
+        return list(dict.fromkeys(path for path in roots if path))
+
+    @cached_property
+    def sdk(self):
+        return next((root for root in self.sdk_roots if android_sdk(root)), None)
 
     def android_tool(self, name):
-        if self.sdk:
+        # Search non-active SDKs too before proposing another copy of adb.
+        for root in self.sdk_roots:
             if name == "sdkmanager":
                 paths = [
-                    self.sdk / "cmdline-tools/latest/bin/sdkmanager",
-                    *sorted(self.sdk.glob("cmdline-tools/*/bin/sdkmanager")),
-                    self.sdk / "tools/bin/sdkmanager",
+                    root / "cmdline-tools/latest/bin/sdkmanager",
+                    *sorted(root.glob("cmdline-tools/*/bin/sdkmanager")),
+                    root / "tools/bin/sdkmanager",
                 ]
             else:
                 directory = "platform-tools" if name == "adb" else "emulator"
-                paths = [self.sdk / directory / name]
+                paths = [root / directory / name]
             for path in paths:
                 if executable(path):
                     return path
@@ -178,8 +215,10 @@ class Tools:
     def exclusions(self, groups):
         """Return skipped catalog entries and reasons for both plan and doctor."""
         skip = {}
-        if "ruby" in groups and self.ruby_provider:
-            skip["rbenv"] = skip["ruby-build"] = f"Keep {self.ruby_provider}"
+        if "ruby" in groups:
+            provider = self.ruby_provider or self.ruby_config
+            if provider:
+                skip["rbenv"] = skip["ruby-build"] = f"Keep {provider}"
         if "ios" in groups and not self.full_xcode:
             skip["swiftlint"] = "Select full Xcode first, then repeat setup"
         if "android" in groups:

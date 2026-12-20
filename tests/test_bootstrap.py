@@ -139,3 +139,37 @@ def test_git_editor_ignores_external_index(startup, mac_env):
     assert result.returncode == 0, result.stderr
     assert marker.read_text().strip() == "approved"
     assert index.read_bytes() == b"unrelated index"
+
+
+@pytest.mark.parametrize(
+    "selection,server",
+    [
+        ("nvim,ruby", "ruby_lsp"),
+        ("nvim,ios", "sourcekit"),
+        ("nvim,flutter", "dartls"),
+        ("nvim", None),
+        ("ruby", None),
+    ],
+)
+def test_only_selected_servers_use_existing_launchers(startup, selection, server):
+    start, marker, _, _ = startup
+    profile = marker.parent / ".config/zbs/components"
+    profile.parent.mkdir(parents=True)
+    profile.write_text(f"shell,{selection}\n")
+    stub = """lua package.preload["lazy"]=function() return {setup=function(config)
+        for _,plugin in ipairs(config.spec) do
+          if plugin[1] == "neovim/nvim-lspconfig" then
+            vim.fn.writefile({vim.json.encode(plugin.opts.servers)}, vim.env.HOME .. "/servers")
+          end
+        end
+      end} end
+    vim.fn.executable=function() return 1 end"""
+
+    result = start("--cmd", stub)
+
+    assert result.returncode == 0, result.stderr
+    servers = json.loads(marker.with_name("servers").read_text())
+    if server:
+        assert list(servers) == [server] and servers[server]["mason"] is False
+    else:
+        assert not servers

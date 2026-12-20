@@ -3,7 +3,7 @@
 import json
 
 from . import stacks
-from .stacks import Tools, command, executable, jdk, setting
+from .stacks import Tools, android_sdk, command, executable, jdk, setting, user_tool
 
 
 def optional(label, value, hint):
@@ -97,14 +97,16 @@ def android(tools):
             "Conflicts with ANDROID_HOME. Check the deprecated variable.",
         )
     sdk = tools.sdk
-    if (home or legacy) and not sdk.is_dir():
-        yield "Android SDK", "REVIEW", "Check ANDROID_HOME or ANDROID_SDK_ROOT."
-    else:
-        yield optional(
+    if (home or legacy) and not android_sdk(home or legacy):
+        yield (
             "Android SDK",
-            sdk and sdk.is_dir() and sdk,
-            "Choose an SDK in Studio's SDK Manager.",
+            "REVIEW",
+            "Check ANDROID_HOME or ANDROID_SDK_ROOT. No SDK tools or platforms found there.",
         )
+        if sdk:
+            yield "Other SDK", "INFO", str(sdk)
+    else:
+        yield optional("Android SDK", sdk, "Choose an SDK in Studio's SDK Manager.")
     yield required(
         "adb", tools.android_tool("adb"), "Install Android SDK Platform Tools."
     )
@@ -155,10 +157,12 @@ def checks(ws, groups, deep, read):
         yield required(
             "Ruby provider",
             tools.ruby_provider,
-            "Choose a manager or repeat zbs setup.",
+            f"Check {tools.ruby_config}. No managed Ruby or manager on PATH."
+            if tools.ruby_config
+            else "Choose a manager or repeat zbs setup.",
         )
         ruby = command("ruby")
-        if ruby is None or str(ruby) == "/usr/bin/ruby":
+        if not user_tool(ruby):
             yield (
                 "Ruby",
                 "INFO",
@@ -175,7 +179,7 @@ def checks(ws, groups, deep, read):
                 binary = command(name)
                 yield optional(
                     name,
-                    binary and str(binary.parent) != "/usr/bin" and binary,
+                    user_tool(binary) and binary,
                     "Check the project Gemfile and selected Ruby.",
                 )
     if "ios" in groups:

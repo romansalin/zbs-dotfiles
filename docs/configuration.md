@@ -93,7 +93,7 @@ The project settings control automatic formatting when you save a file.
   zbs supplies no database servers or passwords.
 - If you use containers, install a container runtime.
 
-With `nvim`, the installer renders `~/.config/nvim/lua/plugins/languages.lua`.
+With `nvim`, `~/.config/nvim/init.lua` reads your saved component selection.
 For the selected stacks, LazyVim uses existing Ruby LSP, SourceKit-LSP
 (Swift files) and Dart language server commands on PATH. Start Neovim
 from the project environment. These servers use no additional Mason packages.

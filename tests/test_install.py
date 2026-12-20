@@ -601,3 +601,33 @@ def test_stack_reinstall_and_undo(mac, mac_env):
     assert (home / zbs.PROFILE).read_text().strip() == "inactive"
     assert local.read_text() == "# personal\n"
     assert (home / ".zshrc").read_text() == "# initial\n"
+
+
+@pytest.mark.parametrize("personal", [True, False])
+def test_existing_neovim_profile_restores_without_claiming_extra_files(mac, personal):
+    cmd, home, _, _ = mac
+    config = home / ".config/nvim"
+    extra = config / "lua/plugins/languages.lua"
+    extra.parent.mkdir(parents=True)
+    if personal:
+        extra.write_text("-- personal")
+    init = config / "init.lua"
+    init.write_text("-- original")
+    cmd("./install.sh", "--apply", "--components", "nvim", answer="y\n")
+
+    cmd("./install.sh", "--apply", "--components", "nvim,ruby", answer="y\n")
+    assert extra.exists() == personal
+    cmd(
+        "./install.sh",
+        "--apply",
+        "--components",
+        "shell",
+        "--restore-removed",
+        "nvim",
+        answer="y\n",
+    )
+
+    assert init.read_text() == "-- original"
+    assert extra.exists() == personal
+    if personal:
+        assert extra.read_text() == "-- personal"

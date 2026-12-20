@@ -15,7 +15,7 @@ reuse and which platform steps you need to complete manually.
 
 ## Upgrade from v0.2.0
 
-The component catalog and Neovim target list changed. `zbs update` stops
+The component catalog changed. `zbs update` stops
 before switching revisions. Review the diff and follow the
 [manual update steps](maintenance.md#if-the-update-stops).
 Keep your local edits. In the updated checkout, run `./install.sh --plan --select`
