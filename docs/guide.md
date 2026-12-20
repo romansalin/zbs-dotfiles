@@ -12,17 +12,27 @@
 
 The `dev` command returns you to `~/Developer`.
 To select a directory that you used before, enter `zi`.
+For a known path, enter `z` and part of its name, for example `z zbs`.
+Enter `cd -` to return to the previous directory.
 
 ## Find a shortcut
 
-1. Enter `zbs keys` to open the [command finder](keys.html) offline.
+The cheatsheet lists all ZBS shell aliases, public functions, Git aliases and
+`zbs` commands. It also includes selected terminal and editor shortcuts.
+
+1. Enter `zbs keys` to open the [cheatsheet](keys.html) offline.
 2. Press **/** to select the search field.
 3. Enter `branch` to find the branch commands.
-4. Click a row to copy the command.
+4. Click the command or alias you want to copy.
 5. If the browser only selects the text, press **⌘C**.
 6. Press **Esc** to clear the filters.
 
-The command finder does not execute commands.
+Select **Git** to see the Git shortcuts by task. Each row groups commands
+with the same effect. For example, `gs`, `git st` and `git s` show Git status.
+Click `git st` to copy only that alias.
+Replace sample file names, branch names and `COMMIT` before you run a command.
+
+The cheatsheet does not execute commands.
 You can also use the [online copy](https://romansalin.github.io/zbs-dotfiles/).
 
 To print all commands, first clear the filters.

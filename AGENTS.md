@@ -16,5 +16,5 @@ the requested files and preserve the user's overrides.
   VS Code sessions, assistant credentials or model caches. Check both the
   working tree and the Git history before publication.
 - Use English throughout the repository. Keep the README, guide and offline
-  command finder in sync. Check shell scripts with ShellCheck and workflows
+  cheatsheet in sync. Check shell scripts with ShellCheck and workflows
   with actionlint.

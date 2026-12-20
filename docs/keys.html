@@ -2,17 +2,16 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZBS · Commands</title>
+<title>ZBS · Cheatsheet</title>
 <style>
 :root{color-scheme:dark;--bg:#141421;--pane:#1e1e2e;--edge:#33334a;--ink:#cdd6f4;--soft:#a6adc8;--mauve:#cba6f7;--cyan:#94e2d5}
 *{box-sizing:border-box}
 body{margin:auto;max-width:1200px;padding:36px 40px 60px;color:var(--ink);background:var(--bg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-nav,header,.search,.row,.tags{display:flex;align-items:center;gap:10px}
-nav,header{justify-content:space-between}
-.label,code,kbd,small,output{font:14px "JetBrainsMono Nerd Font",Menlo,monospace}
+header,.search,.row,.tags{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between}
+code,kbd,small,output{font:14px "JetBrainsMono Nerd Font",Menlo,monospace}
 .brand{display:flex;align-items:center;gap:.5em;font-size:32px;font-weight:800;letter-spacing:-.04em;color:#e8eaff}
 .brand svg{width:1.5em;fill:var(--mauve)}
-.label{font-weight:600;text-transform:uppercase;letter-spacing:.22em}
 button,input{color:inherit;background:none;border:none;font:inherit}
 button{cursor:pointer}button:hover{color:var(--cyan)}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan)}
 button[aria-pressed=true]{color:var(--mauve);background:#34304a}
@@ -28,51 +27,71 @@ main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-i
 section{border-radius:16px;padding:18px 21px;background:var(--pane);border:1px solid var(--edge)}
 h2{font-size:19px;font-weight:600;margin:0 0 13px;color:var(--accent)}
 small{margin-right:12px;color:var(--accent)}
-.row{width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-top:1px solid var(--edge);border-radius:0}
-code{color:#f5e0dc;white-space:nowrap}.row span{text-align:right}.row:hover code{color:var(--cyan)}
+.row{position:relative;width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-top:1px solid var(--edge);border-radius:0}
+code{color:#f5e0dc;white-space:nowrap}
+.row>span{text-align:right;min-width:35%}
+.keys{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:min-content}
+.keys button{padding:4px 7px;border-radius:6px;background:#303047}
+.keys button:only-child{padding:0;background:transparent}
+.keys button:only-child::after{content:"";position:absolute;inset:0}
+.keys button:hover code,.keys button:focus-visible code{color:var(--cyan)}
+.keys button:not(:only-child):hover{background:#393952}
 footer,p{color:var(--soft);margin:24px 0 0}
-@media(max-width:900px){main{grid-template-columns:1fr}body{padding:20px}.row{flex-wrap:wrap}nav{flex-wrap:wrap}nav button{padding:6px}code{font-size:13px}section{padding:16px}}
-@media(max-width:520px){.brand{font-size:22px}.label{font-size:10px;letter-spacing:.1em}}
+@media(max-width:900px){main{grid-template-columns:1fr}body{padding:20px}code{font-size:13px}section{padding:16px}}
+@media screen and (max-width:520px){
+.brand{font-size:22px}
+.search{padding:8px 12px;font-size:16px}.search kbd{display:none}
+.row{flex-direction:column;gap:4px;align-items:start}.row>span{text-align:left}
+.keys{max-width:100%;min-width:0}
+code{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+}
 @page{size:A4;margin:10mm}
 @media print{
 :root{color-scheme:light}body{background:#fff;color:#212841;font:9pt/1.12 Arial;padding:0}
-nav span:last-child,.search,.tags,footer,output{display:none}h1{font-size:21pt;margin:2mm 0 4mm}
+.search,.tags,footer,output{display:none}h1{font-size:21pt;margin:2mm 0 4mm}
 main{grid-template-columns:1fr 1fr;gap:2mm}
 section{break-inside:avoid;background:white;border:1px solid #bbb;padding:1.8mm 3mm;border-radius:3mm}
 h2,small,.brand{font-size:10pt;color:#4d458b;margin-bottom:2mm}
-code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;flex-wrap:nowrap;gap:1mm}
+code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;gap:1mm}
+.keys{gap:1mm}.keys button{padding:0;background:transparent}
+.keys button+button{border-left:1px solid #bbb;border-radius:0;padding-left:1mm}
 }
 </style>
-<nav>
-  <span class="brand">
-    <svg viewBox="0 0 48 46" aria-hidden="true">
-      <rect width="48" height="46" rx="14"/>
-      <path d="M18 26v-2c0-4 3-5 6-2s6 2 6-2v-1" fill="none" stroke="#1e1e2e" stroke-width="3"/>
-    </svg>
-    ZBS
-  </span>
-  <span class="label">Offline reference</span>
-</nav>
-<header><h1></h1><output></output></header>
-<label class="search"><span aria-hidden="true">❯</span><input type="search" id="query"><kbd>/</kbd></label>
+<div class="brand">
+  <svg viewBox="0 0 48 46" aria-hidden="true">
+    <rect width="48" height="46" rx="14"/>
+    <path d="M18 26v-2c0-4 3-5 6-2s6 2 6-2v-1" fill="none" stroke="#1e1e2e" stroke-width="3"/>
+  </svg>
+  ZBS
+</div>
+<header><h1>Cheatsheet</h1><output aria-label="Matching rows"></output></header>
+<label class="search"><span aria-hidden="true">❯</span><input type="search" id="query" placeholder="Find a command or a task" aria-label="Find a command or a task"><kbd>/</kbd></label>
 <div class="tags"></div>
 <main></main>
-<footer aria-live="polite"></footer>
+<footer>Click a command to copy it. The browser does not execute it. Press Esc to clear the filters.</footer>
 <script>
 const entries = `
 #Terminal
 Ctrl R|Find a previous command
-Ctrl T|Insert a file path
-⌥ C|Go to a directory
 →|Accept a suggestion
 ⌥ + drag|Select text in iTerm2
 dev|Go to ~/Developer
+personal|Go to ~/Developer/personal
+work|Go to ~/Developer/work
 zi|Select a previous directory
-mkcd demo|Create demo. Go to demo.
+z zbs|Jump to a visited path that matches zbs
+cd -|Return to the previous directory
+..|Go up one directory
+...|Go up two directories
+mkcd demo|Create demo and enter it
 
 #Files
-ls -la|Show files with icons
+Ctrl T|Insert a file path
+⌥ C|Go to a directory
+ls|List files with icons
+ls -la|Show details including hidden files
 ll|Show files with Git status
+la|Include hidden files in the short list
 lt|Show two directory levels
 fd -e py|Find Python files
 rg -ni timeout|Find timeout in files
@@ -81,24 +100,73 @@ dust -d 1 .|Compare directory sizes
 tldr git log|Show command examples
 
 #Git · review
-gs|Show the Git status
-gl -10|Show the last 10 commits
-gd|Show unstaged changes
-gds|Show staged changes
-glog|Find a commit by message
-gdiff|Show changes in one file
-gpr|Select an open pull request
+g|Run Git from Zsh
+gs|git st|git s|Show Git status
+gd|git d|Show unstaged changes
+gds|gdc|git dc|Show staged changes
+gdiff|Pick a file to see both diffs
 lg|Open LazyGit
 
-#Git · work
-gco|Select a local branch
-gnb fix/login|Create a branch. Go to it.
+#Git · history
+gl -10|glg -10|git l -10|Show the last 10 commits as a graph
+glog|Find a commit by message
+gsh|git last|Show the latest commit and patch
+git simple|List commit subjects
+git filelog README.md|Follow one file across renames
+grb|git recent-branches|List up to 15 recent local branches
+git worktree list|Show worktrees and their branches
+
+#Git · staging
 gadd|Stage files with Tab and Enter
-gap|Stage parts of a change
-guns|Unstage all changes
-gcm "Fix login"|Commit the staged changes
-gpl|Pull by fast-forward only
-gps|Push the active branch
+ga|Stage all changes, including new files
+git a README.md|Stage one file
+gap|git chunkyadd|Stage changes interactively by hunk
+guns|Unstage all files and keep the edits
+guns README.md|git unstage README.md|Unstage one file and keep its edits
+
+#Git · commits
+gci|git ci|Write a commit message in the editor
+gcm "Fix login"|gcim "Fix login"|git c "Fix login"|Commit the staged changes
+git amend|Rewrite the last commit with staged edits
+gcp COMMIT|git cp COMMIT|Cherry-pick a commit with its source ID
+
+#Git · branches
+groot|Go to the repository root
+gb|git b|List local branches and their latest commits
+gco|Select and switch to a local branch
+gco -|Return to the previous branch
+git co main|Check out the main branch
+gnb fix/login|git nb fix/login|Create and switch to fix/login
+gt|git t|List tags with their messages
+
+#Git · stash
+gst|git ss|Stash changes to tracked files
+gst -u|Stash tracked changes and untracked files
+gstl|git sl|List stashes
+gstash|Select a stash to inspect its changes
+gsa|git sa|Apply the latest stash and keep it
+gsp|Apply the latest stash and drop it on success
+
+#Git · merge and rebase
+gm main|Merge main into the current branch
+gms main|Stage a squash merge without committing
+gr main|Rebase the current branch onto main
+gbi HEAD~3|Edit the last three commits interactively
+grc|ggrc|git rc|Continue a rebase after resolving conflicts
+git rs|Skip the current commit during rebase
+gra|Abort the rebase and return to the original branch
+
+#Git · remotes
+grv|git r|Show remote names and URLs
+gf|Fetch remote updates
+gfa|Fetch from all remotes
+gfp|Fetch and prune stale remote references
+gpl|git pl|Pull by fast-forward only
+gplr|Pull and rebase local commits
+gps|git ps|Push the active branch
+gpsh|Push to origin and set the upstream
+gpr|Select an open pull request
+gh pr checks|Check CI for the current pull request
 
 #VS Code
 code .|Open this directory
@@ -119,82 +187,110 @@ Space s k|Find a key mapping
 :wq|Save the file. Close the window.
 
 #Settings
+dotfiles|Open the chezmoi source directory
 zshconfig|Open the Zsh directory
 zshenv|Edit shared variables
 zshaliases|Edit shell shortcuts
 zshlocal|Edit settings for this Mac
 gitconfig|Open the shared Git settings
 reload|Start a new login shell
-zbs|Open the setup wizard in Zsh
-zbs plan|Preview changes and exit
-zbs backups|Show local backups
-zbs backups --verify|Check all backups
-zbs restore|Preview a backup
-zbs undo|Undo the last file change
-zbs recover|Resume or roll back a restore
-zbs update|Preview an update
-
-#Health
-zbs doctor|Check the setup. Add --deep for tools.
-zbs audit|Audit the Mac and ZBS
-zbs audit --secrets|Scan ZBS files and Git history
-zbs audit --json|Get the full audit as JSON
-zbs keys|Open the command finder
 chezmoi status|Find changes to targets
 chezmoi diff|Show proposed changes
+
+#ZBS · setup
+zbs|macdev|Open the setup wizard in Zsh
+zbs --help|List commands and options
+zbs keys|Open the cheatsheet
+zbs plan|Preview changes and exit
+zbs plan --select|Choose components for a preview
+zbs plan --diff|Preview file contents locally
+zbs apply --select|Choose components and confirm installation
+zbs extensions|Review and install missing VS Code extensions
+zbs check|Test ZBS in a temporary home
+
+#ZBS · updates and recovery
+zbs update|Preview an update
+zbs update --diff|Read the upstream patch before updating
+zbs backups|Show local backups
+zbs backups --verify|Check all backups
+zbs restore|Choose a backup and preview the restore
+zbs undo|Preview a reversal of the last file change
+zbs recover|Resume or roll back a restore
+
+#ZBS · health
+zbs doctor|Check the setup
+zbs doctor --deep|Check tools, fonts and plugin versions
+zbs audit|Audit the Mac and ZBS
+zbs audit --secrets|Scan ZBS files and Git history offline
+zbs audit --json|Get the full audit as JSON
 brew outdated|Show available updates
 btop|Show the system load
 fastfetch|Show system information`;
 const $=s=>document.querySelector(s);
-const groups=entries.trim().split('\n\n').map(g=>g.split('\n').map(r=>r.split('|')));
-const total=groups.reduce((a,g)=>a+g.length-1,0);
-let active=-1;
+const groups=entries.trim().split('\n\n').map(group=>{
+  const [title,...lines]=group.slice(1).split('\n');
+  return {title,category:title.split(' · ')[0],rows:lines.map(line=>line.split('|'))};
+});
+const total=groups.reduce((n,group)=>n+group.rows.length,0);
+let active='All';
 const input=$('input');
 function node(parent,tag,label){
   const el=document.createElement(tag);el.textContent=label||'';parent.appendChild(el);return el;
 }
-function toggle(parent,text,pressed,act){
-  const b=node(parent,'button',text);b.setAttribute('aria-pressed',String(pressed));b.onclick=act;
+function commandRow(section,row){
+  const label=row[row.length-1];
+  const item=node(section,'div');item.className='row';
+  const keys=node(item,'div');keys.className='keys';
+  const description=node(item,'span',label);
+  description.setAttribute('aria-live','polite');
+  let timer;
+  for(const key of row.slice(0,-1)){
+    const button=node(keys,'button');
+    button.setAttribute('aria-label','Copy '+key+' — '+label);
+    const code=node(button,'code',key);
+    button.onclick=async()=>{
+      try{
+        await navigator.clipboard.writeText(key);
+        clearTimeout(timer);
+        description.textContent=keys.childElementCount>1?'Copied '+key:'Copied';
+        timer=setTimeout(()=>description.textContent=label,1000);
+      }catch{
+        const range=document.createRange();
+        range.selectNodeContents(code);
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+      }
+    };
+  }
 }
-function controls(){
-  $('.tags').replaceChildren();
-  $('h1').textContent='Command finder';
-  input.placeholder='Find a command or a task';
-  input.setAttribute('aria-label',input.placeholder);
-  ['All',...groups.map(g=>g[0][0].replace('#',''))].forEach((name,i)=>{
-    toggle($('.tags'),name,active===i-1,()=>{active=i-1;controls()});
-  });
-  draw();
+for(const category of new Set(['All',...groups.map(group=>group.category)])){
+  const button=node($('.tags'),'button',category);
+  button.onclick=()=>{active=category;draw()};
 }
 function draw(){
   const q=input.value.trim().toLowerCase(),grid=$('main');grid.replaceChildren();
+  for(const button of $('.tags').children){
+    button.setAttribute('aria-pressed',String(button.textContent===active));
+  }
   let count=0;
-  groups.forEach(([names,...rows],i)=>{
-    if(active!==-1 && active!==i)return;
-    const matches=rows.filter(r=>[...names,...r].join(' ').toLowerCase().includes(q));
+  groups.forEach(({title,category,rows},i)=>{
+    if(active!=='All' && active!==category)return;
+    const matches=rows.filter(row=>[title,...row].join(' ').toLowerCase().includes(q));
     if(!matches.length)return;
     const section=node(grid,'section');
     section.style.setProperty('--accent',['#cba6f7','#94e2d5','#89b4fa','#fab387'][i%4]);
-    const title=node(section,'h2');node(title,'small','0'+(i+1));title.append(names[0].replace('#',''));
-    matches.forEach(([key,label])=>{
-      count++;
-      const b=node(section,'button');b.className='row';const code=node(b,'code',key);
-      const description=node(b,'span',label);
-      b.onclick=async()=>{
-        try{await navigator.clipboard.writeText(key);description.textContent='Copied';setTimeout(()=>description.textContent=label,1000)}
-        catch{const r=document.createRange();r.selectNodeContents(code);getSelection().removeAllRanges();getSelection().addRange(r)}
-      };
-    });
+    const heading=node(section,'h2');node(heading,'small',String(i+1).padStart(2,'0'));heading.append(title);
+    count+=matches.length;
+    matches.forEach(row=>commandRow(section,row));
   });
   $('output').textContent=count+' / '+total;
   if(!count)node(grid,'p','No matches. Press Esc.');
-  $('footer').textContent='Click a row to copy the command. The browser does not execute the command. Press Esc to clear the filters.';
 }
 input.oninput=draw;
 document.onkeydown=e=>{
   if(e.key==='/' && document.activeElement!==input){e.preventDefault();input.focus()}
-  if(e.key==='Escape'){input.value='';active=-1;controls()}
+  if(e.key==='Escape'){input.value='';active='All';draw()}
 };
-controls();
+draw();
 </script>
 </html>

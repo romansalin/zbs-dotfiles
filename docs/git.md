@@ -1,6 +1,6 @@
 # Git in ZBS
 
-[User guide](guide.md) · [Command finder](keys.html)
+[User guide](guide.md) · [Cheatsheet](keys.html)
 
 ## Make a small change
 
@@ -69,6 +69,8 @@ If a conflict stops the rebase, do the steps below.
 To cancel the rebase, enter `gra`.
 
 ## Other Git shortcuts
+
+For the full list, open the [cheatsheet](keys.html) and select **Git**.
 
 | Command | Function |
 | --- | --- |

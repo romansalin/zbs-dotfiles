@@ -9,7 +9,7 @@ installation and recovery tests pass on a clean Mac.
 - [ ] Specify which platforms support each CLI command, including recovery,
       updates, diagnostics and both audit modes.
 - [ ] Reuse the component selection, verified backups, target list, Git
-      functions and command finder.
+      functions and cheatsheet.
 - [ ] Map packages and applications to Ubuntu installation methods.
 - [ ] Check editor paths, extensions, terminal profiles and font resolution.
 - [ ] Check Rust toolchain selection and Neovim data paths.

@@ -2,15 +2,15 @@
 
 [![ZBS checks](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-cba6f7)](LICENSE)
-[![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-94e2d5)](docs/install.md)
-[![Intel: CI tested](https://img.shields.io/badge/Intel-CI%20tested-f9e2af)](docs/CONTRIBUTING.md#test-the-repository)
 
-ZBS is my macOS setup for Zsh, Git and the editors I use every day.
-Try the shell and Git shortcuts while keeping your editor settings. Add VS Code or LazyVim when you're ready.
+**A better way to work on macOS.**\
+ZBS brings your terminal, Git and editors together into a consistent development environment. Less friction, fewer interruptions, more time to focus on your code.
 
 [Interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) · [Installation](docs/install.md) · [User guide](docs/guide.md) · [Security](docs/security.md) · [Contributing](docs/CONTRIBUTING.md)
 
 ## Try it first
+
+Try the shell and Git shortcuts while keeping your editor settings. Add VS Code or LazyVim when you're ready.
 
 Run `./install.sh` to open the wizard. Start with the shell and choose from ten optional components. See the files, packages and missing VS Code extensions before you decide. **Cancel is the default.**
 
@@ -23,13 +23,13 @@ Run `./install.sh` to open the wizard. Start with the shell and choose from ten 
 
 Want Go in VS Code without the Python or Rust extensions? Pick **VS Code** and **Go**. The [selection tests](tests/test_components.py) check the file, package and extension choices for all 1,024 combinations.
 
-Just here for the shortcuts? Browse [70 commands](https://romansalin.github.io/zbs-dotfiles/) or open the [Git guide](docs/git.md).
+Just here for the shortcuts? The [interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) covers every ZBS alias, public shell function and CLI command, plus a selection of editor shortcuts. For a walkthrough, open the [Git guide](docs/git.md).
 
 ## Set up a new Mac
 
 You'll need [Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation). Close VS Code before you start.
 
-The test suite passes on Intel Macs. A full installation on Intel is still unverified. [Homebrew no longer builds new binary packages for Intel](https://docs.brew.sh/Support-Tiers), so some tools may need to compile from source or fail to install.
+CI tests ZBS on both Apple Silicon and Intel Macs. We've verified a full installation and restore on Apple Silicon. On Intel, [Homebrew no longer builds new binary packages](https://docs.brew.sh/Support-Tiers), so some tools may need to compile from source or fail to install.
 
 Already using chezmoi? [Keep your current setup](docs/install.md#test-a-different-copy-of-zbs) and try ZBS in a separate directory.
 
@@ -65,11 +65,11 @@ Find a branch by typing part of its name. Stage two files without touching the r
 | `gco` · `glog` | Preview local branches or find a commit and read its patch. |
 | `gadd` · `gds` | Tab to mark files, Enter to stage, then inspect the next commit. |
 | `zshenv` · `zshlocal` | Edit shared variables or machine-only overrides. |
-| `zbs keys` | Search offline with `/`. Click a row to copy a command. |
+| `zbs keys` | Search offline with `/`. Click any command or alias to copy it. |
 | `zbs` | [Reopen the setup wizard](docs/maintenance.md#change-the-selection) in Zsh. |
 | `zbs update` | [Preview an upstream update](docs/maintenance.md). Keep the selected components. |
 
-[![Open the interactive ZBS cheat sheet](docs/images/commands.png)](https://romansalin.github.io/zbs-dotfiles/)
+[![Open the interactive ZBS cheatsheet](docs/images/commands.png)](https://romansalin.github.io/zbs-dotfiles/)
 
 ## Security checks
 

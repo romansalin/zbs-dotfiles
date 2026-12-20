@@ -31,7 +31,7 @@ Trust current files and effective values over this map.
 ## Work with ZBS
 
 Read `README.md` and `docs/guide.md`. Use English throughout the repository,
-including shared configuration, skills, messages and the command finder.
+including shared configuration, skills, messages and the cheatsheet.
 Run `zbs keys` to open `docs/keys.html` and `zbs doctor` in a new interactive Zsh
 for offline diagnostics. The optional `zbs audit` scans secrets locally and sends
 package metadata to OSV. It also checks installed Homebrew formulae outside ZBS.

@@ -9,7 +9,13 @@
 3. Change the files in the repository.
 4. If you add a target, add its path to the
    [target list](../scripts/managed.txt).
-5. Update the applicable instructions and the [command finder](keys.html).
+5. Update the applicable instructions and the [cheatsheet](keys.html).
+
+Add one copyable example per alias, public Zsh function and CLI command.
+Use the form `command|description` in `docs/keys.html`.
+Group equivalent commands on one line, for example `gs|git st|git s|Show Git status`.
+The [coverage tests](../tests/test_cheatsheet.py) compare the examples with
+the Zsh definitions, Git configuration and CLI command list.
 
 Use English for all repository files. Use
 [ASD-STE100 Issue 9](https://www.asd-ste100.org/about_STE.html)
@@ -164,7 +170,7 @@ The full installation downloads software and changes the test machine.
 9. Press **→** to select **Install**. Press **Enter**. Record the backup ID.
 10. Complete [After installation](install.md#after-installation).
 11. Open VS Code, Neovim and iTerm2. Examine the icons and formatters.
-12. Enter `zbs keys`. Make sure that the command finder opens.
+12. Enter `zbs keys`. Make sure that the cheatsheet opens.
 13. Enter `zbs audit --secrets`.
 14. Enter `zbs audit --json`. Examine the status of each check.
 15. Enter `zbs backups --verify`. Enter `zbs restore ID` with the backup ID.
@@ -195,7 +201,7 @@ vscode git fzf developer-tools gitleaks
 Before publication, confirm the repository URLs in the README.
 Enable private vulnerability reporting on GitHub when available.
 
-## Publish the cheat sheet
+## Publish the cheatsheet
 
 This procedure is for the repository maintainer.
 
@@ -211,7 +217,7 @@ For a fork, first change the GitHub Pages URLs in the README and the
 5. Select the `main` branch.
 6. Select **Run workflow** to start the deployment.
 7. Open the site URL from the deployment.
-8. Make sure that the command finder opens.
+8. Make sure that the cheatsheet opens.
 
 A push to `main` also starts the checks.
 Deployment requires both macOS jobs, the privacy check, the dependency check
