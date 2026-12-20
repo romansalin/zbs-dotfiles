@@ -212,6 +212,19 @@ def test_clean_mac_author_survives_reinstall_and_update(mac, mac_env):
     assert cmd("chezmoi", "verify", "--include=files,symlinks") == ""
 
 
+@pytest.mark.parametrize("command", ["--apply", "apply", "--extensions", "extensions"])
+def test_install_requires_command_line_tools(mac, command):
+    cmd, home, _, _ = mac
+    probe = home.parent / "bin/xcode-select"
+    probe.write_text("#!/bin/sh\nexit 1\n")
+    probe.chmod(0o755)
+
+    report = cmd("./install.sh", command, "--select", success=False)
+
+    assert "xcode-select --install" in report
+    assert not (home / "tools.log").exists()
+
+
 def test_check_preserves_unrelated_git_index(mac, mac_env):
     cmd, _, _, other = mac
     (other / "staged").write_text("staged only")

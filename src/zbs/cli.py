@@ -11,11 +11,12 @@ from pathlib import Path
 
 from . import recovery
 from .audit import Result, audit, report
+from .check import check
 from .components import selected
 from .doctor import doctor
 from .installer import install
 from .snapshots import PENDING, PROFILE, list_backups, select
-from .software import confirm_extensions
+from .software import confirm_extensions, require_installation_host
 from .update import update
 from .wizard import Cancelled
 from .workspace import Workspace, run
@@ -88,6 +89,12 @@ def parser() -> argparse.ArgumentParser:
                 metavar="NAMES",
                 help="Restore files for removed components, e.g. git,nvim",
             )
+        if name == "check":
+            cmd.add_argument(
+                "--render",
+                action="store_true",
+                help="Check rendered files without starting interactive Zsh",
+            )
         if name == "doctor":
             cmd.add_argument(
                 "--deep",
@@ -123,10 +130,8 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
             recovery.finish(ws.home, allowed)
             return 0
         raise ValueError("Interrupted recovery. Run ./install.sh --recover first.")
-    if action in ("apply", "extensions") and sys.platform != "darwin":
-        raise ValueError("macOS required.")
-    if action == "apply":
-        run("xcode-select", "-p", stdout=subprocess.DEVNULL)
+    if action in ("apply", "extensions"):
+        require_installation_host()
     if action == "doctor":
         return doctor(ws, args.deep)
     if action == "audit":
@@ -140,7 +145,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
     elif action == "update":
         update(ws, args.diff)
     elif action == "check":
-        run(ws.root / "scripts/check.sh")
+        check(ws, COMMANDS, render_only=args.render)
     elif action == "keys":
         run("open", ws.root / "docs/keys.html")
     else:
