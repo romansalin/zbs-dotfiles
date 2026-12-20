@@ -62,9 +62,7 @@ def terminal_session(repo, env, *args):
 @pytest.mark.parametrize("approve", [False, True])
 def test_extension_selector_requires_consent(mac, mac_env, approve):
     _, home, repo, _ = mac
-    ids = (
-        (repo / "dot_config/private_mac-setup/extensions.txt").read_text().splitlines()
-    )
+    ids = (repo / "dot_config/private_zbs/extensions.txt").read_text().splitlines()
     with terminal_session(repo, mac_env, "--extensions", "--select") as (
         wait_for,
         send,
@@ -95,7 +93,7 @@ def test_extensions_without_selection_do_not_install_all(mac):
 @pytest.mark.parametrize("filename", ["Brewfile", "extensions.txt", "components.json"])
 def test_changed_software_stops_before_install(mac, mac_env, filename):
     _, home, repo, _ = mac
-    manifest = repo / "dot_config/private_mac-setup" / filename
+    manifest = repo / "dot_config/private_zbs" / filename
     extra = 'brew "synthetic"' if filename == "Brewfile" else "example.synthetic"
     env = dict(mac_env, TERM="dumb", PYTHONUNBUFFERED="1")
     with subprocess.Popen(

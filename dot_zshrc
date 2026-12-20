@@ -18,7 +18,7 @@ if [[ -o interactive ]]; then
   setopt HIST_IGNORE_SPACE HIST_IGNORE_DUPS
   source "$HOME/.config/zsh/env.zsh"
   source "$HOME/.config/zsh/aliases.zsh"
-  zbs_profile="$HOME/.config/mac-setup/components"
+  zbs_profile="$HOME/.config/zbs/components"
   if [[ ! -f "$zbs_profile" || ,$(<"$zbs_profile"), == *,git,* ]] &&
     (( $+commands[git] )) && [[ -r "$HOME/.config/zsh/git-aliases.zsh" &&
     -r "$HOME/.config/zsh/git-functions.zsh" ]]; then

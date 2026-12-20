@@ -104,7 +104,7 @@ def apply_files(ws: Workspace, groups, names, before):
     if state(ws.home, before) != before:
         raise ValueError("Targets changed. Inspect the backup and run the plan again.")
     profile = safe(ws.home, PROFILE)
-    profile.parent.mkdir(parents=True, exist_ok=True)
+    profile.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=profile.parent) as tmp:
         p = Path(tmp) / "components"
         p.write_text(",".join(groups) + "\n")
@@ -116,7 +116,7 @@ def apply_files(ws: Workspace, groups, names, before):
             "Unexpected chezmoi targets. Inspect the profile before continuing."
         )
     paths = [safe(ws.home, name) for name in names]
-    private = {"Library", "Library/Application Support/Code", ".config/mac-setup"}
+    private = {"Library", "Library/Application Support/Code", ".config/zbs"}
     for path in paths:
         for parent in reversed(path.relative_to(ws.home).parents):
             if parent.parts:

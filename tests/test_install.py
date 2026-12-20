@@ -36,7 +36,7 @@ def test_refuse_bad_installation(mac, reason):
     cwd = upstream if reason == "source" else repo
     parts = "bad" if reason == "component" else "all"
     if reason == "directory":
-        (home / ".claude/skills/mac-dotfiles").mkdir(parents=True)
+        (home / ".claude/skills/zbs-dotfiles").mkdir(parents=True)
 
     cmd(
         "./install.sh",
@@ -64,7 +64,11 @@ def test_component_scope(mac, parts):
     assert "name = Local test" in (home / ".gitconfig").read_text()
     assert "zbs" in cmd("zsh", "-ic", "whence -w zbs")
     assert cmd("chezmoi", "status", "--include=files,symlinks") == ""
-    assert (home / ".claude/skills/mac-dotfiles").is_symlink() == (parts == "all")
+    assert (home / ".config/zbs/components").is_file()
+    assert (home / ".config/zbs").stat().st_mode & 0o777 == 0o700
+    assert (home / ".local/state/zbs/backups/last.json").is_file()
+    assert not (home / ".config/mac-setup").exists()
+    assert (home / ".claude/skills/zbs-dotfiles").is_symlink() == (parts == "all")
     assert (home / ".config/git/config").exists() == (parts == "all")
     assert (home / ".config/nvim").exists() == (parts == "all")
     assert ('brew "rustup"' in (home / "bundle").read_text()) == (parts == "all")
@@ -93,6 +97,23 @@ def test_chezmoi_respects_profile(installed):
         home / "Library/Application Support/Code/User/settings.json"
     ).read_text() == "{}"
     assert not (home / ".config/git/config").exists()
+
+
+@pytest.mark.parametrize("selection", ["shell", "inactive"])
+def test_old_selection_blocks_unintentional_full_install(mac, selection):
+    cmd, home, _, _ = mac
+    previous = home / ".config/mac-setup/components"
+    previous.parent.mkdir(parents=True)
+    previous.write_text(selection + "\n")
+
+    report = cmd("./install.sh", "--plan", success=False)
+    managed = cmd("chezmoi", "managed")
+
+    assert "Move ~/.config/mac-setup/components" in report
+    assert managed == ""
+    assert previous.read_text().strip() == selection
+    assert not (home / zbs.PROFILE).exists()
+    assert not (home / zbs.BASE).exists()
 
 
 def test_restore_installation(installed):
@@ -336,12 +357,12 @@ def test_personal_git_settings_need_migration(mac, field):
 
 def test_private_chezmoi_paths_block_publication(mac):
     cmd, home, repo, _ = mac
-    private = home / ".config/mac-setup/backup"
+    private = home / zbs.BASE
     private.mkdir(parents=True, mode=0o700)
     (private / "note").write_text("sample")
     (home / ".gitconfig").chmod(0o600)
     cmd("chezmoi", "add", str(private), str(home / ".gitconfig"))
-    backup = next(repo.glob("dot_config/*mac-setup/private_backup/note"))
+    backup = next(repo.glob("*dot_local/*state/*zbs/private_backups/note"))
     identity = repo / "private_dot_gitconfig"
     assert identity.is_file()
     for name in (
@@ -358,7 +379,7 @@ def test_private_chezmoi_paths_block_publication(mac):
 
     report = cmd("./install.sh", "--audit", "--secrets", success=False)
 
-    assert "private_backup/note" in report
+    assert "private_backups/note" in report
     assert "private_dot_gitconfig" in report
 
 
@@ -420,7 +441,7 @@ def test_restore_removed_and_undo(mac):
 
     assert init.read_text() == "-- original"
     assert not (home / ".config/git/config").exists()
-    assert (home / ".claude/skills/mac-dotfiles").is_symlink()
+    assert (home / ".claude/skills/zbs-dotfiles").is_symlink()
     assert "Verified 2/2" in cmd("./install.sh", "--backups", "--verify")
 
     cmd("./install.sh", "--undo", answer="y\n")
