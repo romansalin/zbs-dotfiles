@@ -71,18 +71,18 @@ class Menu:
         elif event == "a":
             self.enabled = set(self.names)
         elif event == "m":
-            self.enabled = {"shell"}
+            self.enabled = {"shell"}.intersection(self.names)
         elif event == " " and self.names[self.cursor] != "shell":
             self.enabled.symmetric_difference_update([self.names[self.cursor]])
 
 
-def screen(menu: Menu, components: dict, size: os.terminal_size) -> str:
+def screen(menu: Menu, components: dict, size: os.terminal_size, *, files=False) -> str:
     width = min(size.columns - 4, 82)
     if width < 44 or size.lines < 14:
         return "  Enlarge the terminal or press Esc."
     bar = paint("─" * width, "mauve")
     tags = f"{len(menu.enabled)} / {len(menu.names)} selected"
-    title = "~ zbs  /  Choose components"
+    title = "~ zbs  /  Select files" if files else "~ zbs  /  Choose components"
     lines = [
         paint(title, "mauve")
         + " " * (width - len(tags) - len(title))
@@ -90,7 +90,13 @@ def screen(menu: Menu, components: dict, size: os.terminal_size) -> str:
         bar,
     ]
     if size.lines >= 22:
-        lines += ["", "Start with the shell. Add the tools you use.", ""]
+        lines += [
+            "",
+            "Select the files to sync."
+            if files
+            else "Start with the shell. Add the tools you use.",
+            "",
+        ]
     visible = max(1, size.lines - len(lines) - 6)
     start = max(0, min(menu.cursor - visible // 2, len(menu.names) - visible))
     for i, name in enumerate(menu.names[start : start + visible], start):
@@ -229,7 +235,10 @@ def action(title, options, default=None):
     if not interactive():
         for key_name, label in options:
             print(f"  {key_name}  {label}")
-        choice = input("  Choice (blank to cancel): ").strip()
+        try:
+            choice = input("  Choice (blank to cancel): ").strip()
+        except EOFError:
+            raise Cancelled from None
         if choice not in dict(options):
             raise Cancelled
         return choice
@@ -257,3 +266,18 @@ def action(title, options, default=None):
                 raise Cancelled
             if event == "enter":
                 return items[cursor][0]
+
+
+def files(names):
+    """Use the component selector with no required file."""
+    menu = Menu(names, set(), 0)
+    items = {n: {"label": ""} for n in names}
+    _navigate(
+        lambda size: screen(menu, items, size, files=True),
+        menu.move,
+        48,
+        14,
+    )
+    if not menu.enabled:
+        raise Cancelled
+    return [n for n in names if n in menu.enabled]

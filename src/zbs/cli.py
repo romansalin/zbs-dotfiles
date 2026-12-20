@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import io
+import json
 import os
 import subprocess
 import sys
@@ -11,7 +12,7 @@ from contextlib import redirect_stderr
 from importlib import metadata
 from pathlib import Path
 
-from . import insights, recovery, wizard
+from . import configuration, insights, recovery, sync, wizard
 from .audit import Result, audit, report
 from .check import check
 from .components import selected
@@ -27,6 +28,10 @@ from .workspace import Workspace, run
 COMMANDS = {
     "menu": "Open the main menu",
     "insights": "Find shortcuts and workflows in local Atuin history",
+    "status": "Show selected files, personal settings and missing software",
+    "diff": "Compare rendered settings with files on this Mac",
+    "sync": "Review and synchronize selected changes",
+    "edit": "Edit personal or shared settings",
     "setup": "Choose components and preview installation",
     "plan": "Preview software and file changes, then exit",
     "apply": "Preview changes and ask for confirmation before installation",
@@ -75,6 +80,14 @@ def parser() -> argparse.ArgumentParser:
                 "--diff",
                 action="store_true",
                 help="Include file contents in the preview",
+            )
+        if name == "status":
+            cmd.add_argument("--json", action="store_true", help="Write a JSON report")
+        if name in ("diff", "sync", "edit"):
+            cmd.add_argument("component", nargs="?")
+        if name == "diff":
+            cmd.add_argument(
+                "--private", action="store_true", help="Show private file contents"
             )
         if name == "restore":
             cmd.add_argument("id", metavar="ID", nargs="?")
@@ -135,6 +148,12 @@ def parser() -> argparse.ArgumentParser:
 def menu_command() -> list[str]:
     """Return the same arguments a user would type at the shell prompt."""
     sections = {
+        "Settings": [
+            ("Status", "Check configuration and software", "status"),
+            ("Diff", "Compare settings", "diff"),
+            ("Sync", "Review and apply changes", "sync"),
+            ("Edit", "Open settings", "edit"),
+        ],
         "Security": [
             ("Offline", "Scan zbs files and history", "audit --secrets"),
             ("Online", "Send package data and plugin IDs", "audit"),
@@ -152,6 +171,7 @@ def menu_command() -> list[str]:
         ("Doctor", "Check this Mac", "doctor"),
         ("Update", "Fetch and preview changes", "update"),
         ("Components", "Choose tools and preview setup", "setup"),
+        ("Settings", "Status, diff, sync and edit", ""),
         ("Security", "Offline scan or online audit", ""),
         ("Recovery", "Backups, undo and restore", ""),
     ]
@@ -176,12 +196,21 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return 0
     if action == "insights":
         return insights.run(ws, args.days, args.json)
+    if action in ("status", "diff"):
+        with configuration.plan(ws) as current:
+            if action == "status":
+                configuration.status(current, args.json)
+            else:
+                configuration.diff(current, args.component, args.private)
+        return 0
     allowed = ws.paths + [PROFILE]
     if action == "recover":
         recovery.finish(ws.home, allowed, args.mode)
         return 0
     if action in (
         "apply",
+        "edit",
+        "sync",
         "update",
         "restore",
         "extensions",
@@ -197,7 +226,11 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return doctor(ws, args.deep)
     if action == "audit":
         return audit(ws, args.secrets, args.json)
-    if action == "backups":
+    if action == "sync":
+        sync.sync(ws, args.component)
+    elif action == "edit":
+        sync.edit(ws, args.component)
+    elif action == "backups":
         return list_backups(ws.home, allowed, args.verify)
     elif action == "restore":
         recovery.restore(ws.home, select(ws.home, args.id), allowed, args.diff)
@@ -284,6 +317,9 @@ def main(argv: list[str] | None = None) -> int:
                 "cancelled" if isinstance(exc, KeyboardInterrupt) else "source",
                 args.json,
             )
+        if args.command == "status" and args.json:
+            print(json.dumps({"error": "Cannot inspect configuration."}))
+            return 1
         if args.command == "audit" and args.json:
             return report(
                 [Result("zbs", "ERROR", str(exc) or "Cancelled.")], args.secrets, True

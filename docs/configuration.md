@@ -5,6 +5,59 @@
 Use [the component list](install.md#choose-components) to select your tools.
 For software updates, refer to [maintenance](maintenance.md).
 
+## Review changes
+
+Enter `zbs status` for the saved selection. Use `zbs status --json` for scripts.
+The report includes file names, counts, the checkout version and revision,
+the last backup ID and pending operations. Personal settings count separately.
+The software check reads local Homebrew directories and the default VS Code
+extension index. Custom profiles can give different results. Use `zbs doctor`
+to check that tools work.
+
+Enter `zbs diff` to compare the expected files with this Mac. Use
+`zbs diff shell`, `zbs diff git` or `zbs diff vscode` to limit the list.
+The comparison includes personal settings and file permissions. The standard
+output hides most values. In a private terminal, use `zbs diff --private`
+to see all lines. This can show secrets.
+
+### Save an edit from VS Code
+
+1. Save your settings in VS Code and close it.
+2. Enter `zbs sync vscode`. Select **Save changes as personal overrides**.
+3. Check the destination and confirm. zbs adds the changed keys to
+   `vscode.json`. It keeps other personal keys.
+4. If zbs offers to apply the result, review the file and confirm.
+   For comments, removed keys or ambiguous edits, use `zbs edit vscode`.
+   Select **Personal settings** and edit the required keys.
+
+### Share an edit
+
+1. Enter `zbs sync shell`. If there are several files, press **Space** to
+   select files. Press **Enter**.
+2. Select **Update shared dotfiles**. Review the destination and changes.
+3. Confirm only portable settings. Examine `git diff` in the source.
+   zbs leaves the changes uncommitted.
+
+Automatic import accepts a small set of appended shell aliases, Neovim
+options and Boolean changes in Git, Starship and Neovim. For other changes,
+use `zbs edit` and select **Shared configuration**. Copy only the portable
+part. Keep identity, credentials and machine paths out of shared files.
+Edit the VS Code template directly. Never copy the rendered file over it.
+
+For personal shell and Git settings, sync can extract appended shell lines
+and complete Git sections. Check the result before you remove duplicate
+lines from the managed files. Use `zbs edit shell` or `zbs edit git` for
+other changes. The editor order is VISUAL, EDITOR, Neovim, Vim, vi and nano.
+Use a blocking command such as `code --wait`.
+
+### Restore the shared settings
+
+Enter `zbs sync`. Select the files and **Apply shared configuration to this Mac**.
+Review the preview and confirm. This operation saves a backup and keeps
+personal settings. Remove unwanted personal keys with `zbs edit` first.
+Use `zbs undo` for the last managed file change. Back up personal and
+source files separately. Press **Esc** before confirmation to cancel.
+
 ## Local settings
 
 Keep preferences for this Mac in `~/.config/zbs/local/`. You can use the

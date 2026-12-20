@@ -135,6 +135,10 @@ You can [change the selection](maintenance.md#change-the-selection) later.
 6. Complete the [manual platform steps](stacks.md) for the selected tools.
 7. Repeat `zbs doctor`. Check for `All checks passed.` and read any **INFO** rows.
 
+Enter `zbs status` to check the selected configuration. Use
+[`zbs sync`](configuration.md#review-changes) to apply individual files
+without installing software.
+
 ## Check installed tools
 
 Open a new iTerm2 tab. Enter `zbs doctor --deep`.

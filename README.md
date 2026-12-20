@@ -8,6 +8,7 @@ when you're ready. See what changes before you install.
 
 ![Two terminal panes show the project tree with lt and a color-coded Git diff with gd](docs/images/terminal.png)
 
+- 🔎 **See what changed.** Run `zbs status`, then [compare, save or undo your edits](docs/configuration.md#review-changes) with `zbs diff` and `zbs sync`. No chezmoi commands to remember.
 - 🎛️ **Pick your tools.** Choose [VS Code and Go](docs/install.md#choose-components) and skip the other language extensions.
 - 🏠 **Keep your [personal settings](docs/configuration.md#local-settings).** Customize Zsh, Git, VS Code, packages and extensions on each Mac. Pull updates without a fork.
 - 🧰 **Choose a [development stack](docs/stacks.md).** Select Web, Python, Go, Rust, C++, Ruby, iOS, Android, JVM, Flutter, .NET, PHP, Elixir, Lua or Zig. Add DevOps and Docker tools separately.

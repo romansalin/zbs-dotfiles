@@ -19,6 +19,13 @@ restore files or continue an interrupted restore.
 
 Without an interactive terminal, `zbs` prints help.
 
+## Manage settings
+
+Select **Settings** in the main menu. Use **Status** for an overview and
+**Diff** to compare the selected files. Select **Sync** to keep or replace
+an edit. Select **Edit** to open a file in your editor.
+See [Review changes](configuration.md#review-changes) for examples.
+
 ## Find shortcuts for your workflow
 
 Enter `zbs insights` to find frequent commands and repeated sequences.
@@ -129,6 +136,10 @@ In LazyVim, first press **Esc**. Then press the keys in sequence.
 | --- | --- |
 | `zbs` | Open the [main menu](#main-menu). |
 | `zbs insights` | [Find shortcuts and repeated workflows](insights.md). |
+| `zbs status` | Show file changes, personal settings, missing software and recovery status. |
+| `zbs diff shell` | Compare the shell files with the expected settings. |
+| `zbs sync` | Select the files and the direction for each operation. |
+| `zbs edit git` | Edit personal or shared Git settings. |
 | `zbs local` | Create the [personal settings directory](configuration.md#local-settings) and print its path. |
 | `zbs apply` | Review the saved selection and personal settings, then confirm installation. |
 | `zbs extensions` | Review missing shared and personal VS Code extensions. |

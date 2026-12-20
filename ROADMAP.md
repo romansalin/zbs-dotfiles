@@ -12,12 +12,15 @@ Add optional components for **Ruby**, **iOS**, **Android**, **JVM** and
 installation. Let developers select multiple stacks without installing
 shared dependencies twice.
 
+## Available in the checkout
+
+- **Configuration management.** Use `zbs status`, `zbs diff`, `zbs sync` and
+  `zbs edit` to review and manage [settings](docs/configuration.md#review-changes).
+
 ## Planned
 
 1. **Personal settings.** Keep local preferences, packages and extensions
    outside the shared repository. Preserve them when zbs updates managed files.
-2. **Configuration status and sync.** Show which files differ, preview the
-   changes and choose which version to keep for each file.
 3. **Updates and migrations.** Preview changes to the component catalog,
    keep the current selection and offer a way back if an update fails.
 4. **Onboarding.** Detect installed tools on request, suggest a starting

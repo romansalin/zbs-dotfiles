@@ -181,3 +181,21 @@ def test_return_cancels_file_changes_in_terminal(mac, mac_env, operation):
     assert (home / ".zshrc").read_bytes() == before
     assert cmd("git", "rev-parse", "HEAD") == head
     assert len(zbs.backups(home)) == 1
+
+
+def test_settings_menu_cancel_sync(mac, mac_env):
+    cmd, home, repo, _ = mac
+    cmd("./install.sh", "apply", "--components", "shell", answer="y\n")
+    (home / ".zshrc").write_text("# local change\n")
+
+    with terminal_session(repo, mac_env, "menu") as (wait_for, send):
+        wait_for(b"Esc Exit")
+        send(b"kkk\r")
+        wait_for(b"Esc Back")
+        send(b"jj\r")
+        screen = wait_for(b"Update shared dotfiles")
+        send(b"\r")
+
+    assert b"Choose direction" in screen
+    assert (home / ".zshrc").read_text() == "# local change\n"
+    assert len(zbs.backups(home)) == 1
