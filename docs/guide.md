@@ -1,4 +1,4 @@
-# Use ZBS
+# Use zbs
 
 [README](../README.md) · [Installation](install.md) ·
 [Settings](configuration.md)
@@ -17,7 +17,7 @@ Enter `cd -` to return to the previous directory.
 
 ## Find a shortcut
 
-The cheatsheet lists all ZBS shell aliases, public functions, Git aliases and
+The cheatsheet lists all zbs shell aliases, public functions, Git aliases and
 `zbs` commands. It also includes selected terminal and editor shortcuts.
 
 1. Enter `zbs keys` to open the [cheatsheet](keys.html) offline.

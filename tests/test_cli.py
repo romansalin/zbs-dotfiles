@@ -48,7 +48,7 @@ def test_unknown_source_returns_error(tmp_path, capsys):
     status = cli.main(argv)
 
     assert status == 1
-    assert "No ZBS source" in capsys.readouterr().err
+    assert "No zbs source" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
@@ -64,7 +64,7 @@ def test_colors_obey_terminal_and_no_color(monkeypatch, tty, opt_out, expected):
     if opt_out:
         monkeypatch.setenv("NO_COLOR", "1")
 
-    result = terminal.paint("ZBS", "teal")
+    result = terminal.paint("zbs", "teal")
 
     assert ("\033[" in result) == expected
-    assert "ZBS" in result
+    assert "zbs" in result

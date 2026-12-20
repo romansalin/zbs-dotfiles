@@ -1,10 +1,10 @@
-# ZBS
+# zbs
 
-[![ZBS checks](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml)
+[![zbs checks](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-cba6f7)](LICENSE)
 
 **A better way to work on macOS.**\
-ZBS brings your terminal, Git and editors together into a consistent development environment. Less friction, fewer interruptions, more time to focus on your code.
+zbs brings your terminal, Git and editors together into a consistent development environment. Less friction, fewer interruptions, more time to focus on your code.
 
 [Interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) · [Installation](docs/install.md) · [User guide](docs/guide.md) · [Security](docs/security.md) · [Contributing](docs/CONTRIBUTING.md)
 
@@ -14,24 +14,24 @@ Try the shell and Git shortcuts while keeping your editor settings. Add VS Code 
 
 Run `./install.sh` to open the wizard. Start with the shell and choose from ten optional components. See the files, packages and missing VS Code extensions before you decide. **Cancel is the default.**
 
-| What you want to do | How ZBS helps |
+| What you want to do | How zbs helps |
 | --- | --- |
 | Try the shortcuts with your current setup intact | [Test in a temporary home](docs/install.md#test-a-different-copy-of-zbs) with a scratch Git repository. Homebrew installs the test tools on your Mac. |
 | Compare settings at your own pace | [Preview without an Install button](docs/install.md#preview-only). Add `--diff` to read the changes locally. |
-| Get your old settings back | [Restore a backup](docs/install.md#restore-a-backup). ZBS checks the backup and saves your current files first, so you can undo the restore too. |
-| Check what you're about to share | [Scan ZBS files and Git history offline](docs/security.md) with `zbs audit --secrets`. |
+| Get your old settings back | [Restore a backup](docs/install.md#restore-a-backup). zbs checks the backup and saves your current files first, so you can undo the restore too. |
+| Check what you're about to share | [Scan zbs files and Git history offline](docs/security.md) with `zbs audit --secrets`. |
 
 Want Go in VS Code without the Python or Rust extensions? Pick **VS Code** and **Go**. The [selection tests](tests/test_components.py) check the file, package and extension choices for all 1,024 combinations.
 
-Just here for the shortcuts? The [interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) covers every ZBS alias, public shell function and CLI command, plus a selection of editor shortcuts. For a walkthrough, open the [Git guide](docs/git.md).
+Just here for the shortcuts? The [interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) covers every zbs alias, public shell function and CLI command, plus a selection of editor shortcuts. For a walkthrough, open the [Git guide](docs/git.md).
 
 ## Set up a new Mac
 
 You'll need [Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation). Close VS Code before you start.
 
-CI tests ZBS on both Apple Silicon and Intel Macs. We've verified a full installation and restore on Apple Silicon. On Intel, [Homebrew no longer builds new binary packages](https://docs.brew.sh/Support-Tiers), so some tools may need to compile from source or fail to install.
+CI tests zbs on both Apple Silicon and Intel Macs. We've verified a full installation and restore on Apple Silicon. On Intel, [Homebrew no longer builds new binary packages](https://docs.brew.sh/Support-Tiers), so some tools may need to compile from source or fail to install.
 
-Already using chezmoi? [Keep your current setup](docs/install.md#test-a-different-copy-of-zbs) and try ZBS in a separate directory.
+Already using chezmoi? [Keep your current setup](docs/install.md#test-a-different-copy-of-zbs) and try zbs in a separate directory.
 
 ```sh
 git clone https://github.com/romansalin/zbs-dotfiles.git "$HOME/.local/share/chezmoi" &&
@@ -45,9 +45,9 @@ git clone https://github.com/romansalin/zbs-dotfiles.git "$HOME/.local/share/che
 
 After installation, select **Mocha** in iTerm2, open a new tab and run `zbs doctor`. For a closer look, `zbs doctor --deep` checks the selected Homebrew dependencies, font glyphs, Neovim commits, Mason tools and Rust toolchain.
 
-ZBS uses a [curated package list](scripts/components.json). The shell includes iTerm2 and JetBrains Mono Nerd Font. VS Code is optional. Your personal Homebrew inventory stays out of the repository.
+zbs uses a [curated package list](scripts/components.json). The shell includes iTerm2 and JetBrains Mono Nerd Font. VS Code is optional. Your personal Homebrew inventory stays out of the repository.
 
-Changed your mind? Run `zbs undo` to preview a reversal of the last file change, or `zbs restore` to pick an older backup. If the restore stops halfway through, `zbs recover` can finish it or put the previous files back. Restoring your first installation backup leaves ZBS inactive. Installed software and Git history stay in place.
+Changed your mind? Run `zbs undo` to preview a reversal of the last file change, or `zbs restore` to pick an older backup. If the restore stops halfway through, `zbs recover` can finish it or put the previous files back. Restoring your first installation backup leaves zbs inactive. Installed software and Git history stay in place.
 
 When you drop a component, you can keep its settings or [bring back the originals](docs/maintenance.md#change-the-selection) if a verified backup is available.
 
@@ -69,11 +69,11 @@ Find a branch by typing part of its name. Stage two files without touching the r
 | `zbs` | [Reopen the setup wizard](docs/maintenance.md#change-the-selection) in Zsh. |
 | `zbs update` | [Preview an upstream update](docs/maintenance.md). Keep the selected components. |
 
-[![Open the interactive ZBS cheatsheet](docs/images/commands.png)](https://romansalin.github.io/zbs-dotfiles/)
+[![Open the interactive zbs cheatsheet](docs/images/commands.png)](https://romansalin.github.io/zbs-dotfiles/)
 
 ## Security checks
 
-With `security` selected, run `zbs audit --secrets` from any directory to scan ZBS files and Git history locally. CI uses the same scan.
+With `security` selected, run `zbs audit --secrets` from any directory to scan zbs files and Git history locally. CI uses the same scan.
 
 `zbs audit` also checks macOS settings, all installed Homebrew formulae, cask updates and installed Neovim plugins when selected. It separates findings from scanner failures and gaps in coverage. Add `--json` for automation. Online checks can send package metadata and plugin commit IDs to advisory services. [Coverage and privacy](docs/security.md).
 
@@ -87,6 +87,6 @@ Neovim checks the pinned lazy.nvim commit before loading the plugin manager. The
 
 ## Etymology
 
-**ZBS** stands for **Zsh, Brew, Starship**. In Russian technical correspondence, ZBS is shorthand for “good.”
+**zbs** stands for **Zsh, Brew, Starship**. In Russian slang, **zbs** is short for *заебись* (*zayebis’*), meaning “very good.”
 
 [Release notes](docs/release.md) · [MIT License](LICENSE)

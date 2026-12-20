@@ -118,7 +118,7 @@ end
 
 local ok, err = pcall(setup)
 if not ok then
-  vim.api.nvim_err_writeln("ZBS: " .. tostring(err))
+  vim.api.nvim_err_writeln("zbs: " .. tostring(err))
   if #vim.api.nvim_list_uis() == 0 then
     vim.cmd("cquit 1")
   end

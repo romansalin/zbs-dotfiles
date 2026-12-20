@@ -1,4 +1,4 @@
-name: ZBS installation
+name: zbs installation
 on:
   workflow_dispatch:
 

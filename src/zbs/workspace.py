@@ -70,7 +70,7 @@ class Workspace:
             != self.root
         ):
             raise ValueError(
-                "The ZBS source must be the root of its own Git repository."
+                "The zbs source must be the root of its own Git repository."
             )
 
     @classmethod
@@ -88,7 +88,7 @@ class Workspace:
             ".chezmoiignore",
         ):
             if not (root / name).is_file():
-                raise ValueError(f"No ZBS source at {root}. Specify --source PATH.")
+                raise ValueError(f"No zbs source at {root}. Specify --source PATH.")
         return cls(root, Path.home().resolve())
 
     @property

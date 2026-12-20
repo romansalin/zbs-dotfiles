@@ -1,10 +1,10 @@
-# Contribute to ZBS
+# Contribute to zbs
 
 [README](../README.md) · [User guide](guide.md) · [Security checks](security.md)
 
 ## Prepare a change
 
-1. Clone ZBS into a directory that is different from your chezmoi source.
+1. Clone zbs into a directory that is different from your chezmoi source.
 2. In that copy, create a branch for the change.
 3. Change the files in the repository.
 4. If you add a target, add its path to the
@@ -32,7 +32,7 @@ Do not export the installed software inventory from a personal Mac.
 
 ## Test the repository
 
-The [ZBS checks workflow](../.github/workflows/check.yml) tests two architectures.
+The [zbs checks workflow](../.github/workflows/check.yml) tests two architectures.
 One uses Apple silicon (`arm64`). The other uses Intel (`x86_64`).
 Each job verifies the architecture and runs the same tests.
 If one job fails, the other job continues.
@@ -41,10 +41,10 @@ The Apple silicon job uses Homebrew. The Intel job uses
 [upstream archives](../scripts/intel-tools.txt) for the test tools.
 [The setup script](../scripts/ci-intel.sh) checks each SHA-256 digest
 before extraction. Review the release and digest together for each update.
-The Intel job tests ZBS on Intel. Use the separate installation workflow
+The Intel job tests zbs on Intel. Use the separate installation workflow
 to check Homebrew package availability.
 
-Use the root directory of the ZBS repository for these tests.
+Use the root directory of the zbs repository for these tests.
 
 1. Install the test tools with the command below.
 
@@ -121,7 +121,7 @@ The offline test suite does not run the editor.
 
 Use `./install.sh` from the checkout as the primary entry point.
 The [Python package](../src/zbs/cli.py) also provides a standalone CLI.
-The CLI reads the dotfiles and component list from a ZBS checkout.
+The CLI reads the dotfiles and component list from a zbs checkout.
 The package has no runtime dependencies outside the Python standard library.
 The [project file](../pyproject.toml) specifies the development tools.
 
@@ -141,7 +141,7 @@ The [installation workflow](../.github/workflows/installation.yml) runs
 only on request. It uses separate GitHub-hosted Macs for Apple silicon
 and Intel. The runner images contain development tools.
 
-1. Open **Actions → ZBS installation → Run workflow**.
+1. Open **Actions → zbs installation → Run workflow**.
 2. Select a trusted branch or tag and select **Run workflow**.
 3. Open both jobs. Check the architecture, macOS version and commit.
 4. Examine the audit results and the final file comparison.
@@ -156,7 +156,7 @@ The audit includes the runner's security settings and preinstalled packages.
 
 The job verifies the backups and restores the first one.
 It checks file contents, permissions, links and previously absent targets.
-It also checks that ZBS is inactive and chezmoi manages no targets.
+It also checks that zbs is inactive and chezmoi manages no targets.
 The workflow does not deploy Pages.
 Use a [clean Mac](#test-on-a-clean-mac) for the visual checks.
 
@@ -171,7 +171,7 @@ The full installation downloads software and changes the test machine.
 4. Enter `./install.sh`. Press **A** to select all components.
 5. Press **Enter** for the preview. If necessary, approve the chezmoi installation.
 6. Make sure that **Cancel** is selected. Press **Enter**.
-7. Make sure that ZBS did not change the targets or save the selection.
+7. Make sure that zbs did not change the targets or save the selection.
 8. Repeat step 4. Press **Enter** to see the preview.
 9. Press **→** to select **Install**. Press **Enter**. Record the backup ID.
 10. Complete [After installation](install.md#after-installation).
@@ -218,7 +218,7 @@ For a fork, first change the GitHub Pages URLs in the README and the
 
 1. On GitHub, open **Settings → Pages** for the repository.
 2. Under **Build and deployment**, select **GitHub Actions** as the source.
-3. On the **Actions** tab, select **ZBS checks**.
+3. On the **Actions** tab, select **zbs checks**.
 4. Select **Run workflow**.
 5. Select the `main` branch.
 6. Select **Run workflow** to start the deployment.

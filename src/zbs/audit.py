@@ -361,8 +361,8 @@ def audit(ws: Workspace, secrets_only: bool, as_json=False) -> int:
     ws.require_repository()
     checks = [
         ("Publication paths", publication_paths),
-        ("ZBS files", secrets, "dir"),
-        ("ZBS Git history", secrets, "git"),
+        ("zbs files", secrets, "dir"),
+        ("zbs Git history", secrets, "git"),
     ]
     if not as_json:
         terminal.title("Offline secrets scan" if secrets_only else "Security audit")

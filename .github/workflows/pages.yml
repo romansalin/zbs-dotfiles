@@ -1,4 +1,4 @@
-name: Publish ZBS cheatsheet
+name: Publish zbs cheatsheet
 
 on:
   workflow_call:

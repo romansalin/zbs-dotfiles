@@ -22,7 +22,7 @@ def update(ws: Workspace, detail):
     source_check(ws)
     groups = selected(ws)
     if not groups:
-        raise ValueError("ZBS is inactive. Run ./install.sh to select components.")
+        raise ValueError("zbs is inactive. Run ./install.sh to select components.")
     names = targets(ws, groups)
     head = git(ws, "rev-parse", "HEAD")
     branch = git(ws, "branch", "--show-current")
@@ -58,7 +58,7 @@ def update(ws: Workspace, detail):
     run("git", "fetch", "--no-tags", "--", remote)
     tip = git(ws, "rev-parse", "--verify", upstream)
     if head == tip:
-        print("ZBS is up to date.")
+        print("zbs is up to date.")
         return
     if subprocess.call(
         ["git", "merge-base", "--is-ancestor", head, tip], env=git_environment()

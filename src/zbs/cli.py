@@ -31,7 +31,7 @@ COMMANDS = {
     "recover": "Resume or roll back an interrupted recovery",
     "update": "Preview an upstream configuration update",
     "doctor": "Test the local installation",
-    "audit": "Check ZBS and macOS security",
+    "audit": "Check zbs and macOS security",
     "keys": "Open the offline cheatsheet",
     "check": "Test the source in a temporary home",
 }
@@ -47,11 +47,11 @@ def version() -> str:
 def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(
         prog="zbs",
-        description="Run ./install.sh in the ZBS source directory to open the macOS setup wizard.",
+        description="Run ./install.sh in the zbs source directory to open the macOS setup wizard.",
         allow_abbrev=False,
     )
-    cli.add_argument("--version", action="version", version=f"ZBS {version()}")
-    cli.add_argument("--source", type=Path, help="Path to a trusted ZBS checkout")
+    cli.add_argument("--version", action="version", version=f"zbs {version()}")
+    cli.add_argument("--source", type=Path, help="Path to a trusted zbs checkout")
     commands = cli.add_subparsers(dest="command", required=True)
     for name, text in COMMANDS.items():
         cmd = commands.add_parser(name, help=text, description=text, allow_abbrev=False)
@@ -108,7 +108,7 @@ def parser() -> argparse.ArgumentParser:
             cmd.add_argument(
                 "--secrets",
                 action="store_true",
-                help="Scan only ZBS files and history offline",
+                help="Scan only zbs files and history offline",
             )
     return cli
 
@@ -161,7 +161,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         groups = selected(ws, args.components, args.select)
         if not groups:
             raise ValueError(
-                "ZBS is inactive. Choose components with --select or --components."
+                "zbs is inactive. Choose components with --select or --components."
             )
         if action == "extensions":
             confirm_extensions(ws, groups)
@@ -200,9 +200,9 @@ def main(argv: list[str] | None = None) -> int:
     ) as exc:
         if args.command == "audit" and args.json:
             return report(
-                [Result("ZBS", "ERROR", str(exc) or "Cancelled.")], args.secrets, True
+                [Result("zbs", "ERROR", str(exc) or "Cancelled.")], args.secrets, True
             )
-        print(f"ZBS: {str(exc) or 'Cancelled.'}", file=sys.stderr)
+        print(f"zbs: {str(exc) or 'Cancelled.'}", file=sys.stderr)
         if (
             args.command in ("restore", "recover", "undo")
             and (Path.home() / PENDING).is_dir()

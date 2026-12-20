@@ -1,4 +1,4 @@
-"""Every public ZBS shortcut must have a copyable example in the cheatsheet."""
+"""Every public zbs shortcut must have a copyable example in the cheatsheet."""
 
 import subprocess
 from pathlib import Path

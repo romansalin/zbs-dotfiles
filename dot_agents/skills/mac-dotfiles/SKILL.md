@@ -1,6 +1,6 @@
 ---
 name: mac-dotfiles
-description: Find, explain, change and verify macOS dotfiles managed by chezmoi. Use for ZBS shell and Git shortcuts, iTerm2, VS Code, Neovim, restoring a Mac or preparing dotfiles for publication. Skip routine Git and software development tasks in other projects.
+description: Find, explain, change and verify macOS dotfiles managed by chezmoi. Use for zbs shell and Git shortcuts, iTerm2, VS Code, Neovim, restoring a Mac or preparing dotfiles for publication. Skip routine Git and software development tasks in other projects.
 ---
 
 # macOS dotfiles
@@ -28,14 +28,14 @@ Trust current files and effective values over this map.
 | Installation | Compare `~/.config/mac-setup/Brewfile` and `extensions.txt` with `brew list` and `code --list-extensions`. Check apps, code, gh, Git and Homebrew startup separately. Keep personal extensions out of the shared list. |
 | Local notes | Access personal notes only when the user requests it. Keep notes and `~/.config/mac-setup/backup/` local. |
 
-## Work with ZBS
+## Work with zbs
 
 Read `README.md` and `docs/guide.md`. Use English throughout the repository,
 including shared configuration, skills, messages and the cheatsheet.
 Run `zbs keys` to open `docs/keys.html` and `zbs doctor` in a new interactive Zsh
 for offline diagnostics. The optional `zbs audit` scans secrets locally and sends
-package metadata to OSV. It also checks installed Homebrew formulae outside ZBS.
-Run `zbs audit --secrets` from any directory for an offline scan of the ZBS
+package metadata to OSV. It also checks installed Homebrew formulae outside zbs.
+Run `zbs audit --secrets` from any directory for an offline scan of the zbs
 working tree and Git history. Check `scripts/managed.txt` before changing managed paths.
 
 ## Change a setting

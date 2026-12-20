@@ -4,17 +4,17 @@
 
 Select the `security` component for the audit tools.
 You can use the audit commands in all directories.
-The `zbs` function uses `chezmoi source-path` to find the ZBS repository.
+The `zbs` function uses `chezmoi source-path` to find the zbs repository.
 The commands do not scan other projects or VS Code extensions.
 
 | Command | Scope | Network |
 | --- | --- | --- |
-| `zbs audit --secrets` | ZBS files and Git history | No |
-| `zbs audit` | ZBS, macOS, Homebrew and Neovim plugins | Yes |
+| `zbs audit --secrets` | zbs files and Git history | No |
+| `zbs audit` | zbs, macOS, Homebrew and Neovim plugins | Yes |
 | `zbs audit --json` | Full audit in JSON format | Yes |
 | `zbs audit --secrets --json` | Offline audit in JSON format | No |
 
-ZBS checks the Git index and reachable history for paths in `.gitignore`.
+zbs checks the Git index and reachable history for paths in `.gitignore`.
 This includes private backups, credentials, Atuin history and VS Code sessions.
 Gitleaks scans the files and Git history locally, including merge commits.
 It hides secret values in the output.
@@ -39,24 +39,24 @@ For the full audit, enter `zbs audit`.
 | `SKIPPED` | The component is outside the selected scope. |
 | `INFO` | The result is for information only. |
 
-ZBS continues with the other checks after a scanner error.
+zbs continues with the other checks after a scanner error.
 For automation, add `--json`. Standard output contains one JSON object.
 The object includes `version`, `scope`, `ok`, `counts` and `checks`.
 The counts refer to check results. One package can have several advisories.
 Keep the report private. It can contain file paths and package versions.
 
-### ZBS
+### zbs
 
 Gitleaks identifies possible secrets.
 The output can include a file path and a commit ID.
-ZBS reports possible secrets separately from Gitleaks execution errors.
+zbs reports possible secrets separately from Gitleaks execution errors.
 
 ### macOS
 
 The test shows `PASS` for each active control.
 The controls are FileVault, Firewall, Gatekeeper and System Integrity
 Protection.
-In a detected Codex or macOS app sandbox, ZBS reports `INCOMPLETE` for
+In a detected Codex or macOS app sandbox, zbs reports `INCOMPLETE` for
 these checks. System services can return incorrect values in a sandbox.
 Repeat the checks in a regular terminal before you change a setting.
 
@@ -65,7 +65,7 @@ Repeat the checks in a regular terminal before you change a setting.
 [brew vulns](https://docs.brew.sh/Homebrew-Vulnerability-Management)
 uses OSV data for installed formulae.
 This includes formulae outside the Brewfile.
-ZBS reads the JSON report from `brew vulns --json`.
+zbs reads the JSON report from `brew vulns --json`.
 It lists open advisories separately from packages that Homebrew could not check.
 If the report has both, examine `FINDINGS` and `INCOMPLETE`.
 Packages with no applicable source data can cause gaps in coverage.
@@ -76,7 +76,7 @@ This test does not identify vulnerabilities.
 
 ### Neovim
 
-If you omit the Neovim component, ZBS skips the plugin test.
+If you omit the Neovim component, zbs skips the plugin test.
 
 [OSV-Scanner](https://google.github.io/osv-scanner/usage/scan-source)
 uses the Git commit ID of each plugin repository directly in

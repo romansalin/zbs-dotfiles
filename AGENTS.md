@@ -1,4 +1,4 @@
-# ZBS
+# zbs
 
 This checkout is a chezmoi source. Start with the relevant part of README.md and
 docs/guide.md. Inspect local changes before editing. Keep changes scoped to

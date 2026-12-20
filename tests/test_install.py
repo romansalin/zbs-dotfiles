@@ -107,7 +107,7 @@ def test_restore_installation(installed):
     assert cmd("chezmoi", "managed") == ""
     cmd("chezmoi", "apply")
     assert (home / ".zshrc").read_text() == "# initial\n"
-    assert len(list((home / zbs.BASE).glob("ZBS.*"))) == 2
+    assert len(list((home / zbs.BASE).glob("zbs.*"))) == 2
 
 
 def test_current_upstream(installed):
@@ -116,7 +116,7 @@ def test_current_upstream(installed):
     report = cmd("./install.sh", "--update")
 
     assert "up to date" in report
-    assert len(list((home / zbs.BASE).glob("ZBS.*"))) == 1
+    assert len(list((home / zbs.BASE).glob("zbs.*"))) == 1
 
 
 @pytest.fixture
@@ -150,7 +150,7 @@ def test_update_stops_before_merge(newer, reason):
 
     assert cmd("git", "rev-parse", "HEAD") == old
     assert (home / ".zshrc").read_bytes() == before
-    assert len(list((home / zbs.BASE).glob("ZBS.*"))) == 1
+    assert len(list((home / zbs.BASE).glob("zbs.*"))) == 1
 
 
 def test_fast_forward(newer):
@@ -166,7 +166,7 @@ def test_fast_forward(newer):
     assert (home / "tools.log").read_bytes() == tools
     assert not (home / ".config/git/config").exists()
     assert any(
-        (d / ".zshrc").read_bytes() == original for d in (home / zbs.BASE).glob("ZBS.*")
+        (d / ".zshrc").read_bytes() == original for d in (home / zbs.BASE).glob("zbs.*")
     )
 
 
@@ -531,5 +531,5 @@ def test_install_verifies_original_pins_before_mason(mac, fault):
     )
 
     assert message in report
-    assert "--restore ZBS." in report
+    assert "--restore zbs." in report
     assert "MasonInstall" not in (home / "tools.log").read_text()

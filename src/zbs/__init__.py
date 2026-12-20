@@ -1,1 +1,1 @@
-"""ZBS configuration and recovery tools for macOS."""
+"""zbs configuration and recovery tools for macOS."""
