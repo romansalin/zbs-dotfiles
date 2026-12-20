@@ -8,6 +8,7 @@ You can test the configuration in a temporary home directory.
 - Select components for your editors, languages and terminal.
 - Compare proposed changes with your files before installation.
 - Search the offline cheatsheet for all zbs aliases, public shell functions and CLI commands.
+- Ask Codex or Claude Code about your shortcuts with the optional [shared skill](configuration.md#coding-assistants).
 - Use local backups to restore files and symbolic links.
 - Undo a file change or continue an interrupted restore.
 - Check installed tools, fonts and plugin commits with `zbs doctor --deep`.

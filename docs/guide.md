@@ -38,6 +38,16 @@ You can also use the [online copy](https://romansalin.github.io/zbs-dotfiles/).
 To print all commands, first clear the filters.
 Press **⌘P**. Select **A4**. For a PDF file, select **Save as PDF**.
 
+### Ask for a shortcut
+
+If you selected [the assistant skill](configuration.md#coding-assistants),
+ask a question in any local project. For example, ask “How do I find a
+directory I visited last week?” With zoxide and fzf, enter `zi`, type part
+of the directory name and press **Enter**.
+
+To call the skill directly, start your question with `$zbs-dotfiles` in
+Codex or `/zbs-dotfiles` in Claude Code.
+
 ## Use the terminal
 
 | Shortcut | Function |

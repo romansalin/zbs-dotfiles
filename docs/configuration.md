@@ -124,18 +124,26 @@ Codex reads the repository instructions in [AGENTS.md](../AGENTS.md).
 Claude Code imports the same instructions through [CLAUDE.md](../CLAUDE.md).
 zbs does not install the assistants or supply account data.
 
-1. Read the [shared skill](../dot_agents/skills/zbs-dotfiles/SKILL.md).
+1. Select `ai` in the [installation wizard](install.md#choose-components) to
+   install the [shared skill](../dot_agents/skills/zbs-dotfiles/SKILL.md).
 2. Install the applicable assistant.
 3. Sign in to your account.
 4. Start a new session.
-5. Enter the command for your assistant.
+5. Ask about your shortcuts. To select the skill explicitly, enter the
+   command for your assistant before your question.
 
 | Assistant | Command | Skill directory |
 | --- | --- | --- |
 | Codex | `$zbs-dotfiles` | `~/.agents/skills/zbs-dotfiles/` |
 | Claude Code | `/zbs-dotfiles` | `~/.claude/skills/zbs-dotfiles` |
 
-The skill helps you find settings and compare the targets with the source.
+The skill is available across local projects for your user account.
+It directs the assistant to compare the [cheatsheet](keys.html) with the
+active configuration and check the tools for your task. For example, ask
+“How do I edit a command from history before I run it?” With the zbs
+Atuin bindings, press **Ctrl+R**, select the command and press **Tab**.
+
+The skill also helps you find settings and compare the targets with the source.
 Claude Code uses a relative symbolic link to the directory that Codex reads.
 Both assistants use the same `SKILL.md` file.
 The file `agents/openai.yaml` contains interface data for Codex.
