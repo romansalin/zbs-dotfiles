@@ -1,0 +1,9 @@
+{
+  "files.associations": {
+    "**/dot_config/git/ignore": "ignore"
+  },
+  "shellcheck.ignorePatterns": {
+    "dot_zshrc": true,
+    "dot_zprofile": true
+  }
+}

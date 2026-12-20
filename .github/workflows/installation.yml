@@ -1,0 +1,47 @@
+name: ZBS installation
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zbs-installation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  installation:
+    name: Install and restore (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-26-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    steps:
+      - name: Require a GitHub-hosted Mac
+        env:
+          HOST: ${{ runner.environment }}
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          test "$HOST" = github-hosted
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = "$EXPECTED_ARCH"
+          sw_vers
+          xcode-select -p
+          brew --version
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install all components twice and restore the first backup
+        env:
+          ZBS_RUNNER: ${{ runner.environment }}
+          EXPECTED_ARCH: ${{ matrix.arch }}
+          HOMEBREW_NO_ANALYTICS: '1'
+          GIT_TERMINAL_PROMPT: '0'
+        run: PYTHONPATH=src python3 -Bu scripts/check_installation.py

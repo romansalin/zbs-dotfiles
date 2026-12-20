@@ -1,0 +1,36 @@
+[include]
+    path = aliases.gitconfig
+[init]
+    defaultBranch = main
+[core]
+    pager = delta
+    autocrlf = false
+    quotePath = false
+[push]
+    default = simple
+    autoSetupRemote = true
+[fetch]
+    prune = true
+[pull]
+    ff = only
+[merge]
+    conflictStyle = zdiff3
+[diff]
+    algorithm = histogram
+    mnemonicPrefix = true
+    colorMoved = default
+[rerere]
+    enabled = true
+    autoUpdate = false
+[branch]
+    sort = -committerdate
+[tag]
+    sort = -version:refname
+[column]
+    ui = auto
+[interactive]
+    diffFilter = delta --color-only
+[delta]
+    navigate = true
+    syntax-theme = Catppuccin Mocha
+    line-numbers = true

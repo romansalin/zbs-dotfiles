@@ -1,0 +1,70 @@
+"""Check CLI contracts independently of external applications or live accounts."""
+
+import subprocess
+
+import pytest
+
+from zbs import cli, doctor
+from zbs.workspace import Workspace
+
+
+@pytest.fixture
+def ws(tmp_path):
+    subprocess.run(["git", "init", "-q", str(tmp_path)], check=True)
+    return Workspace(Workspace.locate().root, tmp_path / "home")
+
+
+def test_doctor_omits_unselected_tools(ws, monkeypatch):
+    monkeypatch.setattr(doctor.shutil, "which", lambda _: None)
+
+    messages = list(doctor.problems(ws, ["shell"]))
+
+    assert "Missing brew" in messages
+    assert "Missing nvim" not in messages
+    assert "Missing gitleaks" not in messages
+    assert not any("Git user" in m or "VS Code" in m for m in messages)
+
+
+@pytest.mark.parametrize(
+    "args",
+    [
+        ["audit", "--apply"],
+        ["update", "--components", "go"],
+        ["apply", "--select", "--components", "go"],
+    ],
+)
+def test_reject_incompatible_options(args):
+    parser = cli.parser()
+
+    with pytest.raises(SystemExit) as exc:
+        parser.parse_args(args)
+
+    assert exc.value.code == 2
+
+
+def test_unknown_source_returns_error(tmp_path, capsys):
+    argv = ["--source", str(tmp_path), "plan"]
+
+    status = cli.main(argv)
+
+    assert status == 1
+    assert "No ZBS source" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(
+    "tty, opt_out, expected",
+    [(True, False, True), (True, True, False), (False, False, False)],
+)
+def test_colors_obey_terminal_and_no_color(monkeypatch, tty, opt_out, expected):
+    from zbs import terminal
+
+    monkeypatch.setattr(terminal.sys.stdout, "isatty", lambda: tty)
+    monkeypatch.setenv("TERM", "xterm-256color")
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    if opt_out:
+        monkeypatch.setenv("NO_COLOR", "1")
+
+    result = terminal.paint("ZBS", "teal")
+
+    assert ("\033[" in result) == expected
+    assert "ZBS" in result

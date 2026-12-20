@@ -1,0 +1,262 @@
+# Install ZBS on macOS
+
+[User guide](guide.md) · [Updates](maintenance.md) ·
+[Preview only](#preview-only) · [Restore a backup](#restore-a-backup)
+
+The **source** is the directory where chezmoi keeps the configuration files.
+A **target** is a file or a symbolic link that chezmoi manages in your home
+directory.
+
+## Before installation
+
+1. If Apple Command Line Tools are missing, enter `xcode-select --install`.
+2. Install [Homebrew](https://brew.sh/) if necessary.
+3. Use the shell instructions that Homebrew shows after installation.
+4. Make sure that `python3 --version` shows Python 3.9 or later.
+5. Read the [installer](../src/zbs/installer.py), the
+   [package list](../dot_config/private_mac-setup/Brewfile)
+   and the [extension list](../dot_config/private_mac-setup/extensions.txt).
+
+The installer uses only the Python standard library.
+ZBS expects the standard `~/.config` directory and Zsh startup files in `~`.
+The shell and chezmoi must use the same `umask`.
+ZBS requires the default chezmoi mode (`file`).
+If you use a custom `NVIM_APPNAME`, omit Neovim or unset the variable first.
+Before you select Git, check `~/.config/git/config` for personal settings.
+Move your identity, custom exclusion path and private includes to `~/.gitconfig`.
+Use absolute paths for includes if the base directory changes.
+
+- If you already use chezmoi, [keep your source](#test-a-different-copy-of-zbs).
+- For a new source, use [First installation](#first-installation).
+
+## First installation
+
+If you have a previous copy of the `mac-dotfiles` skill,
+[move that copy](configuration.md#move-a-previous-installation-of-the-skill).
+
+1. Close VS Code.
+2. Enter these commands in a terminal to start the installation wizard.
+   If ZBS is already in your chezmoi source, enter `./install.sh` there.
+
+   ```sh
+   repo=https://github.com/romansalin/zbs-dotfiles.git
+   git clone "$repo" "$HOME/.local/share/chezmoi" &&
+     cd "$HOME/.local/share/chezmoi" &&
+     ./install.sh
+   ```
+
+3. Use **↑** and **↓** to move through the [components](#choose-components).
+4. If necessary, press **Space** to change the selection.
+5. Press **Enter** to see the preview.
+6. If chezmoi is missing, ZBS asks for approval to install it.
+   To see the full preview, approve this separate installation.
+7. Examine the software list and the changes to your files.
+8. Select one of the two options.
+   - To cancel, keep **Cancel** selected. Press **Enter**.
+   - To install, press **→** to select **Install**. Press **Enter**.
+
+The installer saves a backup before it installs the selected packages.
+Homebrew uses `--no-upgrade`. The installer verifies the targets after
+it applies the changes. It also makes project directories in `~/Developer`.
+
+## Choose components
+
+The shell is the base of each installation.
+On a new Mac, the wizard selects `shell`, `git` and `security`.
+After installation, the wizard starts with your saved selection.
+
+| Key | Function |
+| --- | --- |
+| **↑** or **↓** | Move the cursor. |
+| **Space** | Select or clear an optional component. |
+| **M** | Keep only the shell. |
+| **A** | Select all components. |
+| **Enter** | Show the preview. |
+| **Esc** | Cancel the selection. |
+
+| Name | Contents |
+| --- | --- |
+| `shell` | Zsh, Starship, iTerm2, font and terminal tools |
+| `git` | Git, GitHub CLI, Delta, LazyGit and shortcuts |
+| `security` | Gitleaks and OSV-Scanner |
+| `vscode` | VS Code, settings and a base set of extensions |
+| `nvim` | Neovim, LazyVim and Mason |
+| `web` | Node.js and web tools |
+| `python` | Python, uv and Ruff |
+| `go` | Go, gopls and Delve |
+| `rust` | Rust stable and components |
+| `cpp` | CMake and Ninja |
+| `ai` | Shared skill for Codex and Claude Code |
+
+If you select VS Code, the installer includes extensions for the selected
+languages. The full installation includes 33 extensions.
+Check the extension IDs in the preview before you confirm.
+ZBS creates initial Git exclusions only if `~/.config/git/ignore` is absent.
+Existing exclusions stay local.
+
+During installation, ZBS saves the selection in `~/.config/mac-setup/components`.
+You can [change the selection](maintenance.md#change-the-selection) later.
+
+## After installation
+
+1. In iTerm2, select **Profiles → Mocha**.
+2. Open a new terminal tab.
+3. In the options for `btop`, select **Mocha**.
+4. If you selected Git, [set the Git author](#set-the-git-author).
+5. Enter `zbs doctor`.
+6. Make sure that the last line shows `All checks passed.`
+
+## Check installed tools
+
+Open a new iTerm2 tab. Enter `zbs doctor --deep`.
+ZBS checks the selected Homebrew packages with `brew bundle check`.
+It tests both font weights and three terminal symbols with CoreText.
+For Neovim, it compares each plugin commit with the lock file.
+It starts each Mason tool with `--version`.
+For Rust, it compares the commands on `PATH` with the active rustup toolchain.
+
+A restricted process can get incorrect results from system services.
+If the report shows `INCOMPLETE`, repeat the check in a regular terminal.
+The command does not install missing tools or start an editor window.
+
+## Set the Git author
+
+Other users can see your name and email address in published commits.
+
+Keep your existing author settings if they are correct.
+For a new installation, set the author in the private file `~/.gitconfig`.
+Git can write `--global` changes to the shared file if `~/.gitconfig` is absent.
+
+1. Replace `YOUR_NAME` and `YOUR_ADDRESS` with your Git author data.
+2. Enter these commands.
+
+   ```sh
+   git config --file "$HOME/.gitconfig" user.name "YOUR_NAME"
+   git config --file "$HOME/.gitconfig" user.email "YOUR_ADDRESS"
+   ```
+
+3. If you use GitHub CLI, enter `gh auth login`.
+
+## Test a different copy of ZBS
+
+1. If you use chezmoi, enter `chezmoi source-path` to find your source.
+2. Go to a directory outside that source.
+3. Enter the commands below. Homebrew installs the test tools on your Mac.
+
+```sh
+git clone https://github.com/romansalin/zbs-dotfiles.git zbs-test &&
+  cd zbs-test &&
+  brew install chezmoi fzf atuin starship git-delta &&
+  ./install.sh --check
+```
+
+The test uses a temporary home directory and a temporary Git repository.
+To compare the files with your home directory, use [Preview only](#preview-only).
+
+To keep your source, copy only the necessary settings into it.
+Do not start an installation from the test directory.
+
+## Preview only
+
+In the ZBS directory, enter `./install.sh --plan --select`.
+Select the components. Press **Enter** to compare files with your home directory.
+The wizard stops after the preview. It does not show the **Install** button.
+It does not install software, change targets or save the selection.
+
+If chezmoi is missing, ZBS can only show which targets exist.
+For a full comparison, first install chezmoi with `brew install chezmoi`.
+
+To see file contents, enter `./install.sh --plan --select --diff`.
+The output can show personal data. Keep it private.
+
+## Specify components on the command line
+
+Use a comma between component names. Use `all` for all components.
+
+- To preview the shell and Git, enter `./install.sh --plan --components shell,git`.
+- To install them, enter `./install.sh --apply --components shell,git`.
+  ZBS shows the changes and asks for confirmation before installation.
+
+You can use `--apply` without a previous preview.
+Without `--components` or `--select`, both commands use the saved selection.
+This also applies to `zbs plan` in Zsh.
+If there is no saved selection, these commands use **all components**.
+The wizard starts with the shell, Git and security checks in this case.
+
+## Installation problems
+
+- If a download stops, connect the Mac to the network again.
+  In the source, repeat the command with the same components.
+- If you see boxes for icons, open Font Book.
+  Make sure that JetBrainsMono Nerd Font has the Regular and Bold fonts.
+  After font installation, open the applications again.
+- If the shell cannot find `code`, press **⌘⇧P** in VS Code.
+  Select **Shell Command: Install 'code' command in PATH**.
+  Open a new terminal tab.
+- If VS Code extensions are missing, enter `./install.sh --extensions`
+  in the source. Without a saved selection, add `--select`.
+  Examine the missing IDs. Confirm only the extensions you want.
+  ZBS keeps your other extensions.
+- If `zbs doctor` shows a difference between files, enter `chezmoi status`.
+  [Compare the files](configuration.md#shared-settings) before you change them.
+
+## Restore a backup
+
+ZBS keeps local copies of files, symbolic links and the component selection
+in `~/.config/mac-setup/backup/`. Backups can contain personal data.
+Do not publish them.
+
+1. Close applications that can change the targets.
+2. Enter `zbs backups --verify`. Find the ID, date, file count and reason.
+3. Enter `zbs restore` to select a backup with fzf.
+4. If fzf is missing, enter the backup ID at the prompt.
+5. Examine each path in the preview.
+6. To cancel, press **Return** at the confirmation prompt.
+7. To continue, press **→** to select **Restore**. Press **Enter**.
+8. Open a new terminal tab.
+
+To see file contents, enter `zbs restore ID --diff` with the backup ID.
+If the shell has no `zbs` command, use `./install.sh --restore` in the source.
+
+Before a restore, ZBS saves the current files in a new backup.
+To undo the last completed file operation, enter `zbs undo`.
+An installation with no file or selection changes keeps the previous undo point.
+The command uses the backup from immediately before that operation.
+If you changed a file later, ZBS asks before it replaces that change.
+If the shell has no `zbs` command, enter `./install.sh --undo` in the source.
+If a target did not exist before installation, the preview shows `remove`.
+ZBS checks the manifest, file contents, modes and link destinations.
+ZBS cannot verify older backups without integrity data.
+For a backup without `snapshot.json`, inspect the files and copy them manually.
+ZBS does not apply unverified backups.
+
+Restore does not remove directories, packages, extensions or plugins.
+It does not change the Git history or the source.
+If the first installation had no previous selection, its restore sets
+`~/.config/mac-setup/components` to `inactive`.
+Keep this file. In this state, `chezmoi apply` has no ZBS targets.
+To activate ZBS again, enter `./install.sh` and select components.
+For other backups, examine `chezmoi diff` before you use `chezmoi apply`.
+
+## If a restore stops
+
+A restore, installation or update can stop after ZBS changes some files.
+ZBS keeps the backup and a local copy of the proposed files.
+Do not use `chezmoi apply` during recovery.
+
+1. Close applications that can change the files.
+2. Enter `zbs recover` or `./install.sh --recover` in the ZBS source.
+3. To get the files from before the restore, select **Roll back**.
+   To complete the restore, select **Resume**.
+   To leave recovery pending, select **Cancel**.
+4. Examine the preview. Select **Apply** and press **Enter** to confirm.
+
+If ZBS detects a later edit, save a separate copy of your work.
+To keep the current files and discard the pending operation,
+enter `./install.sh --recover --dismiss`. Confirm the action.
+The backups stay available.
+
+If a software installer fails, use the backup ID in the failure message.
+Enter `./install.sh --restore ID` to examine the proposed file changes.
+The last completed operation for `undo` can be different from the failed
+operation. A file restore does not remove software or move the Git branch.

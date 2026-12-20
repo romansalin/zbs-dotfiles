@@ -1,0 +1,54 @@
+.DS_Store
+.env
+.env.*
+*.log
+*.swp
+*.pem
+*.key
+*local.zsh
+*gitconfig.user
+*dot_gitconfig*
+*dot_git-credentials*
+*dot_netrc*
+*dot_zsh_history*
+*dot_bash_history*
+*dot_zsh_sessions/
+*dot_viminfo*
+*dot_local/*share/*atuin/
+# Only the reviewed settings template belongs in the VS Code profile.
+*Library/*Application Support/*Code/*
+!private_Library/Application Support/private_Code/User/
+private_Library/Application Support/private_Code/User/*
+!private_Library/Application Support/private_Code/User/settings.json.tmpl
+*dot_ssh/
+*dot_gnupg/
+*dot_aws/
+*dot_config/gh/
+*dot_config/private_gh/
+*dot_config/*mac-setup/*backup/
+# Only the reviewed shared skill and its Claude Code link belong in Git.
+*dot_codex/
+private_dot_agents/
+private_dot_claude/
+*dot_claude.json*
+dot_agents/*
+!dot_agents/skills/
+dot_agents/skills/*
+!dot_agents/skills/mac-dotfiles/
+dot_agents/skills/mac-dotfiles/*
+!dot_agents/skills/mac-dotfiles/SKILL.md
+!dot_agents/skills/mac-dotfiles/agents/
+dot_agents/skills/mac-dotfiles/agents/*
+!dot_agents/skills/mac-dotfiles/agents/openai.yaml
+dot_claude/*
+!dot_claude/skills/
+dot_claude/skills/*
+!dot_claude/skills/symlink_mac-dotfiles
+__pycache__/
+.venv/
+.ruff_cache/
+*.pyc
+.pytest_cache/
+dist/
+build/
+*.egg-info/

@@ -1,0 +1,157 @@
+# Configure ZBS
+
+[User guide](guide.md) · [Git](git.md) · [Coding assistants](#coding-assistants)
+
+Use [the component list](install.md#choose-components) to select your tools.
+For software updates, refer to [maintenance](maintenance.md).
+
+## Local settings
+
+1. Enter `zshlocal` to open `~/.config/zsh/local.zsh`.
+2. Add the settings for this Mac.
+3. Save the file.
+4. Open a new terminal tab.
+
+Zsh reads `local.zsh` after the shared settings.
+ZBS does not manage `local.zsh` or the Git author data in `~/.gitconfig`.
+The shortcuts use VS Code if the `code` command is available.
+Otherwise they open files in `$EDITOR` and change directories with `cd`.
+
+## Shared settings
+
+The [installer](install.md) uses chezmoi to copy files from the source to
+your home directory. Each file that chezmoi manages is a target.
+
+| Command | File or directory | Contents |
+| --- | --- | --- |
+| `zshenv` | `~/.config/zsh/env.zsh` | Shell variables |
+| `zshaliases` | `~/.config/zsh/aliases.zsh` | Shell shortcuts |
+| `gitconfig` | `~/.config/git/` | Git settings |
+| `dotfiles` | Output of `chezmoi source-path` | ZBS source |
+
+To find the file that sets the Git pager, enter
+`git config --show-origin --get core.pager`.
+
+### Copy a target to the source
+
+Use this procedure for a file that you changed on the Mac.
+The example uses the file that `zshaliases` opens.
+
+1. Enter `chezmoi status`.
+2. Enter `chezmoi diff ~/.config/zsh/aliases.zsh`.
+3. Make sure that the target contains no personal data.
+4. Enter `chezmoi re-add ~/.config/zsh/aliases.zsh`.
+5. In the source, enter `git diff -- dot_config/zsh/aliases.zsh`.
+6. Before a commit, examine the staged changes with `gds`.
+
+### Copy a source file to the target
+
+Use this procedure after a change to `dot_config/zsh/aliases.zsh` in the source.
+
+1. Enter `chezmoi diff ~/.config/zsh/aliases.zsh`.
+2. To keep local changes in the target, first save a copy in a different
+   directory.
+3. Enter `chezmoi apply ~/.config/zsh/aliases.zsh`.
+4. Enter `chezmoi verify ~/.config/zsh/aliases.zsh`.
+5. Open a new terminal tab. You can also use `reload` in the active tab.
+
+## Editor and tools
+
+In LazyVim, enter `:Mason` to see the language tools.
+The installer uses Mason to install Lua Language Server, StyLua and shfmt.
+VS Code extensions do not install language servers for Neovim.
+To find a key mapping in LazyVim, press **Space s k** in normal mode.
+
+In VS Code, press **⌘⇧P** to open the command palette.
+To format the document, press **⇧⌥F**.
+The project settings control automatic formatting when you save a file.
+
+### Project tools
+
+| Project | Tools |
+| --- | --- |
+| Web | Node.js, ESLint, Prettier, Tailwind CSS |
+| Python | uv, Pylance, Black, Ruff, Python Debugger |
+| Go | Go, gopls, Delve |
+| C++ | Apple Clang, CMake Tools, Ninja |
+| Rust | Rust stable, rust-analyzer, Clippy, rustfmt, CodeLLDB |
+| SQL | SQLTools and drivers for SQLite, MySQL and PostgreSQL |
+| Infrastructure | GitHub Actions, ShellCheck, Container Tools, YAML |
+
+- For a web project, install the dependencies from the project lockfile.
+- For a uv project, enter `uv sync`. Select the Python interpreter in VS Code.
+- For Go, enter `go test ./...` in the root directory of the module.
+- For C++, select the compiler. Then configure the CMake project.
+- For Rust, enter `cargo check` in the crate directory.
+- For SQL, configure each connection locally.
+  ZBS supplies no database servers or passwords.
+- If you use containers, install a container runtime.
+
+### VS Code settings
+
+ZBS uses a template for VS Code. The template selects formatters for
+the active languages. Edit the template in the source.
+Do not replace it with the generated file from your Mac.
+
+ZBS puts the
+[shared settings](../private_Library/Application%20Support/private_Code/User/settings.json.tmpl)
+in `~/Library/Application Support/Code/User/settings.json`.
+Workspace settings can override the shared settings.
+
+| Directory | In Explorer | In standard search results |
+| --- | --- | --- |
+| `.ruff_cache`, `__pycache__`, `.vite` | No | No |
+| `target/debug/incremental`, `target/release/incremental` | No | No |
+| `.venv`, `node_modules`, `dist`, `target/debug` | Yes | No |
+
+To include these directories in a search, deselect
+**Use Exclude Settings and Ignore Files** in Search.
+The file watcher ignores changes in some cache directories.
+These settings do not change the files on disk or the Git index.
+
+The shared settings disable inline Git blame and GitLens author annotations.
+To find the author of a line, use the GitLens history view or enter
+`git blame -- PATH`.
+
+The shared settings add two trusted URLs for the JSON schemas in Catppuccin
+3.19.0.
+Before you add a trusted URL, compare the URL with the schema reference in the
+installed extension manifest.
+
+## Coding assistants
+
+Codex reads the repository instructions in [AGENTS.md](../AGENTS.md).
+Claude Code imports the same instructions through [CLAUDE.md](../CLAUDE.md).
+ZBS does not install the assistants or supply account data.
+
+1. Read the [shared skill](../dot_agents/skills/mac-dotfiles/SKILL.md).
+2. Install the applicable assistant.
+3. Sign in to your account.
+4. Start a new session.
+5. Enter the command for your assistant.
+
+| Assistant | Command | Skill directory |
+| --- | --- | --- |
+| Codex | `$mac-dotfiles` | `~/.agents/skills/mac-dotfiles/` |
+| Claude Code | `/mac-dotfiles` | `~/.claude/skills/mac-dotfiles` |
+
+The skill helps you find settings and compare the targets with the source.
+Claude Code uses a relative symbolic link to the directory that Codex reads.
+Both assistants use the same `SKILL.md` file.
+The file `agents/openai.yaml` contains interface data for Codex.
+
+### Move a previous installation of the skill
+
+The previous skill can be in `~/.codex/skills/mac-dotfiles/` or
+`~/.claude/skills/mac-dotfiles/`.
+If the Claude Code path is a symbolic link to the shared skill, keep that link.
+
+1. Compare each previous copy with `dot_agents/skills/mac-dotfiles/` in the
+   source.
+2. Save a copy of your local changes.
+3. Move each previous copy to a backup directory that the assistants do not
+   search.
+4. After installation, start a new session.
+
+To change the shared skill, edit `dot_agents/skills/mac-dotfiles/SKILL.md` in
+the source.

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ZBS · Commands</title>
+<style>
+:root{color-scheme:dark;--bg:#141421;--pane:#1e1e2e;--edge:#33334a;--ink:#cdd6f4;--soft:#a6adc8;--mauve:#cba6f7;--cyan:#94e2d5}
+*{box-sizing:border-box}
+body{margin:auto;max-width:1200px;padding:36px 40px 60px;color:var(--ink);background:var(--bg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+nav,header,.search,.row,.tags{display:flex;align-items:center;gap:10px}
+nav,header{justify-content:space-between}
+.label,code,kbd,small,output{font:14px "JetBrainsMono Nerd Font",Menlo,monospace}
+.brand{display:flex;align-items:center;gap:.5em;font-size:32px;font-weight:800;letter-spacing:-.04em;color:#e8eaff}
+.brand svg{width:1.5em;fill:var(--mauve)}
+.label{font-weight:600;text-transform:uppercase;letter-spacing:.22em}
+button,input{color:inherit;background:none;border:none;font:inherit}
+button{cursor:pointer}button:hover{color:var(--cyan)}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan)}
+button[aria-pressed=true]{color:var(--mauve);background:#34304a}
+button{padding:6px 12px;border-radius:7px}
+h1{font-size:clamp(32px,5vw,56px);letter-spacing:-.05em;margin:35px 0 14px;font-weight:680}
+output{color:var(--cyan);align-self:flex-end;margin-bottom:26px}
+.search{background:var(--pane);border:1px solid #535071;padding:10px 20px;border-radius:12px;font-size:18px}
+.search:focus-within{border-color:var(--mauve)}
+input{flex:1;padding:6px;min-width:0}input::placeholder{color:var(--soft)}input:focus-visible{outline:0}
+kbd{border:1px solid #585b70;border-radius:5px;padding:3px 8px;color:var(--soft)}
+.tags{flex-wrap:wrap;gap:5px;margin:15px 0 24px;color:var(--soft)}
+main{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+section{border-radius:16px;padding:18px 21px;background:var(--pane);border:1px solid var(--edge)}
+h2{font-size:19px;font-weight:600;margin:0 0 13px;color:var(--accent)}
+small{margin-right:12px;color:var(--accent)}
+.row{width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-top:1px solid var(--edge);border-radius:0}
+code{color:#f5e0dc;white-space:nowrap}.row span{text-align:right}.row:hover code{color:var(--cyan)}
+footer,p{color:var(--soft);margin:24px 0 0}
+@media(max-width:900px){main{grid-template-columns:1fr}body{padding:20px}.row{flex-wrap:wrap}nav{flex-wrap:wrap}nav button{padding:6px}code{font-size:13px}section{padding:16px}}
+@media(max-width:520px){.brand{font-size:22px}.label{font-size:10px;letter-spacing:.1em}}
+@page{size:A4;margin:10mm}
+@media print{
+:root{color-scheme:light}body{background:#fff;color:#212841;font:9pt/1.12 Arial;padding:0}
+nav span:last-child,.search,.tags,footer,output{display:none}h1{font-size:21pt;margin:2mm 0 4mm}
+main{grid-template-columns:1fr 1fr;gap:2mm}
+section{break-inside:avoid;background:white;border:1px solid #bbb;padding:1.8mm 3mm;border-radius:3mm}
+h2,small,.brand{font-size:10pt;color:#4d458b;margin-bottom:2mm}
+code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;flex-wrap:nowrap;gap:1mm}
+}
+</style>
+<nav>
+  <span class="brand">
+    <svg viewBox="0 0 48 46" aria-hidden="true">
+      <rect width="48" height="46" rx="14"/>
+      <path d="M18 26v-2c0-4 3-5 6-2s6 2 6-2v-1" fill="none" stroke="#1e1e2e" stroke-width="3"/>
+    </svg>
+    ZBS
+  </span>
+  <span class="label">Offline reference</span>
+</nav>
+<header><h1></h1><output></output></header>
+<label class="search"><span aria-hidden="true">❯</span><input type="search" id="query"><kbd>/</kbd></label>
+<div class="tags"></div>
+<main></main>
+<footer aria-live="polite"></footer>
+<script>
+const entries = `
+#Terminal
+Ctrl R|Find a previous command
+Ctrl T|Insert a file path
+⌥ C|Go to a directory
+→|Accept a suggestion
+⌥ + drag|Select text in iTerm2
+dev|Go to ~/Developer
+zi|Select a previous directory
+mkcd demo|Create demo. Go to demo.
+
+#Files
+ls -la|Show files with icons
+ll|Show files with Git status
+lt|Show two directory levels
+fd -e py|Find Python files
+rg -ni timeout|Find timeout in files
+bat README.md|Show the file with syntax colors
+dust -d 1 .|Compare directory sizes
+tldr git log|Show command examples
+
+#Git · review
+gs|Show the Git status
+gl -10|Show the last 10 commits
+gd|Show unstaged changes
+gds|Show staged changes
+glog|Find a commit by message
+gdiff|Show changes in one file
+gpr|Select an open pull request
+lg|Open LazyGit
+
+#Git · work
+gco|Select a local branch
+gnb fix/login|Create a branch. Go to it.
+gadd|Stage files with Tab and Enter
+gap|Stage parts of a change
+guns|Unstage all changes
+gcm "Fix login"|Commit the staged changes
+gpl|Pull by fast-forward only
+gps|Push the active branch
+
+#VS Code
+code .|Open this directory
+⌘ P|Find a file
+⌘ ⇧ P|Open the command palette
+⌘ ⇧ F|Find text in the project
+⇧ ⌥ F|Format the document
+F2|Rename a symbol
+F12|Go to the definition
+
+#LazyVim
+nvim .|Open this directory
+Space e|Open the file explorer
+Space f f|Find a file
+Space s g|Find text in the project
+Space s k|Find a key mapping
+:Mason|Show the language tools
+:wq|Save the file. Close the window.
+
+#Settings
+zshconfig|Open the Zsh directory
+zshenv|Edit shared variables
+zshaliases|Edit shell shortcuts
+zshlocal|Edit settings for this Mac
+gitconfig|Open the shared Git settings
+reload|Start a new login shell
+zbs|Open the setup wizard in Zsh
+zbs plan|Preview changes and exit
+zbs backups|Show local backups
+zbs backups --verify|Check all backups
+zbs restore|Preview a backup
+zbs undo|Undo the last file change
+zbs recover|Resume or roll back a restore
+zbs update|Preview an update
+
+#Health
+zbs doctor|Check the setup. Add --deep for tools.
+zbs audit|Audit the Mac and ZBS
+zbs audit --secrets|Scan ZBS files and Git history
+zbs audit --json|Get the full audit as JSON
+zbs keys|Open the command finder
+chezmoi status|Find changes to targets
+chezmoi diff|Show proposed changes
+brew outdated|Show available updates
+btop|Show the system load
+fastfetch|Show system information`;
+const $=s=>document.querySelector(s);
+const groups=entries.trim().split('\n\n').map(g=>g.split('\n').map(r=>r.split('|')));
+const total=groups.reduce((a,g)=>a+g.length-1,0);
+let active=-1;
+const input=$('input');
+function node(parent,tag,label){
+  const el=document.createElement(tag);el.textContent=label||'';parent.appendChild(el);return el;
+}
+function toggle(parent,text,pressed,act){
+  const b=node(parent,'button',text);b.setAttribute('aria-pressed',String(pressed));b.onclick=act;
+}
+function controls(){
+  $('.tags').replaceChildren();
+  $('h1').textContent='Command finder';
+  input.placeholder='Find a command or a task';
+  input.setAttribute('aria-label',input.placeholder);
+  ['All',...groups.map(g=>g[0][0].replace('#',''))].forEach((name,i)=>{
+    toggle($('.tags'),name,active===i-1,()=>{active=i-1;controls()});
+  });
+  draw();
+}
+function draw(){
+  const q=input.value.trim().toLowerCase(),grid=$('main');grid.replaceChildren();
+  let count=0;
+  groups.forEach(([names,...rows],i)=>{
+    if(active!==-1 && active!==i)return;
+    const matches=rows.filter(r=>[...names,...r].join(' ').toLowerCase().includes(q));
+    if(!matches.length)return;
+    const section=node(grid,'section');
+    section.style.setProperty('--accent',['#cba6f7','#94e2d5','#89b4fa','#fab387'][i%4]);
+    const title=node(section,'h2');node(title,'small','0'+(i+1));title.append(names[0].replace('#',''));
+    matches.forEach(([key,label])=>{
+      count++;
+      const b=node(section,'button');b.className='row';const code=node(b,'code',key);
+      const description=node(b,'span',label);
+      b.onclick=async()=>{
+        try{await navigator.clipboard.writeText(key);description.textContent='Copied';setTimeout(()=>description.textContent=label,1000)}
+        catch{const r=document.createRange();r.selectNodeContents(code);getSelection().removeAllRanges();getSelection().addRange(r)}
+      };
+    });
+  });
+  $('output').textContent=count+' / '+total;
+  if(!count)node(grid,'p','No matches. Press Esc.');
+  $('footer').textContent='Click a row to copy the command. The browser does not execute the command. Press Esc to clear the filters.';
+}
+input.oninput=draw;
+document.onkeydown=e=>{
+  if(e.key==='/' && document.activeElement!==input){e.preventDefault();input.focus()}
+  if(e.key==='Escape'){input.value='';active=-1;controls()}
+};
+controls();
+</script>
+</html>

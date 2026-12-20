@@ -1,0 +1,11 @@
+add_newline = true
+[directory]
+style = "bold #89b4fa"
+[git_branch]
+style = "bold #cba6f7"
+symbol = " "
+[git_status]
+style = "#fab387"
+[character]
+success_symbol = "[❯](bold #a6e3a1)"
+error_symbol = "[❯](bold #f38ba8)"

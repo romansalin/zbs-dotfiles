@@ -1,0 +1,40 @@
+.config/zsh/local.zsh
+README*.md
+TODO.md
+LICENSE
+install.sh
+scripts
+docs
+.github
+.vscode
+.gitignore
+AGENTS.md
+CLAUDE.md
+.config/mac-setup/components
+{{ if lstat (joinPath .chezmoi.homeDir ".config/git/ignore") }}
+.config/git/ignore
+{{ end }}
+{{ $file := joinPath .chezmoi.homeDir ".config/mac-setup/components" }}
+{{ if stat $file }}
+{{ $enabled := include $file | trim | splitList "," }}
+{{ if has "inactive" $enabled }}
+**
+{{ end }}
+{{ range $name, $spec := include "scripts/components.json" | fromJson }}
+{{ if not (has $name $enabled) }}
+{{ range get $spec "paths" | default (list) }}
+{{ . }}
+{{ end }}
+{{ end }}
+{{ end }}
+{{ end }}
+.pytest_cache
+tests
+pyproject.toml
+uv.lock
+.venv
+.ruff_cache
+src
+dist
+build
+*.egg-info

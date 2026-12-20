@@ -1,0 +1,141 @@
+"""Exercise the real Neovim startup without reaching any network service."""
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+SOURCE = Path(__file__).resolve().parents[1] / "dot_config/nvim"
+
+
+@pytest.fixture
+def startup(tmp_path, mac_env):
+    home = Path(mac_env["HOME"])
+    config = home / ".config/nvim"
+    config.mkdir(parents=True)
+    origin = tmp_path.resolve() / "upstream"
+    plugin = origin / "lua/lazy/init.lua"
+    plugin.parent.mkdir(parents=True)
+    (plugin.parent / "manage").mkdir()
+    (plugin.parent / "manage/lock.lua").write_text(
+        'return {update = function() vim.fn.writefile({"updated"}, vim.env.HOME .. "/updated") end}'
+    )
+    mac_env.update(GIT_ALLOW_PROTOCOL="file", XDG_DATA_HOME=str(home / ".local/share"))
+
+    def git(*args):
+        return subprocess.check_output(
+            ["git", *args], env=mac_env, cwd=origin, text=True
+        ).strip()
+
+    git("init", "-q", "-b", "stable")
+    git(
+        "config",
+        "--global",
+        f"url.{origin.as_uri()}.insteadOf",
+        "https://github.com/folke/lazy.nvim.git",
+    )
+    for revision in ("approved", "unapproved"):
+        plugin.write_text(
+            'vim.fn.writefile({"' + revision + '"}, vim.env.HOME .. "/loaded")\n'
+            'return {setup = function() require("lazy.manage.lock").update() end}\n'
+        )
+        git("add", ".")
+        git("commit", "-qm", revision)
+    lock = config / "lazy-lock.json"
+    pin = json.loads((SOURCE / "lazy-lock.json").read_text())["lazy.nvim"]["commit"]
+    approved = git("rev-parse", "HEAD^")
+    (config / "init.lua").write_text(
+        (SOURCE / "init.lua").read_text().replace(pin, approved)
+    )
+    lock.write_text(json.dumps({"lazy.nvim": {"commit": approved}}))
+
+    def start(*args):
+        return subprocess.run(
+            ["nvim", "--headless", "-i", "NONE", *args, "+qa"],
+            cwd=home,
+            env=mac_env,
+            capture_output=True,
+            text=True,
+            timeout=15,
+            check=False,
+        )
+
+    return start, home / "loaded", lock, home / ".local/share/nvim/lazy/lazy.nvim"
+
+
+def test_load_only_pinned_commit(startup):
+    start, marker, _, _ = startup
+
+    first = start()
+    second = start()
+
+    assert first.returncode == 0, first.stderr
+    assert second.returncode == 0, second.stderr
+    assert marker.read_text().strip() == "approved"
+    assert not marker.with_name("updated").exists()
+
+
+def test_manual_plugin_updates_still_write_the_lock(startup):
+    start, marker, _, _ = startup
+
+    result = start('+lua require("lazy.manage.lock").update()')
+
+    assert result.returncode == 0, result.stderr
+    assert marker.with_name("updated").is_file()
+
+
+def test_headless_setup_failure_stops_the_installer(startup):
+    start, _, _, _ = startup
+    stub = 'lua package.preload["lazy"]=function() return {setup=function() error("setup failed") end} end'
+
+    result = start("--cmd", stub)
+
+    assert result.returncode != 0 and "setup failed" in result.stderr
+
+
+@pytest.mark.parametrize(
+    "fault", ["invalid", "unavailable", "mismatch", "dirty", "extra"]
+)
+def test_refuse_unverified_bootstrap(startup, fault):
+    start, marker, lock, installed = startup
+    if fault in ("dirty", "extra", "mismatch"):
+        assert start().returncode == 0
+        marker.unlink()
+    if fault == "dirty":
+        (installed / "lua/lazy/init.lua").write_text("error('changed')")
+    elif fault == "extra":
+        (installed / "lua/lazy.lua").write_text("error('extra')")
+    else:
+        commit = "stable" if fault == "invalid" else "a" * 40
+        if fault == "unavailable":
+            init = lock.with_name("init.lua")
+            init.write_text(
+                init.read_text().replace(
+                    json.loads(lock.read_text())["lazy.nvim"]["commit"], commit
+                )
+            )
+        lock.write_text(json.dumps({"lazy.nvim": {"commit": commit}}))
+
+    result = start()
+
+    assert result.returncode != 0 and "ZBS:" in result.stderr, result.stderr
+    assert not marker.exists()
+    if fault in ("invalid", "unavailable"):
+        assert not installed.exists()
+        assert not list(installed.parent.glob("lazy.nvim.tmp.*"))
+
+
+def test_git_editor_ignores_external_index(startup, mac_env):
+    start, marker, _, _ = startup
+    assert start().returncode == 0
+    marker.unlink()
+    index = marker.parent / "project.index"
+    index.write_bytes(b"unrelated index")
+    mac_env["GIT_INDEX_FILE"] = str(index)
+
+    result = start()
+
+    assert result.returncode == 0, result.stderr
+    assert marker.read_text().strip() == "approved"
+    assert index.read_bytes() == b"unrelated index"

@@ -1,0 +1,246 @@
+{
+  "shell": {
+    "label": "Zsh, iTerm2 and terminal tools (required)",
+    "tools": [
+      "brew",
+      "chezmoi",
+      "fzf",
+      "atuin",
+      "starship",
+      "zoxide",
+      "eza",
+      "bat",
+      "python3",
+      "shellcheck",
+      "actionlint"
+    ],
+    "packages": [
+      "chezmoi",
+      "starship",
+      "zsh-autosuggestions",
+      "zsh-syntax-highlighting",
+      "fzf",
+      "atuin",
+      "zoxide",
+      "eza",
+      "bat",
+      "fd",
+      "ripgrep",
+      "btop",
+      "fastfetch",
+      "dust",
+      "tealdeer",
+      "shellcheck",
+      "actionlint"
+    ],
+    "casks": {
+      "font-jetbrains-mono-nerd-font": null,
+      "iterm2": "/Applications/iTerm.app"
+    }
+  },
+  "git": {
+    "label": "Git, GitHub CLI and LazyGit",
+    "packages": [
+      "git",
+      "gh",
+      "git-delta",
+      "lazygit"
+    ],
+    "paths": [
+      ".config/git",
+      ".config/zsh/git-aliases.zsh",
+      ".config/zsh/git-functions.zsh",
+      "Library/Application Support/lazygit"
+    ],
+    "extensions": [
+      "eamodio.gitlens",
+      "github.vscode-pull-request-github"
+    ],
+    "tools": [
+      "git",
+      "gh",
+      "delta",
+      "lazygit"
+    ]
+  },
+  "security": {
+    "label": "Gitleaks and OSV-Scanner",
+    "packages": [
+      "gitleaks",
+      "osv-scanner"
+    ],
+    "tools": [
+      "gitleaks",
+      "osv-scanner"
+    ]
+  },
+  "vscode": {
+    "label": "VS Code, settings and extensions",
+    "paths": [
+      "Library/Application Support/Code"
+    ],
+    "casks": {
+      "visual-studio-code": "/Applications/Visual Studio Code.app"
+    },
+    "sharedExtensions": {
+      "vadimcn.vscode-lldb": [
+        "rust",
+        "cpp"
+      ]
+    },
+    "extensions": [
+      "alefragnani.project-manager",
+      "catppuccin.catppuccin-vsc",
+      "davidanson.vscode-markdownlint",
+      "editorconfig.editorconfig",
+      "github.vscode-github-actions",
+      "ms-azuretools.vscode-containers",
+      "mtxr.sqltools",
+      "mtxr.sqltools-driver-mysql",
+      "mtxr.sqltools-driver-pg",
+      "mtxr.sqltools-driver-sqlite",
+      "pkief.material-icon-theme",
+      "redhat.vscode-xml",
+      "redhat.vscode-yaml",
+      "tamasfe.even-better-toml",
+      "timonwong.shellcheck",
+      "usernamehw.errorlens",
+      "yzhang.markdown-all-in-one"
+    ]
+  },
+  "nvim": {
+    "label": "Neovim, LazyVim and Mason",
+    "packages": [
+      "neovim",
+      "tree-sitter-cli"
+    ],
+    "paths": [
+      ".config/nvim"
+    ],
+    "tools": [
+      "nvim"
+    ],
+    "mason": [
+      "stylua",
+      "shfmt",
+      "lua-language-server"
+    ]
+  },
+  "web": {
+    "label": "Web / Node.js",
+    "packages": [
+      "node"
+    ],
+    "extensions": [
+      "bradlc.vscode-tailwindcss",
+      "dbaeumer.vscode-eslint",
+      "esbenp.prettier-vscode"
+    ],
+    "tools": [
+      "node"
+    ],
+    "formatter": {
+      "id": "esbenp.prettier-vscode",
+      "languages": [
+        "javascript",
+        "javascriptreact",
+        "typescript",
+        "typescriptreact",
+        "html",
+        "css",
+        "scss"
+      ]
+    }
+  },
+  "python": {
+    "label": "Python, uv and Ruff",
+    "packages": [
+      "python",
+      "uv",
+      "ruff"
+    ],
+    "extensions": [
+      "charliermarsh.ruff",
+      "ms-python.black-formatter",
+      "ms-python.debugpy",
+      "ms-python.python",
+      "ms-python.vscode-pylance",
+      "ms-python.vscode-python-envs"
+    ],
+    "tools": [
+      "uv",
+      "ruff"
+    ],
+    "formatter": {
+      "id": "ms-python.black-formatter",
+      "languages": [
+        "python"
+      ]
+    }
+  },
+  "go": {
+    "label": "Go, gopls and Delve",
+    "packages": [
+      "go",
+      "gopls",
+      "delve"
+    ],
+    "extensions": [
+      "golang.go"
+    ],
+    "tools": [
+      "go",
+      "gopls",
+      "dlv"
+    ],
+    "formatter": {
+      "id": "golang.go",
+      "languages": [
+        "go"
+      ]
+    }
+  },
+  "rust": {
+    "label": "Stable Rust toolchain",
+    "packages": [
+      "rustup"
+    ],
+    "extensions": [
+      "rust-lang.rust-analyzer"
+    ],
+    "tools": [
+      "rustc",
+      "cargo",
+      "rustup"
+    ],
+    "formatter": {
+      "id": "rust-lang.rust-analyzer",
+      "languages": [
+        "rust"
+      ]
+    }
+  },
+  "cpp": {
+    "label": "C++ / CMake and Ninja",
+    "packages": [
+      "cmake",
+      "ninja"
+    ],
+    "extensions": [
+      "ms-vscode.cmake-tools",
+      "ms-vscode.cpptools"
+    ],
+    "tools": [
+      "clang++",
+      "cmake",
+      "ninja"
+    ]
+  },
+  "ai": {
+    "label": "Shared skill for Codex and Claude Code",
+    "paths": [
+      ".agents",
+      ".claude"
+    ]
+  }
+}

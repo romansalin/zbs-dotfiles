@@ -1,0 +1,28 @@
+# ZBS v0.1.0
+
+## Release notes
+
+ZBS configures a macOS development environment with Zsh and Homebrew.
+You can test the configuration in a temporary home directory.
+
+- Select components for your editors, languages and terminal.
+- Compare proposed changes with your files before installation.
+- Find 70 commands and shortcuts in the offline command finder.
+- Use local backups to restore files and symbolic links.
+- Undo a file change or continue an interrupted restore.
+- Check installed tools, fonts and plugin commits with `zbs doctor --deep`.
+- Check the lazy.nvim commit before Neovim loads the plugin manager.
+- Update the selected configuration from a Git upstream.
+- Scan ZBS for secrets and examine the security settings on your Mac.
+
+## Requirements and limits
+
+ZBS requires Apple Command Line Tools, Homebrew and Python 3.9 or later.
+The installer supports the Homebrew paths for Apple silicon and Intel.
+The local tests used Apple silicon. Intel hardware remains untested.
+
+The backup excludes installed software and the source repository.
+The full audit uses network services. The secrets scan works offline.
+
+[Installation](install.md) · [Recovery](install.md#restore-a-backup) ·
+[Audit coverage](security.md)

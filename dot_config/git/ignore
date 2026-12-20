@@ -1,0 +1,9 @@
+# Local macOS metadata and Vim recovery files
+.DS_Store
+._*
+.Spotlight-V100
+.Trashes
+*.swp
+*.swo
+*.un~
+.netrwhist

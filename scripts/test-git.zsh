@@ -1,0 +1,37 @@
+# Run from check.sh in a private temporary repository.
+[[ "$PWD" == */zbs.*/demo && -d .git ]] || return 1
+print seed > main.txt
+ga
+gcm "Seed" >/dev/null
+gnb topic
+print next >> main.txt
+mkdir sub
+print one > 'sub/two [1].txt'
+print two > 'sub/two 1.txt'
+cd sub
+FZF_DEFAULT_OPTS="--filter=[1]" gadd
+groot
+[[ $(git diff --cached --name-only) == 'sub/two [1].txt' ]]
+git add 'sub/two 1.txt'
+(cd sub && guns 'two [1].txt' >/dev/null)
+[[ $(git diff --cached --name-only) == 'sub/two 1.txt' ]]
+guns 'sub/two 1.txt' >/dev/null
+if FZF_DEFAULT_OPTS="--filter=no-such-file" gadd; then return 1; fi
+git diff --cached --quiet
+[[ $(FZF_DEFAULT_OPTS="--filter=main" gdiff) == *next* ]]
+ga
+guns >/dev/null
+git diff --cached --quiet
+[[ $(gd) == *next* && -f 'sub/two [1].txt' ]]
+ga
+gcm "Second" >/dev/null
+[[ $(gl -1) == *Second* ]]
+[[ $(FZF_DEFAULT_OPTS="--filter=Second" glog) == *Second* ]]
+gco -
+FZF_DEFAULT_OPTS='--filter=topic' gco
+[[ $(git branch --show-current) == topic ]]
+print wip >> main.txt
+gst -m draft >/dev/null
+[[ $(FZF_DEFAULT_OPTS="--filter=draft" gstash) == *wip* ]]
+gsp >/dev/null
+[[ $(gd) == *wip* ]]

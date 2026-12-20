@@ -1,0 +1,218 @@
+"""Keyboard interface for terminals. No GUI or package manager required."""
+
+from __future__ import annotations
+
+import os
+import select
+import shutil
+import sys
+import termios
+import tty
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+from .terminal import paint
+
+
+def interactive() -> bool:
+    return sys.stdin.isatty() and sys.stdout.isatty() and os.getenv("TERM") != "dumb"
+
+
+@contextmanager
+def keyboard(fullscreen=False):
+    fd = sys.stdin.fileno()
+    saved = termios.tcgetattr(fd)
+    try:
+        tty.setcbreak(fd, termios.TCSAFLUSH)
+        sys.stdout.write(("\033[?1049h" if fullscreen else "") + "\033[?25l")
+        yield fd
+    finally:
+        termios.tcsetattr(fd, termios.TCSADRAIN, saved)
+        sys.stdout.write("\033[?25h" + ("\033[?1049l" if fullscreen else ""))
+        sys.stdout.flush()
+
+
+def key(fd: int) -> str:
+    if not select.select([fd], [], [], 0.3)[0]:
+        return "resize"
+    char = os.read(fd, 1)
+    if not char:
+        return "cancel"
+    if char == b"\x1b":
+        if not select.select([fd], [], [], 0.08)[0]:
+            return "cancel"
+        if os.read(fd, 1) in (b"[", b"O") and select.select([fd], [], [], 0.08)[0]:
+            return {b"A": "up", b"B": "down", b"C": "right", b"D": "left"}.get(
+                os.read(fd, 1), ""
+            )
+        return ""
+    if char in (b"\n", b"\r"):
+        return "enter"
+    return char.decode("ascii", errors="ignore").lower()
+
+
+def highlight(text: str) -> str:
+    if "NO_COLOR" in os.environ or not sys.stdout.isatty():
+        return text
+    return f"\033[48;2;54;50;76;38;2;232;234;255;1m{text}\033[0m"
+
+
+@dataclass
+class Menu:
+    names: list[str]
+    enabled: set[str]
+    cursor: int = 1
+
+    def move(self, event: str) -> None:
+        if event in ("down", "j"):
+            self.cursor = (self.cursor + 1) % len(self.names)
+        elif event in ("up", "k"):
+            self.cursor = (self.cursor - 1) % len(self.names)
+        elif event == "a":
+            self.enabled = set(self.names)
+        elif event == "m":
+            self.enabled = {"shell"}
+        elif event == " " and self.names[self.cursor] != "shell":
+            self.enabled.symmetric_difference_update([self.names[self.cursor]])
+
+
+def screen(menu: Menu, components: dict, size: os.terminal_size) -> str:
+    width = min(size.columns - 4, 82)
+    if width < 44 or size.lines < 14:
+        return "  Enlarge the terminal or press Esc."
+    bar = paint("─" * width, "mauve")
+    tags = f"{len(menu.enabled)} / {len(menu.names)} selected"
+    title = "~ ZBS  /  Choose components"
+    lines = [
+        paint(title, "mauve")
+        + " " * (width - len(tags) - len(title))
+        + paint(tags, "teal"),
+        bar,
+    ]
+    if size.lines >= 22:
+        lines += ["", "Start with the shell. Add the tools you use.", ""]
+    visible = max(1, size.lines - len(lines) - 6)
+    start = max(0, min(menu.cursor - visible // 2, len(menu.names) - visible))
+    for i, name in enumerate(menu.names[start : start + visible], start):
+        focus = i == menu.cursor
+        label = components[name]["label"]
+        prefix = ("❯ " if focus else "  ") + (
+            "[✓] " if name in menu.enabled else "[ ] "
+        )
+        line = f"{prefix}{name:<10} {label}"
+        line = line[: width - 1] + "…" if len(line) > width else line.ljust(width)
+        lines.append(
+            highlight(line)
+            if focus
+            else paint(line, "green")
+            if name in menu.enabled
+            else line
+        )
+    lines += [
+        bar,
+        "↑↓ Move   Space Toggle   A All   M Minimal",
+        paint("Enter Preview   Esc Cancel", "teal"),
+    ]
+    return "\n".join("  " + line for line in lines)
+
+
+def choose(components: dict, initial: list[str]) -> list[str]:
+    menu = Menu(list(components), set(initial) | {"shell"})
+    with keyboard(fullscreen=True) as fd:
+        last = ""
+        while True:
+            size = shutil.get_terminal_size()
+            display = screen(menu, components, size)
+            if last != display:
+                sys.stdout.write("\033[H\033[2J" + display)
+                sys.stdout.flush()
+                last = display
+            event = key(fd)
+            if event in ("q", "cancel"):
+                raise Cancelled
+            if size.columns < 48 or size.lines < 14:
+                continue
+            if event == "enter":
+                return [name for name in menu.names if name in menu.enabled]
+            menu.move(event)
+
+
+class Cancelled(Exception):
+    """A deliberate cancellation before installation."""
+
+
+def confirm(question, label="Install") -> bool:
+    """Use the same safe default for all interactive and scripted changes."""
+    if not interactive():
+        try:
+            return (
+                input(paint("  ❯ ", "green") + question + " [y/N] ").strip().lower()
+                == "y"
+            )
+        except EOFError:
+            return False
+    return approve(question, label)
+
+
+def approve(question="Install the selected components?", label="Install") -> bool:
+    """Keep the preview visible and select Cancel initially."""
+    yes = False
+    print("\n  " + paint(question, "mauve"))
+    print("  ← → Select   Enter Confirm   Esc Cancel")
+    with keyboard() as fd:
+        previous = None
+        while True:
+            no_button = "   Cancel  " if yes else highlight(" ❯ Cancel  ")
+            yes_button = highlight(f" ❯ {label} ") if yes else f"   {label} "
+            if previous != yes:
+                sys.stdout.write("\r\033[2K  " + no_button + "  " + yes_button)
+                sys.stdout.flush()
+                previous = yes
+            event = key(fd)
+            if event in ("left", "h", "n"):
+                yes = False
+            elif event in ("right", "l", "y"):
+                yes = True
+            elif event == "\t":
+                yes = not yes
+            elif event in ("q", "cancel", "enter"):
+                print()
+                return event == "enter" and yes
+
+
+def action(title, options, default=None):
+    """Choose a file operation. Esc always leaves the current files alone."""
+    items = [*options, (None, "Cancel")]
+    cursor = next(i for i, (k, _) in enumerate(items) if k == default)
+    print("\n  " + paint(title, "mauve"))
+    if not interactive():
+        for key_name, label in options:
+            print(f"  {key_name}  {label}")
+        choice = input("  Choice (blank to cancel): ").strip()
+        if choice not in dict(options):
+            raise Cancelled
+        return choice
+    print("  ↑↓ Select   Enter Confirm   Esc Cancel")
+    with keyboard() as fd:
+        last = None
+        while True:
+            if cursor != last:
+                if last is not None:
+                    sys.stdout.write(f"\033[{len(items)}A")
+                for i, (_, label) in enumerate(items):
+                    line = (" ❯ " if cursor == i else "   ") + label
+                    line = line[: max(12, shutil.get_terminal_size().columns - 4)]
+                    print("\r\033[2K  " + (highlight(line) if cursor == i else line))
+                sys.stdout.flush()
+                last = cursor
+            event = key(fd)
+            if event in ("up", "k"):
+                cursor = (cursor - 1) % len(items)
+            if event in ("down", "j"):
+                cursor = (cursor + 1) % len(items)
+            if event in ("q", "cancel") or (
+                event == "enter" and items[cursor][0] is None
+            ):
+                raise Cancelled
+            if event == "enter":
+                return items[cursor][0]

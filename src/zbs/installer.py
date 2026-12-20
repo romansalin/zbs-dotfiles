@@ -1,0 +1,373 @@
+"""Preview the selected changes. Install software only after confirmation."""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+from . import recovery, terminal, wizard
+from .components import GIT_IGNORE, check_exports, targets
+from .diagnostics import verify_plugins
+from .snapshots import (
+    BASE,
+    PROFILE,
+    backup,
+    last,
+    preview,
+    read_json,
+    safe,
+    state,
+)
+from .software import Software, install_extensions, inventory
+from .workspace import Workspace, git_environment, output, run
+
+
+def render(ws: Workspace, folder, groups, names):
+    """Evaluate the chosen profile without changing the real home or chezmoi state."""
+    env = {
+        k: v
+        for k, v in git_environment().items()
+        if not k.startswith(("XDG_", "CHEZMOI_"))
+    }
+    env["HOME"] = str(folder)
+    profile = folder / PROFILE
+    profile.parent.mkdir(parents=True)
+    profile.write_text(",".join(groups) + "\n")
+    if "git" in groups and GIT_IGNORE not in names:
+        # Reproduce the presence of a private ignore file without copying it.
+        (folder / GIT_IGNORE).parent.mkdir(parents=True)
+        (folder / GIT_IGNORE).touch()
+    cm = [
+        "chezmoi",
+        "--source",
+        ws.root,
+        "--destination",
+        folder,
+        "--persistent-state",
+        folder / "state.boltdb",
+    ]
+    if set(output(*cm, "managed", "-i", "files,symlinks", env=env).splitlines()) != set(
+        names
+    ):
+        raise ValueError("The selected files differ from scripts/managed.txt.")
+    run(*cm, "apply", "--include=files,dirs,symlinks", env=env)
+    for name in names:
+        if name.endswith((".zsh", ".zshrc", ".zprofile")):
+            run("zsh", "-n", folder / name)
+    return state(folder, [*names, PROFILE])
+
+
+def check_layout(ws: Workspace):
+    for key, expected in (
+        ("XDG_CONFIG_HOME", ws.home / ".config"),
+        ("ZDOTDIR", ws.home),
+    ):
+        if os.getenv(key) and Path(os.environ[key]).resolve() != expected.resolve():
+            raise ValueError(f"Custom {key} is unsupported. ZBS expects {expected}.")
+    if shutil.which("chezmoi"):
+        if (
+            output("chezmoi", "execute-template", "{{ .chezmoi.config.mode }}")
+            != "file"
+        ):
+            raise ValueError(
+                "ZBS requires chezmoi file mode. Check your chezmoi configuration."
+            )
+        mask = int(output("chezmoi", "execute-template", "{{ .chezmoi.config.umask }}"))
+        current = os.umask(0o077)
+        os.umask(current)
+        if mask != current:
+            raise ValueError(
+                f"chezmoi umask {mask:03o} differs from shell umask {current:03o}. "
+                "Use matching masks before you preview or install."
+            )
+
+
+def source_check(ws: Workspace):
+    check_layout(ws)
+    if Path(output("chezmoi", "source-path")).resolve() != ws.root:
+        raise ValueError(
+            "This directory is not your chezmoi source. See docs/install.md."
+        )
+    if (
+        Path(output("chezmoi", "execute-template", "{{ .chezmoi.destDir }}")).resolve()
+        != ws.home
+    ):
+        raise ValueError("ZBS requires a chezmoi destination equal to HOME.")
+
+
+def apply_files(ws: Workspace, groups, names, before):
+    source_check(ws)
+    if state(ws.home, before) != before:
+        raise ValueError("Targets changed. Inspect the backup and run the plan again.")
+    profile = safe(ws.home, PROFILE)
+    profile.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=profile.parent) as tmp:
+        p = Path(tmp) / "components"
+        p.write_text(",".join(groups) + "\n")
+        os.replace(p, profile)
+    if set(output("chezmoi", "managed", "-i", "files,symlinks").splitlines()) != set(
+        names
+    ):
+        raise ValueError(
+            "Unexpected chezmoi targets. Inspect the profile before continuing."
+        )
+    paths = [safe(ws.home, name) for name in names]
+    private = {"Library", "Library/Application Support/Code", ".config/mac-setup"}
+    for path in paths:
+        for parent in reversed(path.relative_to(ws.home).parents):
+            if parent.parts:
+                (ws.home / parent).mkdir(
+                    mode=0o700 if str(parent) in private else 0o755, exist_ok=True
+                )
+    run("chezmoi", "apply", "--include=files,symlinks", "--force", *paths)
+    if GIT_IGNORE in names:
+        # The new file is now personal and excluded by .chezmoiignore.
+        created = safe(ws.home, GIT_IGNORE)
+        if (
+            created.is_symlink()
+            or created.read_bytes() != (ws.root / "dot_config/git/ignore").read_bytes()
+        ):
+            raise ValueError("Could not verify the initial Git exclusions.")
+        paths.remove(created)
+    run("chezmoi", "verify", *paths)
+
+
+def check_git_config(ws: Workspace):
+    """Do not overwrite existing local author settings or exclusion rules."""
+    config = safe(ws.home, ".config/git/config")
+    if config.is_symlink():
+        raise ValueError(
+            "Git config is a symbolic link. Keep your personal settings or omit Git."
+        )
+    if config.exists():
+        found = subprocess.run(
+            [
+                "git",
+                "config",
+                "--file",
+                config,
+                "--name-only",
+                "--get-regexp",
+                r"^(user\.(name|email)|core\.excludesfile|include(if\..*)?\.path)$",
+            ],
+            env=git_environment(),
+            stdout=subprocess.PIPE,
+            text=True,
+            check=False,
+        )
+        if found.returncode not in (0, 1):
+            raise ValueError(
+                "Cannot read ~/.config/git/config. Check your Git settings."
+            )
+        if found.stdout and (
+            found.stdout.splitlines() != ["include.path"]
+            or output("git", "config", "--file", config, "--get", "include.path")
+            != "aliases.gitconfig"
+        ):
+            raise ValueError(
+                "Preserve personal Git settings in ~/.gitconfig before selecting Git. See docs/install.md."
+            )
+
+
+@dataclass(frozen=True)
+class InstallationPlan:
+    """The approved software, file fingerprints and sources of restored settings."""
+
+    groups: tuple[str, ...]
+    names: tuple[str, ...]
+    software: Software
+    before: tuple[tuple[str, str | None], ...]
+    after: tuple[tuple[str, str | None], ...]
+    originals: tuple[tuple[str, tuple[Path, str | None]], ...]
+    edits: tuple[str, ...]
+    mason: tuple[str, ...]
+
+    def verify(self, ws, folder):
+        current = Workspace(ws.root, ws.home)
+        if current.components != ws.components or current.paths != ws.paths:
+            raise ValueError("Source changed after preview. Preview again.")
+        render(current, folder, self.groups, self.names)
+        recovery.add_originals(folder, dict(self.originals))
+        if state(folder, dict(self.before)) != dict(self.after):
+            raise ValueError("Source changed after preview. Preview again.")
+
+
+def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=False):
+    check_layout(ws)
+    if "nvim" in groups and os.getenv("NVIM_APPNAME", "nvim") != "nvim":
+        raise ValueError("Unset NVIM_APPNAME or omit the Neovim component.")
+    if apply and "git" in groups:
+        check_git_config(ws)
+    check_exports(ws)
+    names = targets(ws, groups)
+    software = inventory(ws, groups, names)
+    sources = recovery.removed_files(
+        ws, groups, restore_removed, apply and menu and wizard.interactive()
+    )
+    before = state(ws.home, names + list(sources) + [PROFILE])
+    terminal.section("Configuration")
+    terminal.row("Managed targets", f"{len(names)} files and links + local selection")
+    if sources:
+        terminal.row("Original settings", f"{len(sources)} paths")
+    if not shutil.which("chezmoi"):
+        print(
+            f"New: {list(before.values()).count(None)}. Install chezmoi for an exact comparison."
+        )
+        for name, value in before.items():
+            print(f"  {'exists' if value else 'create':8} {name}")
+        if not apply:
+            return
+        if not shutil.which("brew"):
+            raise ValueError("Install Homebrew first. See https://brew.sh/.")
+        if not wizard.confirm(
+            "Install chezmoi with Homebrew to prepare the full preview?"
+        ):
+            return
+        run("brew", "install", "chezmoi")
+    if apply:
+        source_check(ws)
+    with tempfile.TemporaryDirectory(prefix="zbs-plan-") as tmp:
+        folder = Path(tmp)
+        after = render(ws, folder, groups, names)
+        recovery.add_originals(folder, sources)
+        after.update(state(folder, sources))
+        changes = preview(ws.home, folder, before, after, detail)
+    previous = last(ws.home).get("files", {})
+    edits = [
+        k
+        for k in sources
+        if k in changes and (k not in previous or previous[k] != before[k])
+    ]
+    plan = InstallationPlan(
+        tuple(groups),
+        tuple(names),
+        software,
+        tuple(before.items()),
+        tuple(after.items()),
+        tuple(sources.items()),
+        tuple(edits),
+        tuple(ws.components["nvim"]["mason"]) if "nvim" in groups else (),
+    )
+    if plan.edits:
+        terminal.row("Personal changes", ", ".join(plan.edits), "!", "peach")
+    new = sum(before[n] is None for n in changes)
+    removed = sum(after[n] is None for n in changes)
+    terminal.row(
+        "Total",
+        f"{new} new · {len(changes) - new - removed} replaced · {removed} removed · {len(before) - len(changes)} unchanged",
+    )
+    terminal.section("Recovery")
+    terminal.row("Local backup", f"~/{BASE}/")
+    terminal.row("Scope", "Files, links and component selection")
+    print()
+    if not apply:
+        print(
+            terminal.paint(
+                "  Preview only. No packages installed or targets changed.", "green"
+            )
+        )
+        return
+    if not shutil.which("brew"):
+        raise ValueError("Install Homebrew first.")
+    print(
+        "Close VS Code. Restore covers files and links only, not packages or editor data."
+    )
+    if not wizard.confirm("Install selected tools and apply these changes?"):
+        print("  Cancelled. No target files changed.")
+        return
+    if plan.edits and not wizard.confirm(
+        "Save a backup and replace the listed personal changes?", "Replace"
+    ):
+        return
+
+    apply_plan(ws, plan)
+
+
+def apply_plan(ws, plan):
+    source_check(ws)
+    with tempfile.TemporaryDirectory(prefix="zbs-recheck-") as tmp:
+        plan.verify(ws, Path(tmp))
+    before = dict(plan.before)
+    ident = backup(ws.home, before, "before install")
+    with recovery.guidance(ws.home, ident):
+        origins = recovery.origins_after_install(
+            ws, plan.groups, ident, {name for name, _ in plan.originals}
+        )
+        install_packages(plan)
+        with tempfile.TemporaryDirectory(prefix="zbs-recheck-") as tmp:
+            plan.verify(ws, Path(tmp))
+            recovery.stage(ws.home, ident, Path(tmp), dict(plan.after), origins)
+        apply_files(ws, plan.groups, plan.names, before)
+        recovery.finish(ws.home, ws.paths + [PROFILE], "resume", initial=True)
+        finish_install(ws, plan)
+
+
+def install_packages(plan):
+    if plan.software.brewfile:
+        with tempfile.TemporaryDirectory(prefix="zbs-brew-") as tmp:
+            brewfile = Path(tmp) / "Brewfile"
+            brewfile.write_text("\n".join(plan.software.brewfile) + "\n")
+            run("brew", "bundle", "install", "--no-upgrade", f"--file={brewfile}")
+    if "rust" in plan.groups:
+        os.environ["PATH"] = (
+            output("brew", "--prefix", "rustup") + "/bin:" + os.environ["PATH"]
+        )
+        run(
+            "rustup",
+            "toolchain",
+            "install",
+            "stable",
+            "--profile",
+            "default",
+            "--component",
+            "rust-src,rust-analyzer",
+        )
+        if subprocess.call(
+            ["rustup", "default"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        ):
+            run("rustup", "default", "stable")
+
+
+def finish_install(ws, plan):
+    for sub in ("personal", "work", "experiments", "opensource", "scripts"):
+        (ws.home / "Developer" / sub).mkdir(parents=True, exist_ok=True)
+    install_extensions(plan.software.missing_extensions)
+    if "nvim" in plan.groups:
+        name = ".config/nvim/lazy-lock.json"
+        expected = dict(plan.after)[name]
+        data = Path(os.getenv("XDG_DATA_HOME") or ws.home / ".local/share") / "nvim"
+        lock = read_json(safe(ws.home, name))
+        if state(ws.home, [name])[name] != expected:
+            raise ValueError("Neovim lock file changed after preview.")
+        run(
+            "nvim",
+            "--headless",
+            "+Lazy! restore",
+            "+qa",
+            env=git_environment(ZBS_NVIM_INSTALL="1", NVIM_APPNAME="nvim"),
+        )
+        if state(ws.home, [name])[name] != expected:
+            raise ValueError("Neovim changed the approved lock file during restore.")
+        verify_plugins(lock, data)
+        run(
+            "nvim",
+            "--headless",
+            "-u",
+            "NONE",
+            "-i",
+            "NONE",
+            '+lua vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/mason.nvim"); require("mason").setup()',
+            "+MasonInstall " + " ".join(plan.mason),
+            "+qa",
+            env=git_environment(NVIM_APPNAME="nvim"),
+        )
+        mason = data / "mason/bin"
+        for tool in plan.mason:
+            if not os.access(mason / tool, os.X_OK):
+                raise ValueError("Missing Mason tool: " + tool)
+    run("tldr", "--update")
+    print("Select Mocha in iTerm2. Open a new terminal tab and enter zbs doctor.")

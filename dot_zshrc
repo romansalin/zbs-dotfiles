@@ -1,0 +1,56 @@
+# Prefer the local iTerm2 integration, then the copy shipped with the app.
+if [[ "$TERM_PROGRAM" == iTerm.app ]]; then
+  if [[ -r "$HOME/.iterm2_shell_integration.zsh" ]]; then
+    source "$HOME/.iterm2_shell_integration.zsh"
+  elif [[ -r /Applications/iTerm.app/Contents/Resources/iterm2_shell_integration.zsh ]]; then
+    source /Applications/iTerm.app/Contents/Resources/iterm2_shell_integration.zsh
+  fi
+fi
+
+[[ -d "$HOME/.docker/completions" ]] && fpath=("$HOME/.docker/completions" $fpath)
+autoload -Uz compinit
+(( ${+_comps[docker]} )) || compinit
+
+# Interactive tools
+if [[ -o interactive ]]; then
+  HISTSIZE=50000
+  SAVEHIST=50000
+  setopt HIST_IGNORE_SPACE HIST_IGNORE_DUPS
+  source "$HOME/.config/zsh/env.zsh"
+  source "$HOME/.config/zsh/aliases.zsh"
+  zbs_profile="$HOME/.config/mac-setup/components"
+  if [[ ! -f "$zbs_profile" || ,$(<"$zbs_profile"), == *,git,* ]] &&
+    (( $+commands[git] )) && [[ -r "$HOME/.config/zsh/git-aliases.zsh" &&
+    -r "$HOME/.config/zsh/git-functions.zsh" ]]; then
+    source "$HOME/.config/zsh/git-aliases.zsh"
+    source "$HOME/.config/zsh/git-functions.zsh"
+  fi
+  unset zbs_profile
+  [[ ! -r "$HOME/.config/zsh/local.zsh" ]] || source "$HOME/.config/zsh/local.zsh"
+
+  if (( $+commands[fzf] )); then
+    source <(fzf --zsh)
+    bindkey '^[c' fzf-cd-widget
+  fi
+  if (( $+commands[atuin] )); then
+    # Keep Atuin's background indexer from changing priority in sandboxed terminals.
+    if [[ -o bgnice ]]; then
+      unsetopt bgnice
+      eval "$(atuin init zsh)"
+      setopt bgnice
+    else
+      eval "$(atuin init zsh)"
+    fi
+  fi
+  (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+  if (( $+commands[starship] )); then
+    eval "$(starship init zsh)"
+  else
+    PROMPT='%F{blue}%~%f %F{magenta}❯%f '
+  fi
+  plugin_dir="${HOMEBREW_PREFIX:-/opt/homebrew}/share"
+  for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
+    [[ -r "$plugin_dir/$plugin/$plugin.zsh" ]] && source "$plugin_dir/$plugin/$plugin.zsh"
+  done
+  unset plugin plugin_dir
+fi

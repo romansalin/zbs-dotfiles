@@ -1,0 +1,38 @@
+[alias]
+    # Review changes and navigate history.
+    st = status
+    s = st
+    d = diff
+    dc = diff --staged
+    filelog = log --follow --patch
+    last = show HEAD
+    simple = log --format='* %s'
+    l = log --date=short --graph --format='%C(auto)%h%C(reset) %C(blue)%ad%C(reset) %s %C(auto)%d%C(reset) %C(magenta)[%an]%C(reset)'
+
+    # Stage paths and create commits.
+    a = add
+    chunkyadd = a -p
+    unstage = "!f() { cd \"${GIT_PREFIX:-.}\" && git --literal-pathspecs reset -- \"$@\"; }; f"
+    ci = commit
+    c = ci --message
+    amend = ci --amend
+
+    # Save work in progress.
+    sl = stash list
+    ss = stash push
+    sa = stash apply
+
+    # Inspect and move references.
+    recent-branches = for-each-ref refs/heads/ --sort=-committerdate --count=15 --format=%(refname:lstrip=2)
+    b = branch --verbose
+    nb = switch --create
+    co = checkout
+    t = tag --list -n
+    cp = cherry-pick -x
+    rc = rebase --continue
+    rs = rebase --skip
+
+    # Synchronize.
+    r = remote --verbose
+    ps = push
+    pl = pull

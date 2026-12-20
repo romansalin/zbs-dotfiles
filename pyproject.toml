@@ -1,0 +1,44 @@
+[build-system]
+requires = ["uv_build>=0.9,<0.15"]
+build-backend = "uv_build"
+
+[project]
+name = "zbs-dotfiles"
+version = "0.1.0"
+description = "Installation and recovery tools for ZBS macOS dotfiles"
+requires-python = ">=3.9"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+dependencies = []
+
+[project.scripts]
+zbs = "zbs.cli:main"
+
+[project.urls]
+Repository = "https://github.com/romansalin/zbs-dotfiles"
+Documentation = "https://github.com/romansalin/zbs-dotfiles/tree/main/docs"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2,<10",
+    "ruff>=0.12,<1",
+]
+
+[tool.uv.dependency-groups]
+dev = {requires-python = ">=3.11"}
+
+[tool.uv.build-backend]
+module-name = "zbs"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "scripts"]
+addopts = "-ra --strict-config --strict-markers"
+
+[tool.ruff]
+target-version = "py39"
+src = ["src", "scripts", "tests"]
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP"]

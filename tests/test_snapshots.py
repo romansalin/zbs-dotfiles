@@ -1,0 +1,179 @@
+"""File recovery on macOS and Linux. All targets live under tmp_path."""
+
+from pathlib import Path
+
+import pytest
+
+from zbs import snapshots as store
+from zbs.recovery import restore
+
+
+@pytest.fixture
+def saved(tmp_path, monkeypatch):
+    home = tmp_path.resolve()
+    names = ["a", "b", "nested/link"]
+    (home / "a").write_text("first")
+    (home / "a").chmod(0o600)
+    (home / "nested").mkdir()
+    (home / "nested/link").symlink_to("../missing")
+    first = store.state(home, names)
+    folder = store.select(home, store.backup(home, first, "test"))
+    (home / "a").write_text("second")
+    (home / "b").write_text("local changes")
+    (home / "nested/link").unlink()
+    monkeypatch.setattr("builtins.input", lambda _: "y")
+    return home, folder, first
+
+
+def test_restore_files_modes_links_and_absence(saved):
+    home, folder, expected = saved
+
+    restore(home, folder, expected)
+
+    assert store.state(home, expected) == expected
+
+
+def test_undo_restore_keeps_later_edits(saved):
+    home, folder, original = saved
+    later = store.state(home, original)
+    restore(home, folder, original)
+    (undo,) = [d for d in store.backups(home) if d != folder]
+
+    restore(home, undo, original)
+
+    assert store.state(home, original) == later
+
+
+def test_cancel_changes_nothing(saved, monkeypatch):
+    home, folder, names = saved
+    current = store.state(home, names)
+    monkeypatch.setattr("builtins.input", lambda _: "")
+
+    restore(home, folder, names)
+
+    assert store.state(home, names) == current
+    assert store.backups(home) == [folder]
+
+
+def test_unverified_backup_requires_manual_recovery(saved):
+    home, folder, names = saved
+    folder = folder.rename(folder.parent / "ZBS.legacy")
+    (folder / "snapshot.json").unlink()
+
+    with pytest.raises(ValueError, match="metadata is missing"):
+        restore(home, folder, names)
+
+    assert (home / "a").read_text() == "second"
+    assert (home / "b").read_text() == "local changes"
+
+
+@pytest.mark.parametrize(
+    "fault",
+    ["missing", "modified", "manifest", "link", "directory", "metadata", "not_object"],
+)
+def test_refuse_unsafe_restore(saved, fault):
+    home, folder, names = saved
+    if fault == "metadata":
+        (folder / "snapshot.json").unlink()
+    if fault == "not_object":
+        (folder / "snapshot.json").write_text("null")
+    if fault == "missing":
+        (folder / "a").unlink()
+    if fault == "modified":
+        (folder / "a").write_text("corrupt")
+    if fault == "manifest":
+        (folder / "manifest.txt").write_text("../wrong")
+    if fault == "link":
+        (home / "nested").rmdir()
+        (home / "nested").symlink_to(folder)
+    if fault == "directory":
+        (home / "b").unlink()
+        (home / "b").mkdir()
+
+    with pytest.raises(ValueError):
+        restore(home, folder, names)
+
+    assert (home / "a").read_text() == "second"
+    assert store.backups(home) == [folder]
+
+
+@pytest.mark.parametrize("path", ["../etc", "/etc", "a/../b", "./a", ""])
+def test_reject_invalid_paths(tmp_path, path):
+    home = Path(tmp_path)
+
+    with pytest.raises(ValueError) as error:
+        store.safe(home, path)
+
+    assert "Invalid target" in str(error.value)
+
+
+def test_detect_changes_after_preview(saved):
+    home, folder, obsolete = saved
+
+    with pytest.raises(ValueError, match="changed after the preview"):
+        store.backup(home, obsolete, "test")
+
+    assert store.backups(home) == [folder]
+
+
+@pytest.fixture
+def interrupted(saved, monkeypatch):
+    from zbs import recovery
+
+    home, folder, target = saved
+    before = store.state(home, target)
+    write = recovery._write
+
+    def interrupt(home, source, name, old, new):
+        if name == "b":
+            raise KeyboardInterrupt
+        write(home, source, name, old, new)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(recovery, "_write", interrupt)
+        with pytest.raises(KeyboardInterrupt):
+            restore(home, folder, target)
+    assert recovery.pending(home)
+    assert (home / "a").read_text() == "first"
+    assert (home / "b").read_text() == "local changes"
+    return home, before, target
+
+
+@pytest.mark.parametrize("mode", ["resume", "rollback"])
+def test_finish_interrupted_restore(interrupted, mode):
+    from zbs import recovery
+
+    home, before, target = interrupted
+
+    recovery.finish(home, before, mode)
+
+    assert not recovery.pending(home)
+    assert store.state(home, target) == (before if mode == "rollback" else target)
+    assert bool(store.last(home)) == (mode == "resume")
+
+
+@pytest.mark.parametrize("mode", ["resume", "rollback"])
+def test_interrupted_restore_preserves_new_edits(interrupted, mode):
+    from zbs import recovery
+
+    home, before, _ = interrupted
+    (home / "a").write_text("personal edit")
+
+    with pytest.raises(ValueError, match="Personal change"):
+        recovery.finish(home, before, mode)
+    recovery.finish(home, before, "dismiss")
+
+    assert not recovery.pending(home)
+    assert (home / "a").read_text() == "personal edit"
+
+
+def test_verify_checks_all_backups(saved, capsys):
+    home, folder, paths = saved
+    store.backup(home, store.state(home, paths), "before restore")
+    (folder / "a").write_text("corrupt")
+
+    code = store.list_backups(home, paths, verify=True)
+
+    text = capsys.readouterr().out
+    assert code == 1 and "Verified 1/2" in text
+    assert "before restore" in text and "REVIEW" in text

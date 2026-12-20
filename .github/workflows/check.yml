@@ -1,0 +1,117 @@
+name: ZBS checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 4 * * 1'
+permissions:
+  contents: read
+jobs:
+  privacy:
+    name: Publication paths and secrets
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - run: brew install gitleaks
+      - run: ./scripts/audit.sh --secrets
+
+  dependencies:
+    name: Locked dependencies
+    runs-on: macos-26
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - run: brew install osv-scanner uv neovim
+      - name: Check uv.lock with OSV-Scanner
+        run: uv run --no-project --python 3.13 scripts/check_locks.py uv
+      - name: Check the lazy.nvim pin and query OSV for plugin commits
+        if: ${{ !cancelled() }}
+        run: uv run --no-project --python 3.13 scripts/check_locks.py nvim
+      - name: Exercise the Homebrew and OSV interfaces on the runner
+        if: ${{ !cancelled() }}
+        run: uv run --locked --python 3.13 pytest -q tests/online_scanners.py
+
+  editor:
+    name: VS Code formatters
+    runs-on: macos-26
+    timeout-minutes: 20
+    env:
+      RUSTUP_TOOLCHAIN: stable
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Prepare the disposable editor host
+        run: |
+          brew install chezmoi go gopls uv
+          if ! command -v rustup >/dev/null; then brew install rustup; fi
+          rustup toolchain install stable --profile minimal --component rustfmt,rust-src,rust-analyzer
+          if [[ ! -d "/Applications/Visual Studio Code.app" ]]; then
+            brew install --cask visual-studio-code
+          fi
+      - name: Format TypeScript, Python, Go and Rust in VS Code
+        run: uv run --no-project --python 3.13 scripts/check_vscode.py
+
+  macos:
+    name: macOS 26 (${{ matrix.arch }})
+    env:
+      UV_PYTHON: '3.13'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            arch: arm64
+          - runner: macos-26-intel
+            arch: x86_64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - name: Verify runner architecture
+        env:
+          EXPECTED_ARCH: ${{ matrix.arch }}
+        run: |
+          actual=$(uname -m)
+          echo "Expected $EXPECTED_ARCH, detected $actual"
+          test "$actual" = "$EXPECTED_ARCH"
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Install test dependencies
+        run: brew install chezmoi fzf atuin starship git-delta shellcheck actionlint uv neovim gitleaks
+      - name: Verify lazy.nvim bootstrap in an isolated local repository
+        run: uv run --locked pytest -q tests/test_bootstrap.py
+      - name: Lint shell scripts and workflow
+        run: |
+          shellcheck install.sh scripts/*.sh
+          actionlint
+      - name: Render and exercise a disposable home
+        run: ./install.sh --check
+      - name: Test installation, updates and recovery in temporary homes
+        run: |
+          uv run --locked ruff check src scripts tests
+          uv run --locked ruff format --check src scripts tests
+          uv run --locked pytest -q --ignore=tests/test_bootstrap.py
+      - name: Build and test the installed CLI
+        run: |
+          uv build --out-dir "$RUNNER_TEMP/packages"
+          uv venv "$RUNNER_TEMP/cli"
+          uv pip install --python "$RUNNER_TEMP/cli/bin/python" --no-deps "$RUNNER_TEMP"/packages/*.whl
+          "$RUNNER_TEMP/cli/bin/zbs" --source "$PWD" check
+
+  pages:
+    if: success() && github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    needs: [macos, privacy, dependencies, editor]
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

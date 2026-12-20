@@ -1,0 +1,314 @@
+"""Recover a file operation from a verified snapshot and a private staging area."""
+
+import os
+import sys
+import tempfile
+from contextlib import contextmanager
+from pathlib import Path
+
+from . import snapshots as s
+from . import terminal, wizard
+
+
+@contextmanager
+def guidance(home, ident):
+    """Always give the backup ID for this attempt, even if undo points elsewhere."""
+    try:
+        yield
+    except (Exception, KeyboardInterrupt):
+        if pending(home):
+            print(
+                "File changes interrupted. Run ./install.sh --recover.", file=sys.stderr
+            )
+        else:
+            print(
+                f"To review file recovery, run ./install.sh --restore {ident}.",
+                file=sys.stderr,
+            )
+        print("Packages and source history are outside file recovery.", file=sys.stderr)
+        raise
+
+
+def pending(home):
+    return s.safe(home, s.PENDING + "/operation.json").parent.is_dir()
+
+
+def stage(home, ident, folder, desired, origins):
+    """Publish a complete recovery journal before the first target write."""
+    base = s.safe(home, s.PENDING + "/operation.json").parent
+    if base.exists():
+        raise ValueError("Recovery pending. Run ./install.sh --recover first.")
+    with tempfile.TemporaryDirectory(dir=base.parent) as tmp:
+        staged = Path(tmp) / "recovery"
+        staged.mkdir(mode=0o700)
+        for name, value in desired.items():
+            if value is not None:
+                s.copy_entry(s.safe(folder, name), s.safe(staged, name))
+        if s.state(staged, desired) != desired:
+            raise ValueError("Restore source changed. Preview again.")
+        s.atomic_json(
+            staged / "operation.json",
+            {
+                "version": 1,
+                "backup": ident,
+                "files": desired,
+                "origins": origins,
+                "previous": s.last(home),
+                "done": [],
+            },
+        )
+        staged.rename(base)
+
+
+def clear(folder):
+    # Retire the journal atomically. A crash during cleanup cannot reactivate it.
+    with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
+        folder.rename(Path(tmp) / "finished")
+
+
+def _write(home, source, name, old, new):
+    target = s.safe(home, name)
+    if s.fingerprint(target) != old:
+        raise ValueError(f"Target changed during recovery: {name}")
+    if new is None:
+        target.unlink()
+        return
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
+        staged = Path(tmp) / "entry"
+        s.copy_entry(s.safe(source, name), staged)
+        if s.fingerprint(staged) != new or s.fingerprint(s.safe(home, name)) != old:
+            raise ValueError(f"File changed during recovery: {name}")
+        os.replace(staged, target)
+
+
+def finish(home, allowed, mode=None, *, initial=False):
+    journal = s.safe(home, s.PENDING + "/operation.json")
+    folder = journal.parent
+    if not folder.exists():
+        print("No interrupted recovery.")
+        return
+    if mode == "dismiss":
+        if wizard.confirm(
+            "Keep the current files and discard the pending recovery?", "Discard"
+        ):
+            clear(folder)
+        return
+    op = s.read_json(journal)
+    if (
+        op.get("version") != 1
+        or not isinstance(op.get("backup"), str)
+        or not isinstance(op.get("files"), dict)
+        or not isinstance(op.get("origins"), dict)
+        or not isinstance(op.get("done"), list)
+        or not isinstance(op.get("previous"), dict)
+    ):
+        raise ValueError("Invalid recovery journal.")
+    original = s.select(home, op["backup"])
+    before, _ = s.load(original, allowed)
+    after = op["files"]
+    if before.keys() != after.keys() or s.state(folder, after) != after:
+        raise ValueError("Recovery data is incomplete. Inspect the backup.")
+    current = s.state(home, before)
+    changed = [k for k in before if before[k] != after[k]]
+    if not initial:
+        terminal.title("Interrupted recovery")
+        terminal.row(
+            "Restored",
+            f"{sum(current[k] == after[k] for k in changed)} / {len(changed)} paths",
+        )
+        terminal.row("Before recovery", original.name)
+    for name, value in current.items():
+        expected = before if op.get("rollback") else after
+        if value not in (before[name], after[name]) or (
+            name in op["done"] and value != expected[name]
+        ):
+            raise ValueError(
+                f"Personal change detected: {name}. Save your edit before recovery or use --recover --dismiss."
+            )
+    if mode is None:
+        mode = wizard.action(
+            "Recovery options",
+            [
+                ("rollback", "Roll back interrupted recovery"),
+                ("resume", "Resume recovery"),
+            ],
+        )
+    rollback = mode == "rollback"
+    source, target = (original, before) if rollback else (folder, after)
+    if not initial:
+        s.preview(home, source, current, target)
+        if not wizard.confirm("Apply these file changes?", "Apply"):
+            return
+    if bool(op.get("rollback")) != rollback:
+        op.update(rollback=rollback, done=[])
+        s.atomic_json(journal, op)
+    # Change the selection last, after all files and links are in place.
+    for name in sorted(changed, key=lambda k: k == s.PROFILE):
+        if current[name] != target[name]:
+            _write(home, source, name, current[name], target[name])
+        if name not in op["done"]:
+            op["done"].append(name)
+            s.atomic_json(journal, op)
+    if s.state(home, target) != target:
+        raise ValueError("Recovery verification failed.")
+    if rollback:
+        previous = op["previous"]
+        if previous:
+            s.atomic_json(s.safe(home, s.LAST), previous)
+        else:
+            s.safe(home, s.LAST).unlink(missing_ok=True)
+    elif changed:
+        s.record(home, original.name, target, op["origins"])
+    clear(folder)
+    if not initial:
+        print("Recovery complete. Open a new terminal tab.")
+
+
+def restore(home, folder, allowed, detail=False, *, undo=False):
+    if folder is None:
+        return
+    saved, meta = s.load(folder, allowed)
+    before = s.state(home, saved)
+    terminal.title(f"{'Undo with' if undo else 'Restore'} {folder.name}")
+    with tempfile.TemporaryDirectory(prefix="zbs-restore-") as tmp:
+        source = Path(tmp)
+        for name, value in saved.items():
+            if value is not None:
+                s.copy_entry(s.safe(folder, name), s.safe(source, name))
+        if s.state(source, saved) != saved:
+            raise ValueError("Backup changed during preview.")
+        inactive = (
+            s.PROFILE in saved
+            and saved[s.PROFILE] is None
+            and meta.get("reason") == "before install"
+        )
+        if inactive:
+            profile = source / s.PROFILE
+            profile.parent.mkdir(parents=True, exist_ok=True)
+            profile.write_text(s.INACTIVE + "\n")
+            saved[s.PROFILE] = s.fingerprint(profile)
+        if not s.preview(home, source, before, saved, detail):
+            print("No changes.")
+            return
+        if inactive:
+            print("ZBS will be inactive. Run ./install.sh to select components again.")
+        elif s.PROFILE in saved and saved[s.PROFILE] is None:
+            print(
+                "This restores a previous setup without a profile. Review chezmoi diff before applying."
+            )
+        if undo:
+            previous = s.last(home)["files"]
+            edits = [
+                k
+                for k in saved
+                if k in previous and before[k] != previous[k] and before[k] != saved[k]
+            ]
+            if edits and not wizard.confirm(
+                "Keep a backup and replace later edits to " + ", ".join(edits) + "?",
+                "Replace",
+            ):
+                return
+        print(
+            "ZBS saves your current files first. Packages and Git history stay unchanged."
+        )
+        if not wizard.confirm(
+            f"Restore {folder.name} and make the changes above?", "Restore"
+        ):
+            return
+        ident = s.backup(home, before, "before undo" if undo else "before restore")
+        stage(home, ident, source, saved, meta.get("origins", {}))
+    finish(home, allowed, "resume", initial=True)
+    print("Restored. Open a new terminal tab.")
+
+
+def undo(home, allowed, detail=False):
+    row = s.last(home)
+    if not isinstance(row.get("backup"), str):
+        raise ValueError(
+            "No completed operation to undo. Choose a backup with zbs restore."
+        )
+    restore(home, s.select(home, row["backup"]), allowed, detail, undo=True)
+
+
+def component_files(ws, name):
+    roots = ws.components[name].get("paths", [])
+    return [
+        path
+        for path in ws.paths
+        if any(path == r or path.startswith(r + "/") for r in roots)
+    ]
+
+
+def removed_files(ws, groups, requested, menu):
+    """Offer originals only for exclusive file targets with a recorded origin."""
+    from .components import selected
+
+    profile = s.safe(ws.home, s.PROFILE)
+    removed = set(selected(ws)) - set(groups) if profile.exists() else set()
+    explicit = (
+        {x.strip() for x in requested.split(",")} if requested is not None else set()
+    )
+    if not explicit <= removed:
+        raise ValueError("Only deselected components can be restored.")
+    if not explicit and not menu:
+        return {}
+    origins = s.last(ws.home).get("origins", {})
+    sources = {}
+    for name in sorted(removed):
+        if requested is not None and name not in explicit:
+            continue
+        paths = component_files(ws, name)
+        ident = origins.get(name)
+        if not paths or not isinstance(ident, str):
+            if name in explicit:
+                raise ValueError(f"No separate original settings recorded for {name}.")
+            if paths:
+                print(f"  {name}: keeping files. No original settings recorded.")
+            continue
+        try:
+            folder = s.select(ws.home, ident)
+            saved, _ = s.load(folder, ws.paths + [s.PROFILE])
+            owned = [p for p in paths if p in saved]
+            if not owned:
+                raise ValueError("No verified originals.")
+        except (OSError, ValueError) as exc:
+            if name in explicit:
+                raise ValueError(f"Cannot restore {name}: {exc}") from exc
+            print(f"  {name}: keeping files. Original backup unavailable.")
+            continue
+        if name not in explicit:
+            choice = wizard.action(
+                f"Remove {name} from the selection",
+                [
+                    ("keep", "Keep settings and stop managing these files"),
+                    ("restore", "Restore previous settings"),
+                ],
+                default="keep",
+            )
+            if choice == "keep":
+                continue
+        print(f"  Restore {name} from {ident}. Installed software stays in place.")
+        for p in owned:
+            sources[p] = (folder, saved[p])
+    return sources
+
+
+def add_originals(folder, sources):
+    for name, (source, value) in sources.items():
+        if value is not None:
+            s.copy_entry(s.safe(source, name), s.safe(folder, name))
+    if s.state(folder, sources) != {k: v[1] for k, v in sources.items()}:
+        raise ValueError("Original settings changed. Preview again.")
+
+
+def origins_after_install(ws, groups, ident, restored):
+    """Keep the first backup until the user restores that component."""
+    origins = s.last(ws.home).get("origins", {})
+    for name in ws.components:
+        paths = component_files(ws, name)
+        if restored.intersection(paths):
+            origins.pop(name, None)
+        elif name in groups and paths:
+            origins.setdefault(name, ident)
+    return origins

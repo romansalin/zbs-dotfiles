@@ -1,0 +1,211 @@
+# Contribute to ZBS
+
+[README](../README.md) · [User guide](guide.md) · [Security checks](security.md)
+
+## Prepare a change
+
+1. Clone ZBS into a directory that is different from your chezmoi source.
+2. In that copy, create a branch for the change.
+3. Change the files in the repository.
+4. If you add a target, add its path to the
+   [target list](../scripts/managed.txt).
+5. Update the applicable instructions and the [command finder](keys.html).
+
+Use English for all repository files. Use
+[ASD-STE100 Issue 9](https://www.asd-ste100.org/about_STE.html)
+for the user procedures. Use a conversational style for the README.
+
+## Change a component
+
+Edit [components.json](../scripts/components.json) for package names, casks,
+commands, paths, formatter IDs and extension selection.
+The installer uses this file to build the installation plan.
+Keep the full Brewfile and extension list in agreement with the catalog.
+Use `./install.sh --check` to verify both lists.
+Do not export the installed software inventory from a personal Mac.
+
+## Test the repository
+
+The [ZBS checks workflow](../.github/workflows/check.yml) tests two architectures.
+One uses Apple silicon (`arm64`). The other uses Intel (`x86_64`).
+Each job verifies the architecture and runs the same tests.
+If one job fails, the other job continues.
+
+Use the root directory of the ZBS repository for these tests.
+
+1. Install the test tools with the command below.
+
+   ```sh
+   brew install chezmoi fzf atuin starship git-delta \
+     shellcheck actionlint gitleaks uv neovim osv-scanner
+   ```
+
+2. Enter `./install.sh --check`. The test uses a temporary home directory.
+3. Enter `shellcheck install.sh scripts/*.sh` to examine the shell scripts.
+4. Enter `actionlint` to examine the workflows.
+5. Enter `./scripts/audit.sh --secrets` to scan this repository and its Git
+   history.
+
+## Test the Python tools
+
+Use Python 3.11 or later for development. The installer requires Python 3.9
+or later. To select a development interpreter, enter `export UV_PYTHON=3.13`.
+
+1. Enter `uv run --locked pytest -q`.
+2. Enter `uv run --locked ruff check src scripts tests`.
+3. Enter `uv run --locked ruff format --check src scripts tests`.
+
+The tests use temporary homes and a local Git remote.
+The installer tests use substitutes for package and editor commands.
+The component tests check all 1,024 selections without installing software.
+The terminal tests check the extension preview, cancellation and confirmation.
+The failure tests interrupt installation, updates and recovery in temporary
+homes. They check the backup ID and the files after recovery.
+Use a [clean Mac](#test-on-a-clean-mac) for a full installation test.
+For the portable recovery tests, enter
+`uv run --locked pytest -q tests/test_snapshots.py`.
+
+Use the Arrange, Act, Assert pattern.
+Prepare the test data in a fixture or in the first block.
+Do one operation in the second block.
+Compare the result with the expected state in the last block.
+
+## Test the dependency checks
+
+These tests use the network. Run them on a disposable Mac.
+
+1. Enter `uv run --locked python scripts/check_locks.py uv`.
+2. Enter `uv run --locked python scripts/check_locks.py nvim`.
+3. Enter `uv run --locked pytest -q tests/online_scanners.py`.
+
+The first two commands check the dependency files against OSV.
+The last command checks the Homebrew and OSV-Scanner interfaces.
+It downloads the specified lazy.nvim commit in a temporary home.
+The test uses local repositories to check a plugin that LazyVim adds
+after the first installation pass. It verifies which version Neovim loads.
+The startup code temporarily disables `lazy.manage.lock.update`.
+Check this internal function when you change the lazy.nvim pin.
+If you change that commit, review the upstream changes first.
+Update the pin in `init.lua` and the entry in `lazy-lock.json` together.
+
+## Test VS Code formatters
+
+The **VS Code formatters** job runs on a GitHub-hosted macOS runner.
+It uses a new profile, a separate extension directory and sample files.
+It keeps the runner's normal home directory.
+The job checks the selected formatter ID and starts each extension.
+It runs **Format Document** on TypeScript, Python, Go and Rust files.
+The test compares the saved text with the expected output.
+The offline test suite does not run the editor.
+
+## Build the CLI
+
+Use `./install.sh` from the checkout as the primary entry point.
+The [Python package](../src/zbs/cli.py) also provides a standalone CLI.
+The CLI reads the dotfiles and component list from a ZBS checkout.
+The package has no runtime dependencies outside the Python standard library.
+The [project file](../pyproject.toml) specifies the development tools.
+
+1. Enter `uv sync --locked`.
+2. Enter `uv run --locked zbs --help`.
+3. Enter `uv build` to make a source archive and a wheel in `dist/`.
+4. Install the wheel in an empty virtual environment.
+5. Enter `zbs --source PATH check` with the absolute path of the checkout.
+
+The installed CLI uses the active chezmoi source by default.
+Use `--source` only for a checkout that you trust.
+The shell function calls the CLI from the active source.
+
+## Test installation on GitHub
+
+The [installation workflow](../.github/workflows/installation.yml) runs
+only on request. It uses separate GitHub-hosted Macs for Apple silicon
+and Intel. The runner images contain development tools.
+
+1. Open **Actions → ZBS installation → Run workflow**.
+2. Select a trusted branch or tag and select **Run workflow**.
+3. Open both jobs. Check the architecture, macOS version and commit.
+4. Examine the audit results and the final file comparison.
+
+Each job installs chezmoi for the preview. It checks cancellation first.
+It installs all components, sets a test Git author and repeats the installation.
+It compares the files and confirms that the first undo point is available.
+It runs `zbs doctor --deep` and both audits.
+The offline scan and scanner errors can stop the test.
+Online findings and incomplete coverage produce a warning.
+The audit includes the runner's security settings and preinstalled packages.
+
+The job verifies the backups and restores the first one.
+It checks file contents, permissions, links and previously absent targets.
+It also checks that ZBS is inactive and chezmoi manages no targets.
+The workflow does not deploy Pages.
+Use a [clean Mac](#test-on-a-clean-mac) for the visual checks.
+
+## Test on a clean Mac
+
+Use a disposable macOS machine with no personal accounts, files or keys.
+The full installation downloads software and changes the test machine.
+
+1. Complete [Before installation](install.md#before-installation).
+2. Copy the release checkout to `~/.local/share/chezmoi` on the test Mac.
+3. In the source, enter `./install.sh --plan --components all`.
+4. Enter `./install.sh`. Press **A** to select all components.
+5. Press **Enter** for the preview. If necessary, approve the chezmoi installation.
+6. Make sure that **Cancel** is selected. Press **Enter**.
+7. Make sure that ZBS did not change the targets or save the selection.
+8. Repeat step 4. Press **Enter** to see the preview.
+9. Press **→** to select **Install**. Press **Enter**. Record the backup ID.
+10. Complete [After installation](install.md#after-installation).
+11. Open VS Code, Neovim and iTerm2. Examine the icons and formatters.
+12. Enter `zbs keys`. Make sure that the command finder opens.
+13. Enter `zbs audit --secrets`.
+14. Enter `zbs audit --json`. Examine the status of each check.
+15. Enter `zbs backups --verify`. Enter `zbs restore ID` with the backup ID.
+16. Confirm the restore. Compare the targets with the initial files.
+17. Make sure that `chezmoi managed` shows no targets.
+18. Record the architecture, macOS version, commit ID and test results.
+
+## Before a pull request
+
+1. Enter `git status --short --untracked-files=all`.
+2. Examine the new files and the changes to tracked files.
+3. Stage only the files for this change.
+4. Enter `git diff --cached`.
+5. Make sure that the changes contain no credentials, personal data or local
+   settings.
+6. Enter `git diff --cached --check`.
+
+## Prepare a release
+
+Use the [release notes](release.md) for the release description.
+Use these GitHub topics where applicable.
+
+```text
+dotfiles macos chezmoi zsh homebrew starship iterm2 neovim lazyvim
+vscode git fzf developer-tools gitleaks
+```
+
+Before publication, confirm the repository URLs in the README.
+Enable private vulnerability reporting on GitHub when available.
+
+## Publish the cheat sheet
+
+This procedure is for the repository maintainer.
+
+The [workflow](../.github/workflows/pages.yml) copies only
+[keys.html](keys.html) to the site as `index.html`.
+For a fork, first change the GitHub Pages URLs in the README and the
+[user guide](guide.md).
+
+1. On GitHub, open **Settings → Pages** for the repository.
+2. Under **Build and deployment**, select **GitHub Actions** as the source.
+3. On the **Actions** tab, select **ZBS checks**.
+4. Select **Run workflow**.
+5. Select the `main` branch.
+6. Select **Run workflow** to start the deployment.
+7. Open the site URL from the deployment.
+8. Make sure that the command finder opens.
+
+A push to `main` also starts the checks.
+Deployment requires both macOS jobs, the privacy check, the dependency check
+and the VS Code test. A failed or cancelled check prevents deployment.
