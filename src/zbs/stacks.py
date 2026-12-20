@@ -102,6 +102,15 @@ class Tools:
         return None
 
     @cached_property
+    def rbenv_install(self):
+        # rbenv exposes plugin commands through plugins/*/bin and PATH.
+        root = setting("RBENV_ROOT") or self.home / ".rbenv"
+        for plugin in root.glob("plugins/*/bin/rbenv-install"):
+            if executable(plugin):
+                return plugin
+        return command("rbenv-install")
+
+    @cached_property
     def developer(self):
         return developer_dir()
 
@@ -123,14 +132,16 @@ class Tools:
                     return app
         studio = command("studio")
         if studio:
+            # A Toolbox launcher can be a standalone script. Never run or
+            # parse it and never infer a bundled JDK from the script path.
             return next(
-                (p for p in studio.resolve().parents if p.suffix == ".app"), None
+                (p for p in studio.resolve().parents if p.suffix == ".app"), studio
             )
         return None
 
     @cached_property
     def jbr(self):
-        if self.studio:
+        if self.studio and self.studio.is_dir():
             for name in ("jbr", "jre"):
                 path = self.studio / "Contents" / name / "Contents/Home"
                 if jdk(path):
@@ -212,13 +223,42 @@ class Tools:
                 return root / "bin/flutter"
         return command("flutter")
 
+    def shell_tools(self, groups):
+        """Tools whose visibility can depend on the current startup files."""
+        if "ruby" in groups and (self.ruby_provider or self.ruby_config):
+            yield "Ruby"
+        if "ios" in groups and setting("DEVELOPER_DIR"):
+            yield "DEVELOPER_DIR"
+        if "android" in groups and (self.sdk or command("adb") or command("studio")):
+            yield "Android"
+        if ("android" in groups or "jvm" in groups) and (
+            self.java or setting("JAVA_HOME") or user_tool(command("javac"))
+        ):
+            yield "Java"
+        if "flutter" in groups and (
+            self.flutter
+            or command("dart")
+            or command("fvm")
+            or setting("FLUTTER_ROOT")
+            or setting("FLUTTER_HOME")
+        ):
+            yield "Flutter"
+
     def exclusions(self, groups):
         """Return skipped catalog entries and reasons for both plan and doctor."""
         skip = {}
         if "ruby" in groups:
             provider = self.ruby_provider or self.ruby_config
             if provider:
-                skip["rbenv"] = skip["ruby-build"] = f"Keep {provider}"
+                skip["rbenv"] = f"Keep {provider}"
+                if not command("rbenv"):
+                    skip["ruby-build"] = f"Keep {provider}"
+                elif self.rbenv_install:
+                    skip["ruby-build"] = f"Keep {self.rbenv_install}"
+                elif command("ruby-build"):
+                    skip["ruby-build"] = (
+                        "Keep existing ruby-build. Check the missing rbenv-install command"
+                    )
         if "ios" in groups and not self.full_xcode:
             skip["swiftlint"] = "Select full Xcode first, then repeat setup"
         if "android" in groups:

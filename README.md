@@ -28,6 +28,8 @@ git clone https://github.com/romansalin/zbs-dotfiles.git "$HOME/.local/share/che
 
 Press **Space** to select tools and **Enter** to preview changes. **Cancel is the default.**
 The wizard asks separately if it needs to install chezmoi.
+If it flags tools **At risk**, [keep your SDK settings](docs/stacks.md#keep-existing-sdks-available)
+before replacing shell files.
 For a [preview only](docs/install.md#preview-only), run `./install.sh --plan --select` instead.
 
 After installation, select **Mocha** in iTerm2 and open a new tab.

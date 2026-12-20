@@ -55,10 +55,14 @@ If you have a previous copy of the `mac-dotfiles` skill,
 5. Press **Enter** to see the preview.
 6. If chezmoi is missing, zbs asks for approval to install it.
    To see the full preview, approve this separate installation.
-7. Examine the software list and the changes to your files.
+7. Examine the software list and the changes to your files. If you see
+   **At risk**, [preserve your SDK settings](stacks.md#keep-existing-sdks-available)
+   before you continue.
 8. Select one of the two options.
    - To cancel, keep **Cancel** selected. Press **Enter**.
    - To install, press **→** to select **Install**. Press **Enter**.
+9. If zbs asks whether you have preserved the SDK settings, select
+   **Replace** only after you check them. The default is **Cancel**.
 
 The installer saves a backup before it installs the selected packages.
 Homebrew uses `--no-upgrade`. The installer verifies the targets after
@@ -215,6 +219,10 @@ The wizard starts with the shell, Git and security checks in this case.
 
 ## Installation problems
 
+- If an older standalone Python CLI reports `Brewfile differs from scripts/components.json`,
+  run `./install.sh --check` in the updated checkout. If it passes, use
+  `./install.sh --plan --select` and `./install.sh` from that checkout.
+  Older CLIs cannot interpret conditional packages. Keep the full Brewfile intact.
 - If a download stops, connect the Mac to the network again.
   In the source, repeat the command with the same components.
 - If you see boxes for icons, open Font Book.

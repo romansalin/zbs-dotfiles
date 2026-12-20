@@ -247,30 +247,33 @@
   },
   "ruby": {
     "label": "Ruby with rbenv or your existing manager",
-    "packages": ["rbenv", "ruby-build"],
+    "conditional": {"packages": ["rbenv", "ruby-build"]},
     "extensions": ["shopify.ruby-lsp"]
   },
   "ios": {
     "label": "Swift tools and iOS checks (supply Xcode)",
-    "packages": ["swiftformat", "xcbeautify", "swiftlint"],
+    "packages": ["swiftformat", "xcbeautify"],
+    "conditional": {"packages": ["swiftlint"]},
     "tools": ["swiftformat", "xcbeautify"],
     "extensions": ["swiftlang.swift-vscode"]
   },
   "android": {
     "label": "Android Studio, platform tools and SDK checks",
-    "casks": {
-      "android-studio": "/Applications/Android Studio.app",
-      "android-platform-tools": null
+    "conditional": {
+      "casks": {
+        "android-studio": "/Applications/Android Studio.app",
+        "android-platform-tools": null
+      }
     }
   },
   "jvm": {
     "label": "Java and Kotlin projects (reuse JDK or add OpenJDK)",
-    "packages": ["openjdk@21"],
+    "conditional": {"packages": ["openjdk@21"]},
     "extensions": ["vscjava.vscode-java-pack"]
   },
   "flutter": {
     "label": "Flutter SDK with Dart and DevTools",
-    "casks": {"flutter": null},
+    "conditional": {"casks": {"flutter": null}},
     "extensions": ["dart-code.dart-code", "dart-code.flutter"]
   },
   "ai": {

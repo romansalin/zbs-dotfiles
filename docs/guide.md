@@ -50,6 +50,7 @@ Choose a preview for your project. Each preview includes the shell.
 | Mobile app | `zbs plan --components ios,android,flutter` |
 
 Use `zbs setup` to select the tools you want to keep.
+If the preview lists tools **At risk**, [preserve their shell settings](stacks.md#keep-existing-sdks-available).
 Read the [stack instructions](stacks.md) for project versions, SDKs and
 licenses. Run `zbs doctor --deep` to check the selected tools.
 

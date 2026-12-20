@@ -86,9 +86,18 @@ def apple(tools, deep, read):
 
 
 def android(tools):
-    yield required(
-        "Android Studio", tools.studio, "Install Android Studio or repeat zbs setup."
-    )
+    if tools.studio and tools.studio.is_file():
+        yield (
+            "Android Studio",
+            "INFO",
+            f"Launcher at {tools.studio}. Verify the app and bundled JDK manually.",
+        )
+    else:
+        yield required(
+            "Android Studio",
+            tools.studio,
+            "Install Android Studio or repeat zbs setup.",
+        )
     home, legacy = setting("ANDROID_HOME"), setting("ANDROID_SDK_ROOT")
     if home and legacy and home.resolve() != legacy.resolve():
         yield (
@@ -107,16 +116,22 @@ def android(tools):
             yield "Other SDK", "INFO", str(sdk)
     else:
         yield optional("Android SDK", sdk, "Choose an SDK in Studio's SDK Manager.")
-    yield required(
-        "adb", tools.android_tool("adb"), "Install Android SDK Platform Tools."
-    )
+    adb = command("adb") or tools.android_tool("adb")
+    if sdk and adb and adb.resolve() != (sdk / "platform-tools/adb").resolve():
+        yield (
+            "adb",
+            "REVIEW",
+            f"{adb} differs from {sdk / 'platform-tools/adb'}. Check PATH and SDK Manager.",
+        )
+    else:
+        yield required("adb", adb, "Install Android SDK Platform Tools.")
     for name in ("sdkmanager", "emulator"):
         yield optional(
             name,
             tools.android_tool(name),
             "Optional. Use SDK Manager in Android Studio.",
         )
-    if tools.studio:
+    if tools.studio and tools.studio.is_dir():
         yield optional("Studio JDK", tools.jbr, "No bundled JDK found.")
     if sdk and sdk.is_dir():
         platforms = sorted(
@@ -174,6 +189,12 @@ def checks(ws, groups, deep, read):
                 "INFO",
                 f"{ruby} (verify the active version in the project)",
             )
+        if command("rbenv"):
+            yield required(
+                "rbenv install",
+                tools.rbenv_install,
+                "Check the ruby-build plugin or repeat zbs setup.",
+            )
         if deep:
             for name in ("bundle", "ruby-lsp", "rubocop"):
                 binary = command(name)
@@ -189,21 +210,45 @@ def checks(ws, groups, deep, read):
     if "android" in groups or "jvm" in groups:
         yield from java(tools, deep)
     if "flutter" in groups:
-        yield required(
+        yield from flutter(tools)
+
+
+def flutter(tools):
+    sdk = tools.flutter
+    if not sdk:
+        yield (
             "Flutter SDK",
-            tools.flutter,
+            "REVIEW",
             "Select an SDK with FVM or check Flutter and Dart on PATH.",
         )
-        if tools.flutter:
-            dart = tools.flutter.resolve().with_name("dart")
-            yield required(
-                "Flutter Dart",
-                executable(dart) and dart,
-                "Check the Dart launcher in the Flutter SDK.",
-            )
-            if command("dart") and command("dart").resolve() != dart:
-                yield (
-                    "Dart on PATH",
-                    "INFO",
-                    "Different Dart launcher. Check the project SDK.",
-                )
+        return
+    launcher = command("flutter")
+    if not launcher:
+        yield (
+            "Flutter SDK",
+            "REVIEW",
+            f"{sdk} is outside PATH. Add its bin directory to ~/.config/zsh/local.zsh.",
+        )
+    elif launcher.resolve() != sdk.resolve():
+        yield (
+            "Flutter SDK",
+            "REVIEW",
+            f"PATH selects {launcher} instead of {sdk}. Check the project SDK.",
+        )
+    else:
+        yield "Flutter SDK", "PASS", str(sdk)
+
+    dart = sdk.resolve().with_name("dart")
+    if not executable(dart):
+        yield "Flutter Dart", "REVIEW", "Check the Dart launcher in the Flutter SDK."
+        return
+    yield "Flutter Dart", "PASS", str(dart)
+    dart_launcher = command("dart")
+    if not dart_launcher:
+        yield (
+            "Dart on PATH",
+            "REVIEW",
+            "Add the Flutter SDK bin directory to PATH for dart and DevTools.",
+        )
+    elif dart_launcher.resolve() != dart.resolve():
+        yield "Dart on PATH", "INFO", "Different Dart launcher. Check the project SDK."

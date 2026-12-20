@@ -106,6 +106,7 @@ def install_extensions(missing):
 class Software:
     brewfile: tuple[str, ...]
     missing_extensions: tuple[str, ...]
+    shell_tools: tuple[str, ...]
 
 
 def inventory(ws: Workspace, groups, names) -> Software:
@@ -148,10 +149,11 @@ def inventory(ws: Workspace, groups, names) -> Software:
                     "  VS Code settings will be regenerated for the selected languages."
                 )
     terminal.section("Software")
-    skip = Tools(ws.home).exclusions(groups)
+    tools = Tools(ws.home)
+    skip = tools.exclusions(groups)
     for package, reason in skip.items():
         terminal.row(f"Skip {package}", reason)
-    catalog = [entry for entry in packages(ws, groups) if entry[1] not in skip]
+    catalog = tuple(packages(ws, groups, skip=skip))
     brewfile = []
     prefix = Path(output("brew", "--prefix", env=env)) if shutil.which("brew") else None
     for kind, option in (("brew", "--formula"), ("cask", "--cask")):
@@ -192,4 +194,4 @@ def inventory(ws: Workspace, groups, names) -> Software:
         terminal.row("Rust", "Stable toolchain and components")
     if "nvim" in groups:
         terminal.row("Neovim", "Restore plugins and install Mason tools")
-    return Software(tuple(brewfile), missing)
+    return Software(tuple(brewfile), missing, tuple(tools.shell_tools(groups)))

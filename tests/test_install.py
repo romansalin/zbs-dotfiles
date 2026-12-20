@@ -631,3 +631,46 @@ def test_existing_neovim_profile_restores_without_claiming_extra_files(mac, pers
     assert extra.exists() == personal
     if personal:
         assert extra.read_text() == "-- personal"
+
+
+@pytest.mark.parametrize(
+    "startup", [".zshrc", ".zprofile", ".config/zsh/env.zsh", ".config/zsh/aliases.zsh"]
+)
+def test_shell_replacement_requires_separate_sdk_consent(mac, mac_env, startup):
+    cmd, home, _, _ = mac
+    sdk = home / "custom tools/bin"
+    sdk.mkdir(parents=True)
+    for name in ("flutter", "dart"):
+        tool = sdk / name
+        tool.write_text('#!/bin/sh\ntouch "$HOME/unexpected"\n')
+        tool.chmod(0o755)
+    original = 'export PATH="$HOME/custom tools/bin:$PATH"\n'
+    path = home / startup
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(original + 'touch "$HOME/unexpected"\n')
+    clean_path = mac_env["PATH"]
+    mac_env["PATH"] = f"{sdk}:{clean_path}"
+    flags = ("--components", "flutter")
+
+    plan = cmd("./install.sh", "--plan", *flags)
+    result = cmd("./install.sh", "--apply", *flags, answer="y\n")
+
+    assert "At risk" in plan and "local.zsh" in plan and startup in plan
+    assert "Cancelled" in result and "SDK settings" in result
+    assert path.read_text().startswith(original)
+    assert not (home / zbs.PROFILE).exists()
+    assert not (home / zbs.BASE).exists()
+    assert not (home / "bundle").exists()
+    assert not (home / "unexpected").exists()
+
+    local = home / ".config/zsh/local.zsh"
+    local.parent.mkdir(parents=True, exist_ok=True)
+    local.write_text(original)
+    cmd("./install.sh", "--apply", *flags, answer="y\ny\n")
+    assert local.read_text() == original
+    assert 'cask "flutter"' not in (home / "bundle").read_text()
+    mac_env["PATH"] = clean_path
+    result = cmd("zsh", "-ic", "command -v flutter && ./install.sh --plan")
+    assert str(sdk / "flutter") in result
+    assert "Skip flutter" in result and "At risk" not in result
+    assert not (home / "unexpected").exists()

@@ -27,6 +27,27 @@ The [base VS Code extensions](configuration.md#project-tools) include
 SQLTools and drivers for SQLite, MySQL and PostgreSQL. Configure your
 connections locally.
 
+### Keep existing SDKs available
+
+The preview uses the current shell. A new tab can lose access to an SDK
+if its only PATH entry or manager setup was in a file that zbs replaces.
+When **At risk** appears, check the listed startup files before you confirm.
+
+1. Cancel setup. Copy the relevant PATH entries, SDK variables and manager
+   initialization into [local.zsh](configuration.md#local-settings). Create
+   `~/.config/zsh/local.zsh` if needed. Preserve any existing local settings.
+   For example, for an SDK in `~/tools/flutter`, add this line.
+
+   ```zsh
+   path=("$HOME/tools/flutter/bin" $path)
+   ```
+
+2. Repeat setup. Confirm the separate **Replace** prompt only when the
+   listed files no longer contain the only copy of the settings you need.
+   The installer does not run your old shell files or edit `local.zsh`.
+3. Open a new terminal tab. Check `command -v flutter` for this example.
+   Run `zbs doctor` and `zbs plan` to check the active tools and selection.
+
 ## Containers
 
 Select `containers` for Docker CLI and Compose. Add `vscode` for Container
@@ -120,10 +141,13 @@ The Rust and C++ components share one CodeLLDB installation.
 
 Select `ruby` for [rbenv](https://github.com/rbenv/rbenv) and
 [ruby-build](https://formulae.brew.sh/formula/ruby-build).
-zbs skips both when it detects a non-system Ruby or a manager such as
-rbenv, RVM, chruby, asdf or mise. If the manager controls several languages,
-check that it also has Ruby. The installer leaves shell initialization and
-the global Ruby version unchanged.
+zbs keeps an existing Ruby manager or non-system Ruby. If it finds rbenv,
+it checks separately for the [ruby-build plugin](https://github.com/rbenv/ruby-build)
+that supplies `rbenv install`. It looks for `rbenv-install` on PATH and in
+the plugins directory under RBENV_ROOT (default `~/.rbenv`). If the command
+is missing, review the ruby-build entry in the preview. For other managers
+such as RVM, chruby, asdf or mise, check that Ruby is available in the
+project. zbs leaves the global Ruby version unchanged.
 
 1. Open a trusted project. Check `.ruby-version`, `Gemfile` and `Gemfile.lock`.
 2. Use the project's manager to install the required Ruby. With rbenv,
@@ -170,7 +194,9 @@ still require it. zbs does not install CocoaPods globally.
 Select `android` for [Android Studio](https://formulae.brew.sh/cask/android-studio)
 and [Platform Tools](https://formulae.brew.sh/cask/android-platform-tools).
 zbs checks the system and user Applications directories and the `studio`
-launcher. It skips Platform Tools if it finds `adb` in the SDK or on PATH.
+launcher. A standalone launcher prevents another Studio installation. zbs
+does not run the launcher to locate the app or infer a bundled JDK.
+It skips Platform Tools if it finds `adb` in any detected SDK or on PATH.
 
 1. Open Android Studio. Use SDK Manager to select the project's SDK platform,
    build tools and optional emulator. Review licenses yourself. Use Device
@@ -181,8 +207,9 @@ launcher. It skips Platform Tools if it finds `adb` in the SDK or on PATH.
    in your local shell configuration.
 3. Run `zbs doctor`. Check the SDK path, platforms, adb, sdkmanager, emulator
    and bundled JDK. The checks examine files without running adb or starting
-   the emulator. To use SDK tools in your shell, add the relevant directories
-   to PATH in [local.zsh](configuration.md#local-settings).
+   the emulator. If **adb** shows **REVIEW**, compare `command -v adb` with
+   the selected SDK's `platform-tools/adb`. Check SDK Manager and the order
+   of PATH entries in [local.zsh](configuration.md#local-settings).
 
 Use the project's Kotlin plugin and Gradle Wrapper. Check the
 [Gradle JDK in Studio](https://developer.android.com/build/jdks) separately
@@ -235,7 +262,10 @@ zbs checks FLUTTER_ROOT, FLUTTER_HOME, the FVM default SDK, common home
 directories and PATH. If it finds FVM without an active SDK, select the
 project SDK with FVM. If a separate `dart` command prevents installation,
 use the [manual SDK setup](https://docs.flutter.dev/install/manual).
-Put the selected SDK's bin directory on PATH for the project.
+If zbs finds an SDK outside PATH, it skips the download and reports
+**REVIEW**. Check that `command -v flutter` and `command -v dart`
+point to the intended SDK.
+See [Keep existing SDKs available](#keep-existing-sdks-available).
 
 Run `flutter doctor -v` yourself when you are ready to initialize Flutter
 and check platforms. This command can update caches and start device services.

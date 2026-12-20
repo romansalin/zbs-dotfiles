@@ -68,7 +68,7 @@ def test_new_stacks_need_opt_in(ws):
         assert selected(ws, name) == ["shell", name]
 
 
-@pytest.mark.parametrize("manager", ["mise", "asdf", "rvm", "chruby", "rbenv", "ruby"])
+@pytest.mark.parametrize("manager", ["mise", "asdf", "rvm", "chruby", "ruby"])
 def test_existing_ruby_not_replaced(ws, manager):
     binary(ws.home / "bin" / manager)
     tools = stacks.Tools(ws.home)
@@ -185,6 +185,7 @@ def test_flutter_uses_sdk_dart_without_starting_it(ws, monkeypatch):
 
     report = rows(ws, ["flutter"])
 
+    assert report["Flutter SDK"][0] == "REVIEW"
     assert report["Flutter Dart"] == ("PASS", str(dart))
     assert set(stacks.Tools(ws.home).exclusions(["flutter"])) == {"flutter"}
     assert not {"Android SDK", "Xcode", "JDK"}.intersection(report)
@@ -300,3 +301,113 @@ def test_stale_sdk_setting_does_not_hide_an_installed_adb(ws, monkeypatch):
     assert report["Android SDK"][0] == "REVIEW"
     assert report["adb"] == ("PASS", str(adb))
     assert "android-platform-tools" in stacks.Tools(ws.home).exclusions(["android"])
+
+
+@pytest.mark.parametrize("plugin", ["absent", "path", "local", "custom"])
+def test_rbenv_install_requires_a_separate_plugin(ws, monkeypatch, plugin):
+    binary(ws.home / "bin/rbenv")
+    if plugin == "path":
+        binary(ws.home / "bin/rbenv-install")
+    elif plugin in ("local", "custom"):
+        root = ws.home / ".rbenv"
+        if plugin == "custom":
+            root = ws.home / "custom root"
+            monkeypatch.setenv("RBENV_ROOT", str(root))
+        binary(root / "plugins/ruby-build/bin/rbenv-install")
+
+    plan = software.inventory(ws, ["ruby"], [])
+    report = rows(ws, ["ruby"])
+
+    assert plan.brewfile == (('brew "ruby-build"',) if plugin == "absent" else ())
+    assert report["rbenv install"][0] == ("REVIEW" if plugin == "absent" else "PASS")
+
+
+@pytest.mark.parametrize("mode", ["outside", "other", "link"])
+def test_flutter_path_matches_detected_sdk(ws, mode):
+    sdk = ws.home / "development/flutter/bin"
+    flutter = binary(sdk / "flutter")
+    binary(sdk / "dart")
+    launcher = ws.home / "bin/flutter"
+    if mode == "link":
+        launcher.parent.mkdir()
+        launcher.symlink_to(flutter)
+    elif mode == "other":
+        binary(launcher)
+
+    report = rows(ws, ["flutter"], deep=False)
+
+    assert report["Flutter SDK"][0] == ("PASS" if mode == "link" else "REVIEW")
+    assert "flutter" in stacks.Tools(ws.home).exclusions(["flutter"])
+
+
+@pytest.mark.parametrize("mode", ["fallback", "shadow", "link"])
+def test_adb_from_another_sdk_is_reported_without_installing(ws, monkeypatch, mode):
+    sdk = ws.home / "selected"
+    monkeypatch.setenv("ANDROID_HOME", str(sdk))
+    (sdk / "platforms/android-35").mkdir(parents=True)
+    other = binary(ws.home / "Library/Android/sdk/platform-tools/adb")
+    if mode != "fallback":
+        expected = binary(sdk / "platform-tools/adb")
+        (ws.home / "bin").mkdir()
+        (ws.home / "bin/adb").symlink_to(expected if mode == "link" else other)
+
+    report = rows(ws, ["android"], deep=False)
+
+    assert report["Android SDK"] == ("PASS", str(sdk))
+    assert report["adb"][0] == ("PASS" if mode == "link" else "REVIEW")
+    assert "android-platform-tools" in stacks.Tools(ws.home).exclusions(["android"])
+
+
+def test_standalone_studio_launcher_is_preserved_without_running_it(ws, monkeypatch):
+    launcher = binary(ws.home / "bin/studio")
+    monkeypatch.setattr(stacks.subprocess, "Popen", Mock(side_effect=AssertionError))
+
+    tools = stacks.Tools(ws.home)
+    report = rows(ws, ["android"])
+
+    assert tools.studio == launcher and tools.jbr is None
+    assert "android-studio" in tools.exclusions(["android"])
+    assert report["Android Studio"][0] == "INFO"
+    assert "Studio JDK" not in report
+
+
+@pytest.mark.parametrize("source", ["SDKMAN_DIR", "SDKMAN_CANDIDATES_DIR", "studio"])
+def test_shell_guard_covers_indirect_jdk_discovery(ws, monkeypatch, source):
+    folder = ws.home / "custom"
+    if source == "studio":
+        app = folder / "Android Studio.app/Contents"
+        launcher = binary(app / "MacOS/studio")
+        (ws.home / "bin").mkdir()
+        (ws.home / "bin/studio").symlink_to(launcher)
+        make_jdk(app / "jbr/Contents/Home")
+    else:
+        monkeypatch.setenv(source, str(folder))
+        if source == "SDKMAN_DIR":
+            folder /= "candidates"
+        make_jdk(folder / "java/current")
+
+    tools = stacks.Tools(ws.home)
+
+    assert "openjdk@21" in tools.exclusions(["jvm"])
+    assert list(tools.shell_tools(["jvm"])) == ["Java"]
+
+
+def test_dart_must_also_be_visible_for_neovim(ws):
+    sdk = ws.home / "development/flutter/bin"
+    flutter = binary(sdk / "flutter")
+    binary(sdk / "dart")
+    (ws.home / "bin").mkdir()
+    (ws.home / "bin/flutter").symlink_to(flutter)
+
+    report = rows(ws, ["flutter", "nvim"])
+
+    assert report["Flutter SDK"][0] == "PASS"
+    assert report["Dart on PATH"][0] == "REVIEW"
+
+
+def test_standalone_ruby_build_does_not_prove_rbenv_integration(ws):
+    binary(ws.home / "bin/rbenv")
+    binary(ws.home / "bin/ruby-build")
+
+    assert "ruby-build" in stacks.Tools(ws.home).exclusions(["ruby"])
+    assert rows(ws, ["ruby"])["rbenv install"][0] == "REVIEW"

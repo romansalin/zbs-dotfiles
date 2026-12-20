@@ -40,7 +40,7 @@ def probe(*args, cwd=None, timeout=15):
 def homebrew(ws, groups):
     # Generate only validated declarations. Never evaluate a user's Brewfile.
     skip = Tools(ws.home).exclusions(groups)
-    lines = [line for _, name, _, line in packages(ws, groups) if name not in skip]
+    lines = [line for _, _, _, line in packages(ws, groups, skip=skip)]
     with tempfile.TemporaryDirectory(prefix="zbs-brew-check-") as tmp:
         path = Path(tmp) / "Brewfile"
         path.write_text("\n".join(lines) + "\n")
