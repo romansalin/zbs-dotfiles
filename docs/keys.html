@@ -28,10 +28,10 @@ section{border-radius:16px;padding:18px 21px;background:var(--pane);border:1px s
 h2{font-size:19px;font-weight:600;margin:0 0 13px;color:var(--accent)}
 small{margin-right:12px;color:var(--accent)}
 .row{position:relative;width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-top:1px solid var(--edge);border-radius:0}
-code{color:#f5e0dc;white-space:nowrap}
+code{color:#f5e0dc;white-space:pre-wrap;overflow-wrap:anywhere}
 .row>span{text-align:right;min-width:35%}
-.keys{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:min-content}
-.keys button{padding:4px 7px;border-radius:6px;background:#303047}
+.keys{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}
+.keys button{padding:4px 7px;border-radius:6px;background:#303047;max-width:100%}
 .keys button:only-child{padding:0;background:transparent}
 .keys button:only-child::after{content:"";position:absolute;inset:0}
 .keys button:hover code,.keys button:focus-visible code{color:var(--cyan)}
@@ -42,8 +42,7 @@ footer,p{color:var(--soft);margin:24px 0 0}
 .brand{font-size:22px}
 .search{padding:8px 12px;font-size:16px}.search kbd{display:none}
 .row{flex-direction:column;gap:4px;align-items:start}.row>span{text-align:left}
-.keys{max-width:100%;min-width:0}
-code{white-space:pre-wrap;overflow-wrap:anywhere;max-width:100%}
+.keys{max-width:100%}
 }
 @page{size:A4;margin:10mm}
 @media print{
@@ -98,6 +97,13 @@ rg -ni timeout|Find timeout in files
 bat README.md|Show the file with syntax colors
 dust -d 1 .|Compare directory sizes
 tldr git log|Show command examples
+jq '.scripts' package.json|List package scripts in a JSON file
+yq '.services' compose.yaml|Read the services in a YAML file
+
+#Containers
+docker context show|Show the active Docker context
+docker compose version|docker-compose version|Check the Compose plugin or standalone command
+docker compose config --services|docker-compose config --services|List services in the current project
 
 #Git · review
 g|Run Git from Zsh
@@ -200,15 +206,20 @@ $zbs-dotfiles|Ask Codex about your shortcuts (ai)
 /zbs-dotfiles|Ask Claude Code about your shortcuts (ai)
 
 #zbs · setup
-zbs|macdev|Open the setup wizard in Zsh
+zbs|macdev|zbs menu|Open the main menu
 zbs --help|List commands and options
 zbs keys|Open the cheatsheet
 zbs plan|Preview changes and exit
 zbs plan --select|Choose components for a preview
 zbs plan --diff|Preview file contents locally
-zbs apply --select|Choose components and confirm installation
+zbs setup|zbs apply --select|Choose components and preview installation
 zbs extensions|Review and install missing VS Code extensions
 zbs check|Test zbs in a temporary home
+
+#zbs · workflow
+zbs insights|Find shortcuts and repeated workflows in local Atuin history
+zbs insights --days 7|Review the last seven days
+zbs insights --days 30 --json|Get aggregate workflow statistics as JSON
 
 #zbs · updates and recovery
 zbs update|Preview an update
@@ -221,7 +232,7 @@ zbs recover|Resume or roll back a restore
 
 #zbs · health
 zbs doctor|Check the setup
-zbs doctor --deep|Check tools, fonts and plugin versions
+zbs doctor --deep|Check tools, fonts, plugin versions and the selected local Docker engine
 zbs audit|Audit the Mac and zbs
 zbs audit --secrets|Scan zbs files and Git history offline
 zbs audit --json|Get the full audit as JSON

@@ -76,7 +76,8 @@ or later. To select a development interpreter, enter `export UV_PYTHON=3.13`.
 
 The tests use temporary homes and a local Git remote.
 The installer tests use substitutes for package and editor commands.
-The component tests check all 1,024 selections without installing software.
+The component tests read the [catalog](../scripts/components.json) and check
+every combination of optional components without installing software.
 The terminal tests check the extension preview, cancellation and confirmation.
 The failure tests interrupt installation, updates and recovery in temporary
 homes. They check the backup ID and the files after recovery.
@@ -149,7 +150,9 @@ and Intel. The runner images contain development tools.
 Each job installs chezmoi for the preview. It checks cancellation first.
 It installs all components, sets a test Git author and repeats the installation.
 It compares the files and confirms that the first undo point is available.
-It runs `zbs doctor --deep` and both audits.
+It runs `zbs doctor`, `zbs doctor --deep` and both audits.
+For the deep check, the job sets the Docker endpoint to a missing local socket.
+Compose must pass. The unavailable engine must be the only item for review.
 The offline scan and scanner errors can stop the test.
 Online findings and incomplete coverage produce a warning.
 The audit includes the runner's security settings and preinstalled packages.

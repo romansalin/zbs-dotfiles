@@ -76,7 +76,8 @@ The project settings control automatic formatting when you save a file.
 | C++ | Apple Clang, CMake Tools, Ninja |
 | Rust | Rust stable, rust-analyzer, Clippy, rustfmt, CodeLLDB |
 | SQL | SQLTools and drivers for SQLite, MySQL and PostgreSQL |
-| Infrastructure | GitHub Actions, ShellCheck, Container Tools, YAML |
+| Containers | Docker CLI, Compose and Container Tools with VS Code |
+| Infrastructure | GitHub Actions, ShellCheck, YAML |
 
 - For a web project, install the dependencies from the project lockfile.
 - For a uv project, enter `uv sync`. Select the Python interpreter in VS Code.

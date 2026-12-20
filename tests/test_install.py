@@ -71,14 +71,22 @@ def test_component_scope(mac, parts):
     assert (home / ".claude/skills/zbs-dotfiles").is_symlink() == (parts == "all")
     assert (home / ".config/git/config").exists() == (parts == "all")
     assert (home / ".config/nvim").exists() == (parts == "all")
-    assert ('brew "rustup"' in (home / "bundle").read_text()) == (parts == "all")
+    bundle = (home / "bundle").read_text()
+    assert 'brew "jq"' in bundle and 'brew "yq"' in bundle
+    for formula in ("rustup", "docker", "docker-compose"):
+        assert (f'brew "{formula}"' in bundle) == (parts == "all")
     log = (home / "tools.log").read_text()
+    assert ("ms-azuretools.vscode-containers" in log) == (parts == "all")
     assert ("code --install-extension golang.go" in log) == (parts != "shell")
     assert ("ms-python.python" in log) == (parts == "all")
     settings = json.loads(vs.read_text())
     assert ("[go]" in settings) == (parts != "shell")
     assert ("[rust]" in settings) == (parts == "all")
     assert ("[python]" in settings) == (parts == "all")
+    if parts == "all":
+        assert settings["python.analysis.typeCheckingMode"] == "basic"
+    else:
+        assert "python.analysis.typeCheckingMode" not in settings
 
 
 @pytest.fixture

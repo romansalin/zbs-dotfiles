@@ -12,12 +12,18 @@ brew "zoxide"
 brew "atuin"
 brew "eza"
 brew "bat"
+brew "jq"
+brew "yq"
 brew "fd"
 brew "ripgrep"
 brew "btop"
 brew "fastfetch"
 brew "dust"
 brew "tealdeer"
+
+# Containers (client tools only)
+brew "docker"
+brew "docker-compose"
 
 # Editors and language tools
 brew "neovim"

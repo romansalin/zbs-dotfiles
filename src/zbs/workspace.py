@@ -81,7 +81,12 @@ class Workspace:
                 source = checkout
             else:
                 source = Path(output("chezmoi", "source-path"))
-        root = source.expanduser().resolve()
+        try:
+            root = source.expanduser().resolve()
+            home = Path.home().resolve()
+        except RuntimeError as exc:
+            # Path.resolve raises RuntimeError for symlink loops on older Python.
+            raise ValueError("Cannot resolve the checkout or home directory.") from exc
         for name in (
             "scripts/managed.txt",
             "scripts/components.json",
@@ -89,7 +94,7 @@ class Workspace:
         ):
             if not (root / name).is_file():
                 raise ValueError(f"No zbs source at {root}. Specify --source PATH.")
-        return cls(root, Path.home().resolve())
+        return cls(root, home)
 
     @property
     def manifest(self) -> Path:

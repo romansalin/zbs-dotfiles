@@ -1,0 +1,88 @@
+# Workflow insights JSON reference
+
+[Workflow insights](insights.md) · [User guide](guide.md)
+
+Run `zbs insights --days 30 --json` to print one JSON object.
+Check the exit status and `schema_version` before you use the data.
+Version 1 uses integers for counts and strings for fixed labels.
+Treat counts as private. The frequency threshold does not anonymize them.
+
+## Successful report
+
+The exit status is 0. All fields in this table are required.
+
+| Field | Meaning |
+| --- | --- |
+| `schema_version` | Integer `1`. |
+| `days` | Rolling period in days, from 1 to 365. |
+| `commands` | Successful entries after author, size and deletion filters. Includes unknown commands. |
+| `recognized` | Entries that match supported command patterns or verified shortcuts. |
+| `minimum_count` | Minimum frequency for a recommendation or a sequence. Currently 5. |
+| `author_filter` | Available author metadata. See below. |
+| `shell_checked` | Boolean. The current Zsh integration supplied capability checks. |
+| `shortcuts` | Array of matching shortcuts, sorted by estimated savings. |
+| `suggested_aliases` | Array of candidate aliases. These require a separate edit. |
+| `workflows` | Up to five objects with `steps` (two or three labels) and `count`. |
+| `tools` | Objects with `command`, `count`, `tool` and `tool_uses`. |
+| `potential_characters_saved` | Sum for the first three verified shortcuts. Excludes new aliases. |
+| `empty_reason` | Null if there are results. Otherwise `empty`, `unknown`, `rare`, `adopted`, `conflict`, `unavailable` or `no_match`. |
+
+### Shortcut and alias objects
+
+| Field | Meaning |
+| --- | --- |
+| `command` | Fixed command prefix. For grouped forms this is the common label. |
+| `mixed_forms` | Boolean. More than one form contributed to the count. |
+| `argument` | A fixed placeholder such as `<branch>`, or an empty string. |
+| `alias` | Name from the zbs catalog. |
+| `count` | Uses of longer forms. |
+| `shortcut_uses` | Uses of verified equivalent shortcuts. |
+| `status` | `verified` for a checked shortcut, `new` for a free candidate or `unverified` without shell checks. |
+| `characters_saved` | Sum of prefix length differences for manual input. Zero for unverified rows. |
+
+The terminal shows up to three verified shortcuts and three workflows.
+The JSON report includes the other ranked rows for scripts.
+Do not execute report fields. Check the status before you recommend a shortcut.
+
+### Data sources
+
+An explicit `ZBS_ATUIN_DB` takes priority over `ATUIN_DB_PATH`.
+Then zbs checks the active configuration for `db_path`, followed by
+`ATUIN_DATA_DIR` and the configured `data_dir`.
+Use absolute paths for environment variables. A literal `~/` prefix
+returns `location`. Set `ATUIN_CONFIG_DIR` to select a configuration directory.
+Without `ATUIN_HOME`, zbs prefers `~/.atuin/data` and supports the legacy XDG location.
+SQLite opens the database in read-only mode. It can use WAL and shared-memory files.
+
+In `config.toml`, relative paths start in the directory of the active config file.
+An empty path uses the next default. zbs expands `~/`, `$NAME` and `${NAME}`.
+An unresolved variable returns `location`. On Python 3.9 and 3.10, set
+`ZBS_ATUIN_DB` to the absolute database path if you use a custom TOML path.
+
+With `kind_and_name`, the recorded author kind takes priority over a known
+agent name. Older schemas can report `name_only`, `kind_only` or `unavailable`.
+When the kind is unknown, zbs excludes known agent names unless the author
+matches the username in the recorded `host:user` field. For `host:unknown-user`,
+the fallback uses the host name.
+Unmarked agents can still contribute to the counts.
+
+A verified shortcut represents the current shell and Git configuration.
+It does not establish which aliases were active in past sessions.
+For example, `git d --cached` counts toward `git diff --cached` only if
+the current Git configuration maps `d` to `diff`.
+The analyzer tracks the 4,096 most recent active sessions for sequences.
+A gap over 15 minutes ends a sequence.
+
+## Errors
+
+An error object contains `schema_version`, `code` and a fixed `error` message.
+Invalid arguments return status 2. Other report errors return status 1.
+
+| Code | Action |
+| --- | --- |
+| `arguments` | Check the flags and period. |
+| `source`, `profile` | Check the checkout or component selection. |
+| `location`, `missing`, `access` | Check the active database path and read access. |
+| `busy` | Try again after the current write. |
+| `schema`, `database` | Check the Atuin version and database format. |
+| `cancelled` | Stop processing the report. |

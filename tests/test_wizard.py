@@ -5,12 +5,51 @@ from contextlib import nullcontext
 
 import pytest
 
-from zbs import wizard
+from zbs import cli, wizard
 
 
 @pytest.fixture
 def components():
     return {name: {"label": name.upper()} for name in ("shell", "git", "vscode")}
+
+
+@pytest.mark.parametrize(
+    "events, expected",
+    [
+        (["enter"], ["keys"]),
+        (["down", "enter"], ["insights"]),
+        (["j", "j", "enter"], ["doctor"]),
+        (["j", "j", "j", "enter"], ["update"]),
+        (["up", "up", "enter", "enter"], ["audit", "--secrets"]),
+        (["k", "k", "enter", "j", "enter"], ["audit"]),
+        (["k", "enter", "enter"], ["backups", "--verify"]),
+        (["k", "enter", "cancel", "k", "enter", "enter"], ["audit", "--secrets"]),
+    ],
+)
+def test_menu_shortcuts(monkeypatch, events, expected, capsys):
+    keys = iter(events)
+    monkeypatch.setattr(wizard, "keyboard", lambda **_: nullcontext(0))
+    monkeypatch.setattr(wizard, "key", lambda _: next(keys))
+    monkeypatch.setattr(
+        wizard.shutil, "get_terminal_size", lambda: os.terminal_size((80, 24))
+    )
+
+    command = cli.menu_command()
+
+    assert command == expected
+    assert "zbs " + " ".join(expected) in capsys.readouterr().out
+
+
+def test_small_menu_does_not_accept_hidden_choice(monkeypatch):
+    keys = iter(["enter", "q"])
+    monkeypatch.setattr(wizard, "keyboard", lambda **_: nullcontext(0))
+    monkeypatch.setattr(wizard, "key", lambda _: next(keys))
+    monkeypatch.setattr(
+        wizard.shutil, "get_terminal_size", lambda: os.terminal_size((40, 8))
+    )
+
+    with pytest.raises(wizard.Cancelled):
+        cli.menu_command()
 
 
 @pytest.mark.parametrize(

@@ -35,7 +35,7 @@ def test_every_component_combination(ws):
         ids = set(extensions(ws, groups))
 
         assert groups == wanted
-        assert ".zshrc" in files and "chezmoi" in tools
+        assert ".zshrc" in files and {"chezmoi", "jq", "yq"} <= tools
         assert bool(ids) == ("vscode" in wanted)
         assert ("vadimcn.vscode-lldb" in ids) == (
             "vscode" in wanted and bool({"rust", "cpp"}.intersection(wanted))
@@ -54,7 +54,19 @@ def test_every_component_combination(ws):
 
 @pytest.mark.parametrize(
     "name",
-    ["git", "security", "vscode", "nvim", "web", "python", "go", "rust", "cpp", "ai"],
+    [
+        "git",
+        "security",
+        "vscode",
+        "nvim",
+        "containers",
+        "web",
+        "python",
+        "go",
+        "rust",
+        "cpp",
+        "ai",
+    ],
 )
 def test_shell_excludes_optional_components(ws, name):
     spec = ws.components[name]

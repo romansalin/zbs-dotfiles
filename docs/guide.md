@@ -3,6 +3,28 @@
 [README](../README.md) · [Installation](install.md) ·
 [Settings](configuration.md)
 
+## Main menu
+
+Enter `zbs` in an interactive terminal. Use **↑** and **↓** or **j** and **k**
+to move. Press **Enter** to open the selected item. Press **Esc** to go back
+from a submenu or exit the main menu. The header shows the direct command.
+
+The menu opens even if you have no saved component selection. It does not
+start an installation. Select **Components** or enter `zbs setup` to open
+the installation wizard. To preview changes only, enter `zbs plan --select`.
+
+**Security** starts with the offline secrets scan selected. The full audit
+uses the network. **Recovery** lets you verify backups, undo a change,
+restore files or continue an interrupted restore.
+
+Without an interactive terminal, `zbs` prints help.
+
+## Find shortcuts for your workflow
+
+Enter `zbs insights` to find frequent commands and repeated sequences.
+The [workflow report](insights.md) uses local Atuin history for the last 30 days.
+For a shorter period, enter `zbs insights --days 7`.
+
 ## Open a project
 
 1. For a personal project, enter `personal`. For a work project, enter `work`.
@@ -37,6 +59,13 @@ You can also use the [online copy](https://romansalin.github.io/zbs-dotfiles/).
 
 To print all commands, first clear the filters.
 Press **⌘P**. Select **A4**. For a PDF file, select **Save as PDF**.
+
+### Inspect configuration files
+
+Use `jq '.scripts' package.json` to list scripts in a Node.js project.
+Use `yq '.services | keys' compose.yaml` to list service names in a Compose file.
+Both tools come with the shell. To check a local Docker engine, select
+[containers](install.md#containers) and run `zbs doctor --deep`.
 
 ### Ask for a shortcut
 
@@ -75,7 +104,9 @@ In LazyVim, first press **Esc**. Then press the keys in sequence.
 
 | Command | Function |
 | --- | --- |
-| `zbs` | [Change the selection](maintenance.md#change-the-selection) in Zsh. |
+| `zbs` | Open the [main menu](#main-menu). |
+| `zbs insights` | [Find shortcuts and repeated workflows](insights.md). |
+| `zbs setup` | [Change the selection](maintenance.md#change-the-selection). |
 | `zbs plan` | [Preview changes](install.md#preview-only) and exit. |
 | `zbs doctor --deep` | [Check dependencies and tools](install.md#check-installed-tools). |
 | `zbs backups` | Show each backup ID, date, file count and reason. |

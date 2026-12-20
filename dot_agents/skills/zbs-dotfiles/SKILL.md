@@ -1,6 +1,6 @@
 ---
 name: zbs-dotfiles
-description: Help users find and use shortcuts on their Mac in any project. Use for questions about navigating directories, searching shell history, staging changes, or finding key bindings in the user's zbs, Zsh, Git, iTerm2, VS Code or Neovim setup. Also use to configure, restore or publish chezmoi dotfiles. Skip ordinary coding and Git operations unrelated to the user's setup.
+description: Help users find Mac shortcuts, review their terminal workflow with zbs insights, or manage chezmoi dotfiles. Use for questions about navigation, shell history, staging changes, repeated commands, or key bindings in zbs, Zsh, Git, iTerm2, VS Code and Neovim. Skip ordinary coding and Git operations unrelated to the user's setup.
 ---
 
 # zbs dotfiles
@@ -38,6 +38,36 @@ and settings alone. Use only the checks relevant to the question.
 If "stage interactively" is ambiguous, offer both file and hunk selection.
 For navigation and history, explain how to search without reading personal
 history. Stop here unless the user needs setup help or requests a change.
+
+## Review a workflow on request
+
+Only run an analysis when the user explicitly asks to analyze their own
+command usage. For general advice or a question about insights, explain
+the feature without running it. Never inspect raw history, Atuin files,
+`atuin stats`, or shell history exports. Never execute a report entry.
+
+1. Explain that the aggregate counts reveal tool use and frequency.
+   Use `zbs insights --days 30 --json` for a requested monthly review.
+   Respect the requested period. Never widen it or change the database
+   to get more matches. If the Zsh function is
+   unavailable, use the trusted zbs checkout's `./install.sh insights`
+   with the same options. If access fails, stop and explain the limitation.
+2. Use only version 1 of the report format
+   documented in `docs/insights-json.md`. Stop on invalid JSON, an unknown
+   schema, a missing field, or an error. Do not request raw commands.
+   Mention limited author filtering if reported.
+3. Recommend up to three verified shortcuts by potential characters saved.
+   Use only rows marked `verified` from a checked shell. Explain the counts
+   and keep new alias ideas separate. If checks are missing, suggest a
+   local review in the user's Zsh. Never automate commits, pushes or deletion.
+4. For workflow reviews, skip the definition checks in the everyday section.
+   Never print alias values, function bodies, Git configuration or its origin.
+   Use only `whence -w NAME` with fixed catalog names for a type check.
+   A type check alone cannot verify behavior. Never overwrite a
+   binding. Show the exact proposed change and wait for approval.
+5. For approved personal aliases, use `~/.config/zsh/local.zsh`.
+   Only edit shared aliases when explicitly requested. Do not save reports
+   in the repository or include personal statistics in shared files.
 
 ## Locate the configuration
 

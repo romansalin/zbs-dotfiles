@@ -138,6 +138,50 @@ def rust():
     return active
 
 
+def compose():
+    for command in (("docker", "compose"), ("docker-compose",)):
+        try:
+            if probe(*command, "version", "--short", timeout=5):
+                return f"{' '.join(command)} is available."
+        except (OSError, subprocess.SubprocessError, ValueError):
+            continue
+    raise ValueError("Check Docker Compose. Run brew info docker-compose.")
+
+
+def docker_engine():
+    # Resolve the active context locally. Never probe a remote daemon.
+    try:
+        endpoint = probe(
+            "docker",
+            "context",
+            "inspect",
+            "--format",
+            "{{.Endpoints.docker.Host}}",
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError, ValueError):
+        raise ValueError("Cannot inspect the active Docker context.") from None
+    if not endpoint.startswith("unix:///"):
+        return None
+    try:
+        version = probe(
+            "docker",
+            "--host",
+            endpoint,
+            "version",
+            "--format",
+            "{{.Server.Version}}",
+            timeout=5,
+        )
+    except (OSError, subprocess.SubprocessError, ValueError):
+        version = ""
+    if not version:
+        raise ValueError(
+            "Local Docker engine unavailable. Check your runtime and context."
+        )
+    return "Local Docker engine responded."
+
+
 def checks(ws, groups):
     data = Path(os.getenv("XDG_DATA_HOME", ws.home / ".local/share")) / "nvim"
     tests = [("Homebrew", homebrew, ws, groups), ("CoreText", fonts, ws)]
@@ -148,6 +192,8 @@ def checks(ws, groups):
         )
     if "rust" in groups:
         tests.append(("Rust", rust))
+    if "containers" in groups:
+        tests.extend([("Compose", compose), ("Docker engine", docker_engine)])
     for label, fn, *args in tests:
         if fn is fonts and restricted_host():
             yield (
@@ -167,4 +213,7 @@ def checks(ws, groups):
         ) as exc:
             yield label, "REVIEW", str(exc)
         else:
-            yield label, "PASS", result
+            if result is None:
+                yield label, "INCOMPLETE", "Only local Docker sockets are checked."
+            else:
+                yield label, "PASS", result

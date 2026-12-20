@@ -71,7 +71,7 @@ original files for removed components are unavailable in this version.
 ## Change the selection
 
 1. Close VS Code.
-2. In Zsh with the zbs settings, enter `zbs` to open the wizard.
+2. Enter `zbs setup` or select **Components** from the `zbs` menu.
    You can also enter `./install.sh` in the zbs source.
 3. Use **↑**, **↓** and **Space** to [select components](install.md#choose-components).
 4. Press **Enter**. If you cleared a component, examine the available options.

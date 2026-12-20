@@ -6,9 +6,11 @@ from unittest.mock import Mock
 
 import pytest
 
+import check_installation
 import check_vscode
 from zbs import audit, diagnostics, doctor
 from zbs.components import check_exports, packages
+from zbs.snapshots import PROFILE
 from zbs.workspace import Workspace, git_environment
 
 
@@ -103,6 +105,84 @@ def test_conflicting_rust_compiler(monkeypatch):
     assert probe.call_count == 3
 
 
+@pytest.mark.parametrize("standalone", [False, True])
+def test_compose_supports_plugin_and_homebrew_binary(monkeypatch, standalone):
+    responses = [ValueError("plugin missing"), "5.8.1"] if standalone else ["5.8.1"]
+    probe = Mock(side_effect=responses)
+    monkeypatch.setattr(diagnostics, "probe", probe)
+
+    message = diagnostics.compose()
+
+    prefix = ("docker-compose",) if standalone else ("docker", "compose")
+    probe.assert_called_with(*prefix, "version", "--short", timeout=5)
+    assert " ".join(prefix) in message
+
+
+@pytest.mark.parametrize(
+    "endpoint,status",
+    [
+        ("unix:///tmp/test.sock", "PASS"),
+        ("unix:///tmp/stopped.sock", "REVIEW"),
+        ("ssh://private", "INCOMPLETE"),
+        ("tcp://private:2376", "INCOMPLETE"),
+    ],
+)
+def test_engine_probe_only_targets_local_sockets(ws, monkeypatch, endpoint, status):
+    monkeypatch.setattr(diagnostics, "homebrew", lambda *_: "OK")
+    monkeypatch.setattr(diagnostics, "fonts", lambda *_: "OK")
+    version = ValueError("private") if status == "REVIEW" else "29.0"
+    probe = Mock(side_effect=["5.8", endpoint, version])
+    monkeypatch.setattr(diagnostics, "probe", probe)
+
+    rows = list(diagnostics.checks(ws, ["shell", "containers"]))
+
+    assert rows[-2][:2] == ("Compose", "PASS")
+    assert rows[-1][:2] == ("Docker engine", status)
+    assert "private" not in str(rows)
+    assert probe.call_args_list[1].args[:3] == ("docker", "context", "inspect")
+    if status == "INCOMPLETE":
+        assert probe.call_count == 2
+    else:
+        probe.assert_called_with(
+            "docker",
+            "--host",
+            endpoint,
+            "version",
+            "--format",
+            "{{.Server.Version}}",
+            timeout=5,
+        )
+
+
+def test_missing_container_tools_do_not_leak_diagnostics(ws, monkeypatch):
+    monkeypatch.setattr(diagnostics, "homebrew", lambda *_: "OK")
+    monkeypatch.setattr(diagnostics, "fonts", lambda *_: "OK")
+    monkeypatch.setattr(
+        diagnostics, "probe", Mock(side_effect=FileNotFoundError("private"))
+    )
+
+    rows = list(diagnostics.checks(ws, ["shell", "containers"]))
+
+    assert [r[1] for r in rows[-2:]] == ["REVIEW", "REVIEW"]
+    assert "private" not in str(rows)
+
+
+@pytest.mark.parametrize("profile", [None, "shell", "shell,containers"])
+def test_doctor_requires_saved_container_selection(ws, monkeypatch, profile):
+    if profile:
+        target = ws.home / PROFILE
+        target.parent.mkdir(parents=True)
+        target.write_text(profile)
+    monkeypatch.setattr(doctor, "problems", lambda *_: [])
+    checks = Mock(return_value=[])
+    monkeypatch.setattr(diagnostics, "checks", checks)
+
+    status = doctor.doctor(ws, deep=True)
+
+    assert status == 0
+    assert ("containers" in checks.call_args.args[1]) == (profile == "shell,containers")
+
+
 @pytest.mark.parametrize("deep", [False, True])
 def test_doctor_exit_status_tracks_incomplete_checks(ws, monkeypatch, deep):
     monkeypatch.setattr(doctor, "problems", lambda *_: [])
@@ -154,3 +234,35 @@ def test_editor_suite_refuses_personal_macs(tmp_path, monkeypatch):
 
     host.assert_not_called()
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("issue", [None, "missing-compose", "extra", "wrong-engine"])
+def test_installation_accepts_only_the_expected_engine_warning(
+    tmp_path, monkeypatch, issue
+):
+    basic = Mock()
+    monkeypatch.setattr(check_installation, "run", basic)
+    lines = [
+        "  PASS       Compose             docker-compose is available.",
+        "  REVIEW     Docker engine       Local Docker engine unavailable. Check your runtime and context.",
+        "1 item(s) to review.",
+    ]
+    if issue == "missing-compose":
+        lines.pop(0)
+    elif issue == "extra":
+        lines[-1] = "2 item(s) to review."
+    elif issue == "wrong-engine":
+        lines[1] = "  REVIEW Docker engine Cannot inspect the active Docker context."
+    deep = Mock(return_value=Mock(returncode=1, stdout="\n".join(lines)))
+    monkeypatch.setattr(check_installation.subprocess, "run", deep)
+
+    if issue:
+        with pytest.raises(RuntimeError, match="unavailable Docker engine"):
+            check_installation.check_doctor(tmp_path)
+    else:
+        check_installation.check_doctor(tmp_path)
+
+    basic.assert_called_once_with("zsh", "-lic", "zbs doctor", cwd=tmp_path)
+    env = deep.call_args.kwargs["env"]
+    assert env["DOCKER_CONTEXT"] == ""
+    assert env["DOCKER_HOST"].startswith("unix:///tmp/zbs-check-")
