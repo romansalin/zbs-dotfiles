@@ -32,6 +32,7 @@ COMMANDS = {
     "diff": "Compare rendered settings with files on this Mac",
     "sync": "Review and synchronize selected changes",
     "edit": "Edit personal or shared settings",
+    "onboard": "Discover tools and review personal preferences",
     "setup": "Choose components and preview installation",
     "plan": "Preview software and file changes, then exit",
     "apply": "Preview changes and ask for confirmation before installation",
@@ -80,6 +81,12 @@ def parser() -> argparse.ArgumentParser:
                 "--diff",
                 action="store_true",
                 help="Include file contents in the preview",
+            )
+        if name == "onboard":
+            cmd.add_argument(
+                "--scan",
+                action="store_true",
+                help="Show local inventory and suggestions only",
             )
         if name == "update":
             cmd.add_argument(
@@ -202,6 +209,13 @@ def menu_command() -> list[str]:
 
 def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
     action = args.command
+    if action == "onboard" and args.scan:
+        from .onboarding import scan
+
+        scan(ws)
+        return 0
+    if action == "onboard" and not wizard.interactive():
+        raise ValueError("Use an interactive terminal or run zbs onboard --scan.")
     if action == "local":
         print(ensure_directory(ws.home))
         return 0
@@ -214,7 +228,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         with configuration.plan(ws) as current:
             configuration.diff(current, args.component, args.private)
         return 0
-    allowed = ws.paths + [PROFILE]
+    allowed = recovery.allowed_paths(ws)
     if action == "update" and args.rollback:
         if args.diff or args.check or args.channel:
             raise ValueError("Use --rollback alone.")
@@ -222,6 +236,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return 0
     if action in (
         "apply",
+        "onboard",
         "recover",
         "edit",
         "sync",
@@ -241,6 +256,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return 0
     if action in (
         "apply",
+        "onboard",
         "edit",
         "sync",
         "update",
@@ -252,6 +268,19 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
             recovery.finish(ws.home, allowed)
             return 0
         raise ValueError("Interrupted recovery. Run ./install.sh --recover first.")
+    if action == "onboard" or (
+        action == "apply"
+        and args.select
+        and wizard.interactive()
+        and not args.restore_removed
+        and not args.diff
+        and not (ws.home / PROFILE).exists()
+    ):
+        from .onboarding import onboard, welcome
+
+        if action == "onboard" or welcome():
+            onboard(ws)
+            return 0
     if action in ("apply", "extensions"):
         require_installation_host()
     if action == "doctor":
@@ -329,6 +358,13 @@ def main(argv: list[str] | None = None) -> int:
             except Cancelled:
                 return 0
             args = cli.parse_args(choice, namespace=args)
+        if args.command == "onboard" and args.source is None:
+            checkout = Path(__file__).resolve().parents[2]
+            if not (checkout / "scripts/components.json").is_file():
+                args.source = (
+                    Path(os.getenv("XDG_DATA_HOME") or Path.home() / ".local/share")
+                    / "chezmoi"
+                )
         ws = Workspace.locate(args.source)
         previous = Path.cwd()
         try:

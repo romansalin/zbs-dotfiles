@@ -28,6 +28,16 @@ The audit does not install updates or change system settings.
 For an offline scan, enter `zbs audit --secrets`.
 For the full audit, enter `zbs audit`.
 
+## Onboarding privacy
+
+[`zbs onboard --scan`](onboarding.md#privacy-limits) uses local metadata.
+It does not launch clients, consult history, save a report or send data.
+The full wizard needs your consent to read selected files and local
+overrides for comparison. Check the replacement list. Unselected settings
+in a replaced file remain in the private backup. Keep backup files and
+the terminal output private. Only installation can download software
+in this workflow.
+
 ## Audit results
 
 | Status | Meaning |

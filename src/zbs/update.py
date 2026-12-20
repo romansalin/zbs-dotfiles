@@ -103,7 +103,7 @@ def review(current, incoming, migration, previous):
         # can contain arbitrary edits and cannot establish a trusted base.
         try:
             backup = s.select(current.ws.home, previous["backup"])
-            _, meta = s.load(backup, current.ws.paths + [s.PROFILE])
+            _, meta = s.load(backup, recovery.allowed_paths(current.ws))
         except (OSError, ValueError):
             pass
         else:

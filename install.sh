@@ -3,10 +3,10 @@ set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd -P)
 if ! command -v brew >/dev/null; then
   for prefix in /opt/homebrew /usr/local; do
-    if [[ -x "$prefix/bin/brew" ]]; then eval "$("$prefix/bin/brew" shellenv bash)"; break; fi
+    if [[ -x "$prefix/bin/brew" ]]; then export PATH="$prefix/bin:$PATH"; break; fi
   done
 fi
-if ! command -v python3 >/dev/null || ! python3 -B -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
+if ! command -v python3 >/dev/null || ! python3 -I -S -B -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
   echo 'zbs needs Python 3.9 or later. Install Apple Command Line Tools or use brew install python.' >&2
   exit 1
 fi
@@ -22,4 +22,4 @@ if [[ $# -eq 0 ]]; then
     set -- --help
   fi
 fi
-exec python3 -B -m zbs --source "$root" "$@"
+exec python3 -u -E -S -B -m zbs --source "$root" "$@"

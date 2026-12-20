@@ -3,28 +3,19 @@
 The priorities below can change. See [releases](https://github.com/romansalin/zbs-dotfiles/releases)
 for features you can use today.
 
-## In progress
-
-### More development stacks
-
-Add optional components for **Ruby**, **iOS**, **Android**, **JVM** and
-**Flutter**. Detect existing SDKs and show which tools require a separate
-installation. Let developers select multiple stacks without installing
-shared dependencies twice.
-
 ## Available in the checkout
 
+- **Onboarding and migration.** [Discover local tools](docs/onboarding.md),
+  review component suggestions and import selected preferences with
+  `zbs onboard`. Use `zbs onboard --scan` for suggestions only.
+- **Development stacks.** Select [SDKs and developer tools](docs/stacks.md)
+  and check existing installations before setup.
 - **Personal settings.** Keep [personal preferences](docs/configuration.md#local-settings),
   packages and extensions outside the shared repository.
 - **Configuration management.** Use `zbs status`, `zbs diff`, `zbs sync` and
   `zbs edit` to review and manage [settings](docs/configuration.md#review-changes).
 - **Updates and migrations.** [Preview an update](docs/maintenance.md#update-the-configuration),
   resolve conflicts and restore the last revision and settings.
-
-## Planned
-
-- **Onboarding.** Detect installed tools on request, suggest a starting
-  selection and help users bring existing settings into zbs.
 
 ## Future
 

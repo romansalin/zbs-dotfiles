@@ -14,7 +14,7 @@ from .local import Local
 from .snapshots import PROFILE, state
 from .stacks import Tools
 from .toolchains import TERRAFORM, mason_tools, missing_mason
-from .workspace import Workspace, output
+from .workspace import Workspace, git_environment, output
 
 
 def command_line_tools_available() -> bool:
@@ -38,11 +38,13 @@ def require_installation_host() -> None:
 
 
 def code_cli():
-    cli = (
-        shutil.which("code")
-        or "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
-    )
-    return cli if os.access(cli, os.X_OK) else None
+    if cli := shutil.which("code"):
+        return cli
+    for folder in Tools(Path.home()).apps:
+        launcher = folder / "Visual Studio Code.app/Contents/Resources/app/bin/code"
+        if launcher.is_file() and os.access(launcher, os.X_OK):
+            return str(launcher)
+    return None
 
 
 def existing_extensions():
@@ -68,10 +70,11 @@ def extension_lists(ws, groups, local):
     return shared, personal
 
 
-def preview_extensions(shared, personal):
+def preview_extensions(shared, personal, have=None):
     if not shared and not personal:
         return ()
-    have = existing_extensions()
+    if have is None:
+        have = existing_extensions()
     missing = tuple(ext for ext in shared if ext not in have)
     terminal.count("VS Code extensions", len(missing), len(shared) - len(missing))
     if missing:
@@ -133,6 +136,7 @@ class Software:
     missing_extensions: tuple[str, ...]
     shell_tools: tuple[str, ...]
     mason: tuple[str, ...]
+    reused: int = 0
 
 
 def personal_packages(ws, groups, local):
@@ -160,10 +164,10 @@ def installed_packages(kind, names, prefix, env):
 
 
 def brew_environment():
-    return dict(os.environ, HOMEBREW_NO_AUTO_UPDATE="1", HOMEBREW_NO_ANALYTICS="1")
+    return git_environment(HOMEBREW_NO_AUTO_UPDATE="1", HOMEBREW_NO_ANALYTICS="1")
 
 
-def inventory(ws: Workspace, groups, names, local=None) -> Software:
+def inventory(ws: Workspace, groups, names, local=None, *, detected=None) -> Software:
     terminal.title("Installation preview")
     local = local or Local.load(ws.home)
     env = brew_environment()
@@ -205,7 +209,11 @@ def inventory(ws: Workspace, groups, names, local=None) -> Software:
                 )
     terminal.section("Software")
     tools = Tools(ws.home)
-    prefix = Path(output("brew", "--prefix", env=env)) if shutil.which("brew") else None
+    prefix = (
+        Path(output("brew", "--prefix", env=env))
+        if detected is None and shutil.which("brew")
+        else None
+    )
     extras = personal_packages(ws, groups, local)
     formulae = [
         name.rsplit("/", 1)[-1]
@@ -213,10 +221,19 @@ def inventory(ws: Workspace, groups, names, local=None) -> Software:
         if kind == "brew"
     ]
     formulae.extend(name for kind, name in extras if kind == "brew")
-    installed = {
-        "brew": installed_packages("brew", formulae, prefix, env),
-        "cask": installed_packages("cask", (), prefix, env),
-    }
+    installed = (
+        {"brew": set(detected.formulae), "cask": set(detected.casks)}
+        if detected
+        else {
+            "brew": installed_packages("brew", formulae, prefix, env),
+            "cask": installed_packages("cask", (), prefix, env),
+        }
+    )
+    if detected and tools.prefix:
+        # A versioned keg can also provide an unversioned package.
+        installed["brew"].update(
+            name for name in formulae if (tools.prefix / "opt" / name).is_dir()
+        )
     if "terraform" in installed["brew"]:
         installed["brew"].add(TERRAFORM)
     skip = tools.exclusions(groups, installed["brew"])
@@ -224,6 +241,7 @@ def inventory(ws: Workspace, groups, names, local=None) -> Software:
         terminal.row(f"Skip {package}", reason)
     catalog = tuple(packages(ws, groups, skip=skip))
     brewfile = []
+    reused = 0
     if extras:
         terminal.row("Personal packages", "~/.config/zbs/local/packages.txt")
     for kind, have in installed.items():
@@ -231,9 +249,12 @@ def inventory(ws: Workspace, groups, names, local=None) -> Software:
         personal = [name for k, name in extras if k == kind]
         new = []
         for name, app, line in items:
-            if name not in have and not (app and Path(app).is_dir()):
+            if name in have:
+                continue
+            if not app or not tools.has_app(app):
                 new.append(name)
                 brewfile.append(line)
+        reused += len(items) - len(new)
         label = "Homebrew formulae" if kind == "brew" else "Homebrew casks"
         terminal.count(label, len(new), len(items) - len(new))
         if new:
@@ -244,6 +265,7 @@ def inventory(ws: Workspace, groups, names, local=None) -> Software:
             )
         if personal:
             additional = [name for name in personal if name not in have]
+            reused += len(personal) - len(additional)
             label = "Personal formulae" if kind == "brew" else "Personal casks"
             terminal.count(label, len(additional), len(personal) - len(additional))
             brewfile.extend(f'{kind} "{name}"' for name in additional)
@@ -268,7 +290,10 @@ def inventory(ws: Workspace, groups, names, local=None) -> Software:
     ):
         if group in groups:
             terminal.row(group, note)
-    missing = preview_extensions(*extension_lists(ws, groups, local))
+    missing = preview_extensions(
+        *extension_lists(ws, groups, local),
+        have=detected.extensions if detected else None,
+    )
     if "rust" in groups:
         terminal.row("Rust", "Stable toolchain and components")
     mason = missing_mason(ws.home, mason_tools(ws, groups))
@@ -277,4 +302,6 @@ def inventory(ws: Workspace, groups, names, local=None) -> Software:
             "Neovim",
             "Restore plugins. Mason tools: " + (", ".join(mason) or "none missing"),
         )
-    return Software(tuple(brewfile), missing, tuple(tools.shell_tools(groups)), mason)
+    return Software(
+        tuple(brewfile), missing, tuple(tools.shell_tools(groups)), mason, reused
+    )
