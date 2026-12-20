@@ -135,6 +135,7 @@ def test_changed_software_stops_before_install(mac, mac_env, filename):
     ) as child:
         try:
             data = b""
+            assert child.stdout is not None
             while b"[y/N]" not in data:
                 assert select.select([child.stdout], [], [], 10)[0], data
                 chunk = os.read(child.stdout.fileno(), 8192)

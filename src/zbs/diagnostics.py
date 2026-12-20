@@ -112,6 +112,9 @@ def mason(data, name):
 
 
 def rust():
+    rustup = shutil.which("rustup")
+    if rustup is None:
+        raise ValueError("Missing rustup.")
     active = probe("rustup", "show", "active-toolchain")
     if not active:
         raise ValueError("No active toolchain.")
@@ -128,10 +131,7 @@ def rust():
         ):
             raise ValueError(f"{resolved} differs from the active rustup toolchain.")
         # Homebrew uses shell wrappers. Standalone rustup uses proxies.
-        if not (
-            Path(resolved).samefile(expected)
-            or Path(resolved).samefile(shutil.which("rustup"))
-        ):
+        if not (Path(resolved).samefile(expected) or Path(resolved).samefile(rustup)):
             proxy = Path(probe("brew", "--prefix", "rustup")) / "bin" / tool
             if not proxy.is_file() or not Path(resolved).samefile(proxy):
                 raise ValueError(f"Check PATH. {resolved} precedes the rustup proxy.")

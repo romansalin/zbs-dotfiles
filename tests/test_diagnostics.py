@@ -98,11 +98,23 @@ def test_deep_checks_continue_after_mason_failure(ws, monkeypatch):
 def test_conflicting_rust_compiler(monkeypatch):
     probe = Mock(side_effect=["stable (default)", "/toolchain/bin/rustc", "/other"])
     monkeypatch.setattr(diagnostics, "probe", probe)
+    monkeypatch.setattr(diagnostics.shutil, "which", lambda _: "/bin/rustup")
 
     with pytest.raises(ValueError, match="different sysroot"):
         diagnostics.rust()
 
     assert probe.call_count == 3
+
+
+def test_missing_rustup_proxy_is_reported(monkeypatch):
+    probe = Mock(side_effect=AssertionError("No probe without rustup"))
+    monkeypatch.setattr(diagnostics, "probe", probe)
+    monkeypatch.setattr(diagnostics.shutil, "which", lambda _: None)
+
+    with pytest.raises(ValueError, match="Missing rustup"):
+        diagnostics.rust()
+
+    probe.assert_not_called()
 
 
 @pytest.mark.parametrize("standalone", [False, True])

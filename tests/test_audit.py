@@ -159,6 +159,7 @@ def test_homebrew_coverage(monkeypatch, fields, code, expected):
 
     result = audit.attempt("Homebrew", audit.formulae)
 
+    assert isinstance(result, audit.Result)
     assert result.status == expected
     assert execute.call_args.args == ("brew", "vulns", "--json")
 
@@ -182,8 +183,10 @@ def test_homebrew_reports_both_open_advisories_and_gaps(monkeypatch):
         audit, "execute", Mock(return_value=response(json.dumps(data), 1))
     )
 
-    issues, gaps = audit.formulae("Homebrew")
+    result = audit.formulae("Homebrew")
 
+    assert isinstance(result, list)
+    issues, gaps = result
     assert issues.status == "FINDINGS" and "OSV-test" in issues.details[0]
     assert gaps.status == "INCOMPLETE" and "other" in gaps.details[0]
 
@@ -209,6 +212,7 @@ def test_only_direct_plugin_repositories(ws, monkeypatch, stderr, expected):
 
     result = audit.plugins("Neovim", ws)
 
+    assert isinstance(result, audit.Result)
     assert result.status == expected
     assert [p for p in execute.call_args.args if not isinstance(p, str)] == [
         (base / "direct").resolve()
@@ -221,6 +225,7 @@ def test_require_valid_gitleaks_report(monkeypatch, data):
 
     result = audit.attempt("zbs", audit.secrets, "dir")
 
+    assert isinstance(result, audit.Result)
     assert result.status == "ERROR"
 
 

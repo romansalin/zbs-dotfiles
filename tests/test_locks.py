@@ -55,7 +55,7 @@ def test_partial_plugin_response_fails(monkeypatch, results):
 @pytest.mark.parametrize("fault", ["error", "partial", "advisory", "none"])
 def test_require_all_registry_versions(monkeypatch, fault):
     lock = tomllib.loads((ROOT / "uv.lock").read_text())
-    packages = [
+    packages: list[dict[str, object]] = [
         {"package": {"name": p["name"], "version": p["version"], "ecosystem": "PyPI"}}
         for p in lock["package"]
         if "registry" in p["source"]

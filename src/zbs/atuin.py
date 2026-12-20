@@ -5,12 +5,13 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
+import sys
 from contextlib import closing
 from pathlib import Path
 
-try:
+if sys.version_info >= (3, 11):
     import tomllib
-except ImportError:  # Python 3.9 and 3.10
+else:
     tomllib = None
 
 DAY = 86_400_000_000_000

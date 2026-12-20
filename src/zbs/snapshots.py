@@ -1,5 +1,7 @@
 """Local backups of managed files. Never follow a target symlink."""
 
+from __future__ import annotations
+
 import difflib
 import hashlib
 import json
@@ -11,6 +13,7 @@ import subprocess
 import tempfile
 from datetime import datetime
 from pathlib import Path
+from typing import overload
 
 from . import terminal
 
@@ -139,7 +142,16 @@ def backups(home):
     )
 
 
-def select(home, ident=None):
+@overload
+def select(home: Path, ident: str) -> Path: ...
+
+
+@overload
+def select(home: Path, ident: None = None) -> Path | None: ...
+
+
+def select(home: Path, ident: str | None = None) -> Path | None:
+    """Only an interactive selection can return None on cancellation."""
     folders = {p.name: p for p in backups(home)}
     if not folders:
         raise ValueError("No zbs backups found.")

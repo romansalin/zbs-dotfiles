@@ -8,6 +8,8 @@ import sys
 from pathlib import Path
 from urllib.request import Request, urlopen
 
+import tomllib
+
 ROOT = Path(__file__).resolve().parents[1]
 NVIM = ROOT / "dot_config/nvim"
 
@@ -52,8 +54,6 @@ def plugins():
 
 
 def python_packages():
-    import tomllib
-
     lock = ROOT / "uv.lock"
     packages = tomllib.loads(lock.read_text())["package"]
     expected = set()

@@ -36,6 +36,14 @@ testpaths = ["tests"]
 pythonpath = ["src", "scripts"]
 addopts = "-ra --strict-config --strict-markers"
 
+[tool.pyright]
+extraPaths = ["src", "scripts"]
+
+[tool.ty.environment]
+# Tests and CI scripts use the development interpreter.
+python-version = "3.11"
+extra-paths = ["scripts"]
+
 [tool.ruff]
 target-version = "py39"
 src = ["src", "scripts", "tests"]
