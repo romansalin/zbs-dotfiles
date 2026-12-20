@@ -8,6 +8,8 @@ from pathlib import Path
 
 from . import snapshots as s
 from . import terminal, wizard
+from .components import selected
+from .workspace import Workspace
 
 
 @contextmanager
@@ -167,7 +169,7 @@ def finish(home, allowed, mode=None, *, initial=False):
         print("Recovery complete. Open a new terminal tab.")
 
 
-def restore(home, folder, allowed, detail=False, *, undo=False):
+def restore(home, folder, allowed, detail=False, *, undo=False, root=None):
     if folder is None:
         return
     saved, meta = s.load(folder, allowed)
@@ -190,6 +192,17 @@ def restore(home, folder, allowed, detail=False, *, undo=False):
             profile.parent.mkdir(parents=True, exist_ok=True)
             profile.write_text(s.INACTIVE + "\n")
             saved[s.PROFILE] = s.fingerprint(profile)
+        if saved.get(s.PROFILE) is not None:
+            if root is None:
+                raise ValueError(
+                    "Cannot validate the saved component selection without a source."
+                )
+            try:
+                selected(Workspace(root, source))
+            except ValueError:
+                raise ValueError(
+                    "The saved component selection is incompatible with this source. Use zbs update --rollback for the last update."
+                ) from None
         if not s.preview(home, source, before, saved, detail):
             print("No changes.")
             return
@@ -224,13 +237,16 @@ def restore(home, folder, allowed, detail=False, *, undo=False):
     print("Restored. Open a new terminal tab.")
 
 
-def undo(home, allowed, detail=False):
+def undo(ws, allowed, detail=False):
+    home = ws.home
     row = s.last(home)
     if not isinstance(row.get("backup"), str):
         raise ValueError(
             "No completed operation to undo. Choose a backup with zbs restore."
         )
-    restore(home, s.select(home, row["backup"]), allowed, detail, undo=True)
+    restore(
+        home, s.select(home, row["backup"]), allowed, detail, undo=True, root=ws.root
+    )
 
 
 def component_files(ws, name):
@@ -244,8 +260,6 @@ def component_files(ws, name):
 
 def removed_files(ws, groups, requested, menu):
     """Offer originals only for exclusive file targets with a recorded origin."""
-    from .components import selected
-
     profile = s.safe(ws.home, s.PROFILE)
     removed = set(selected(ws)) - set(groups) if profile.exists() else set()
     explicit = (

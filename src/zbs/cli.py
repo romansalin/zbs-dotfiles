@@ -265,9 +265,11 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
     elif action == "backups":
         return list_backups(ws.home, allowed, args.verify)
     elif action == "restore":
-        recovery.restore(ws.home, select(ws.home, args.id), allowed, args.diff)
+        recovery.restore(
+            ws.home, select(ws.home, args.id), allowed, args.diff, root=ws.root
+        )
     elif action == "undo":
-        recovery.undo(ws.home, allowed, args.diff)
+        recovery.undo(ws, allowed, args.diff)
     elif action == "update":
         update(ws, args.diff, check=args.check, channel=args.channel)
     elif action == "check":

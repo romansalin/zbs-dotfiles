@@ -290,6 +290,11 @@ zbs cannot verify older backups without integrity data.
 For a backup without `snapshot.json`, inspect the files and copy them manually.
 zbs does not apply unverified backups.
 
+If a saved selection uses a component name that the current version
+cannot read, `zbs undo` and `zbs restore` stop before changing files.
+To reverse the last migration, use [`zbs update --rollback`](maintenance.md#if-the-update-stops)
+to restore the source and selection together.
+
 Restore does not remove directories, packages, extensions or plugins.
 It does not change the Git history or the source.
 If the first installation had no previous selection, its restore sets

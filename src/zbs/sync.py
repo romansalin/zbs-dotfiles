@@ -9,6 +9,7 @@ import shlex
 import shutil
 import tempfile
 from collections import Counter
+from dataclasses import replace
 from pathlib import Path
 
 from . import recovery, wizard
@@ -93,18 +94,62 @@ def source_name(ws, name):
     return relative
 
 
-def delta(base, live):
-    if base.keys() - live.keys():
-        raise ValueError("Removed JSON keys need manual review. Use zbs edit vscode.")
+def setting_equal(a, b):
+    # Python considers False and 0 equal, unlike JSON.
+    return json.dumps(a, sort_keys=True) == json.dumps(b, sort_keys=True)
+
+
+def delta(base, live, expected):
+    """Keep pending preferences. Import only independent changes from the editor."""
     changes = {}
+    for key in base.keys() - live.keys():
+        if key in expected:
+            raise ValueError(
+                "Removed JSON keys need manual review. Use zbs edit vscode."
+            )
     for key, value in live.items():
-        if isinstance(value, dict) and isinstance(base.get(key), dict):
-            nested = delta(base[key], value)
+        if key in base and setting_equal(base[key], value):
+            continue
+        if key in expected and setting_equal(expected[key], value):
+            continue
+        if (
+            isinstance(value, dict)
+            and isinstance(base.get(key, {}), dict)
+            and isinstance(expected.get(key), dict)
+        ):
+            nested = delta(base.get(key, {}), value, expected[key])
             if nested:
                 changes[key] = nested
-        elif key not in base or json.dumps(base[key]) != json.dumps(value):
+        elif (key in base) != (key in expected) or (
+            key in base and not setting_equal(base[key], expected[key])
+        ):
+            raise ValueError(
+                "Conflicting pending settings. Review them with zbs edit vscode."
+            )
+        else:
             changes[key] = value
     return changes
+
+
+def vscode_delta(p, expected, actual):
+    applied = s.last(p.ws.home).get("applied", {}).get(VSCODE)
+    desired = settings(expected)
+    base = desired
+    if applied != p.after[VSCODE]:
+        # A new personal file can change the preview before it reaches VS Code.
+        # Reuse a clean render only when its fingerprint proves it was applied.
+        with plan(p.ws, p.groups, replace(p.local, vscode=None)) as clean:
+            if not applied or clean.after[VSCODE] != applied:
+                raise ValueError(
+                    "Cannot verify the previous settings. Use zbs edit vscode."
+                )
+            base = settings((clean.folder / VSCODE).read_bytes())
+    patch = delta(base, settings(actual), desired)
+    if not patch:
+        raise ValueError(
+            "No independent VS Code edits to save. Review pending settings with zbs edit vscode."
+        )
+    return patch
 
 
 def portable(name, expected, actual):
@@ -149,15 +194,7 @@ def extract(p, names, shared):
         expected = (p.folder / name).read_bytes()
         actual = path.read_bytes()
         if name == VSCODE and not shared:
-            if s.last(p.ws.home).get("applied", {}).get(name) == p.before[name]:
-                raise ValueError(
-                    "The Mac still has the last applied settings. Review pending settings with zbs edit vscode."
-                )
-            patch = delta(settings(expected), settings(actual))
-            if not patch:
-                raise ValueError(
-                    "Only formatting changed. Apply the shared configuration."
-                )
+            patch = vscode_delta(p, expected, actual)
             result["vscode.json"] = (
                 json.dumps(
                     merge(

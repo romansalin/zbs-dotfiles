@@ -150,3 +150,48 @@ echo '{"editor.fontSize":18}' > "$1"
     cmd("./install.sh", "edit", "vscode", answer="personal\ny\n")
 
     assert json.loads((home / VSCODE).read_text())["editor.fontSize"] == 18
+
+
+def test_personal_sync_preserves_pending_keys_when_apply_declined(setup):
+    cmd, home, _, _ = setup
+    private = home / DIRECTORY / "vscode.json"
+    private.parent.mkdir()
+    pending = {
+        "editor.fontFamily": "pending family",
+        "files.exclude": {"pending": True},
+    }
+    private.write_text(json.dumps(pending))
+    live = home / VSCODE
+    data = json.loads(live.read_bytes())
+    data["editor.fontSize"] = 19
+    data.setdefault("files.exclude", {})["live"] = True
+    live.write_text(json.dumps(data))
+
+    preview = cmd("./install.sh", "sync", "vscode", answer="personal\ny\nn\n")
+
+    assert json.loads(private.read_bytes()) == {
+        "editor.fontFamily": "pending family",
+        "editor.fontSize": 19,
+        "files.exclude": {"pending": True, "live": True},
+    }
+    assert "pending family" not in preview
+    assert json.loads(live.read_bytes()) == data
+
+
+def test_personal_sync_rejects_same_key_conflict(setup):
+    cmd, home, _, _ = setup
+    private = home / DIRECTORY / "vscode.json"
+    private.parent.mkdir()
+    private.write_text('{"editor.fontSize":18}')
+    live = home / VSCODE
+    data = json.loads(live.read_bytes())
+    data["editor.fontSize"] = 19
+    live.write_text(json.dumps(data))
+
+    preview = cmd(
+        "./install.sh", "sync", "vscode", answer="personal\ny\ny\n", success=False
+    )
+
+    assert "Conflicting pending settings" in preview
+    assert private.read_text() == '{"editor.fontSize":18}'
+    assert json.loads(live.read_bytes()) == data

@@ -30,6 +30,11 @@ to see all lines. This can show secrets.
    For comments, removed keys or ambiguous edits, use `zbs edit vscode`.
    Select **Personal settings** and edit the required keys.
 
+If you also edited `vscode.json`, sync keeps pending preferences that do
+not conflict with the editor changes. If you changed the same key in both
+places, or zbs cannot verify the previous settings, sync stops before it
+writes the personal file. Use `zbs edit vscode` to review the key manually.
+
 ### Share an edit
 
 1. Enter `zbs sync shell`. If there are several files, press **Space** to

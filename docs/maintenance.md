@@ -106,7 +106,9 @@ When zbs cannot determine a safe result, select one of these actions.
 
 If the source has local edits, save them before the update. If the preview
 reports an ignored file collision, move the personal file to a safe location
-first. zbs does not remove untracked files or rebase commits.
+first. If new Git ignore rules would expose a local file, zbs stops before
+it changes the index. Check the affected paths with `git status --ignored`
+and move private files outside the source before you retry.
 
 ## If the update stops
 
@@ -121,6 +123,9 @@ the branch revision, channel, selection, managed files and operation record.
 It stops for a different branch, later edits or a damaged backup. Save later
 work separately before retrying. A subsequent file operation can invalidate
 the rollback point. Keep the backups and Git objects until verification.
+If you move the source after a completed update, you can still use sync.
+Return the source to its original location before you roll back that update.
+Do not move the source while an update or recovery is pending.
 If the checkout itself is damaged, preserve a copy before manual recovery.
 The local settings directory stays in place. Installed packages, extensions
 and plugins stay installed. Use their own tools to change them.

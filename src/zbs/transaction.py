@@ -43,7 +43,7 @@ def publish(home, op, phase):
     s.atomic_json(s.safe(home, UPDATE), dict(op, checksum=checksum(op)))
 
 
-def read(ws):
+def read(ws, *, allow_completed_elsewhere=False):
     path = s.safe(ws.home, UPDATE)
     if not path.exists():
         return {}
@@ -52,14 +52,22 @@ def read(ws):
     if (
         digest != checksum(op)
         or op.get("version") != 1
-        or op.get("root") != str(ws.root)
+        or op.get("phase")
+        not in ("preparing", "switching", "applying", "rolling back", "complete")
     ):
-        raise ValueError("Invalid update journal or different checkout.")
+        raise ValueError("Invalid update journal.")
+    if op.get("root") != str(ws.root) and not (
+        allow_completed_elsewhere and op["phase"] == "complete"
+    ):
+        raise ValueError("Update journal belongs to a different checkout.")
     return op
 
 
 def pending(ws):
-    return read(ws).get("phase") not in (None, "complete")
+    return read(ws, allow_completed_elsewhere=True).get("phase") not in (
+        None,
+        "complete",
+    )
 
 
 def begin(checkout, tip, selection, incoming, desired, origins):
@@ -91,11 +99,19 @@ def begin(checkout, tip, selection, incoming, desired, origins):
     return op
 
 
+def completed_record(op):
+    """Advance the comparison base even if the last file undo point stays put."""
+    if op["before"] == op["after"]:
+        record = {"files": {}, **op["previous"]}
+    else:
+        record = {"backup": op["backup"], "files": op["after"]}
+    return dict(record, origins=op["origins"], applied=op["applied"])
+
+
 def complete(home, op):
     if s.state(home, op["after"]) != op["after"]:
         raise ValueError("Update verification failed.")
-    if op["before"] != op["after"]:
-        s.record(home, op["backup"], op["after"], op["origins"], applied=op["applied"])
+    s.atomic_json(s.safe(home, s.LAST), completed_record(op))
     save_channel(home, op["channel"])
     publish(home, op, "complete")
     print("Updated. Open a new terminal tab. Use zbs plan to check software.")
@@ -132,12 +148,7 @@ def verify(ws, op):
     if channel(home) not in (op["channel"], op["prior_channel"]):
         raise ValueError("The channel changed after this update.")
     metadata = s.last(home)
-    if metadata != op["previous"] and metadata != {
-        "backup": op["backup"],
-        "files": after,
-        "origins": op["origins"],
-        "applied": op["applied"],
-    }:
+    if metadata not in (op["previous"], completed_record(op)):
         raise ValueError("A later operation changed the applied configuration.")
     if recovery.pending(home):
         journal = s.read_json(s.safe(home, s.PENDING + "/operation.json"))
@@ -201,6 +212,8 @@ def recover(ws, mode):
             recovery.finish(home, ws.paths + [s.PROFILE], "resume", initial=True)
         complete(home, op)
         return
+    if index != target:
+        checkout.collisions(index, target)
     publish(home, op, "rolling back")
     if index != checkout.head:
         if index == target:

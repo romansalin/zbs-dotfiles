@@ -5,6 +5,7 @@ from __future__ import annotations
 import os
 import re
 import subprocess
+import tempfile
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import Path
@@ -236,10 +237,47 @@ class Checkout:
 
     def collisions(self, old, new):
         # A two-tree checkout may otherwise overwrite an ignored path.
-        for name in tree(self.ws, new).keys() - tree(self.ws, old).keys():
+        before, after = tree(self.ws, old), tree(self.ws, new)
+        for name in after.keys() - before.keys():
             path = safe(self.ws.root, name)
             if os.path.lexists(path):
                 raise ValueError("Incoming path collides with a local file.")
+        rules = {
+            n for n in before.keys() | after.keys() if Path(n).name == ".gitignore"
+        }
+        if any(before.get(n) != after.get(n) for n in rules):
+            self.check_ignored({n: after[n][1] for n in rules if n in after})
+
+    def check_ignored(self, rules):
+        """Before read-tree, ask Git what would become untracked under the new rules."""
+        ignored = raw(
+            self.ws, "ls-files", "-z", "--others", "--ignored", "--exclude-standard"
+        )
+        if not ignored:
+            return
+        with tempfile.TemporaryDirectory(prefix="zbs-ignore-") as tmp:
+            for name, oid in rules.items():
+                path = safe(Path(tmp), name)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_bytes(raw(self.ws, "cat-file", "blob", oid))
+            result = subprocess.run(
+                command(
+                    self.ws,
+                    f"--work-tree={tmp}",
+                    "check-ignore",
+                    "--no-index",
+                    "-z",
+                    "--stdin",
+                ),
+                input=ignored,
+                env=git_environment(),
+                stdout=subprocess.PIPE,
+                stderr=subprocess.DEVNULL,
+            )
+            if result.returncode or result.stdout != ignored:
+                raise ValueError(
+                    "Incoming ignore rules can expose local files. Move them outside the source first."
+                )
 
     def switch(self, target):
         self.check()

@@ -313,3 +313,135 @@ def test_do_not_promote_kept_file_to_baseline(incoming):
     assert "Conflict in .zshrc" in result
     assert cmd("git", "rev-parse", "HEAD") == head
     assert rc.read_text() == "# local\n"
+
+
+def test_source_only_update_refreshes_base_and_preserves_undo(installed):
+    cmd, home, _, remote = installed
+    before = s.last(home)
+    target = home / ".zshrc"
+    original = target.read_bytes()
+    target.write_text("# matched\n")
+    source = remote / "dot_zshrc"
+    source.write_bytes(target.read_bytes())
+    middle = commit(installed)
+    cmd("./install.sh", "update", answer="y\ny\n")
+    assert s.last(home)["backup"] == before["backup"]
+    assert s.last(home)["applied"][".zshrc"] == s.fingerprint(target)
+    target.write_bytes(original)
+    source.write_text("# newer\n")
+    commit(installed)
+
+    report = cmd("./install.sh", "update", answer="y\ny\n")
+
+    assert "Conflict in .zshrc" in report
+    assert cmd("git", "rev-parse", "HEAD") == middle
+    assert target.read_bytes() == original
+
+
+def test_rollback_source_only_update_restores_metadata(incoming):
+    cmd, home, repo, remote = incoming
+    old = cmd("git", "rev-parse", "HEAD")
+    before = s.last(home)
+    (home / ".zshrc").write_bytes((remote / "dot_zshrc").read_bytes())
+    cmd("./install.sh", "update", answer="y\ny\n")
+
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+
+    assert cmd("git", "rev-parse", "HEAD") == old
+    assert s.last(home) == before
+    assert (home / ".zshrc").read_bytes() != (repo / "dot_zshrc").read_bytes()
+
+
+@macos
+@pytest.mark.parametrize("operation", ["undo", "restore"])
+def test_incompatible_profile_requires_update_rollback(mac, operation):
+    cmd, home, _, remote = mac
+    cmd("./install.sh", "apply", "--components", "security", answer="y\n")
+    catalog = remote / "scripts/components.json"
+    groups = json.loads(catalog.read_bytes())
+    groups["tools"] = groups.pop("security")
+    catalog.write_text(json.dumps(groups))
+    (remote / "scripts/migrations.json").write_text(
+        json.dumps(
+            {"format": 1, "steps": [{"version": 1, "rename": {"security": "tools"}}]}
+        )
+    )
+    tip = commit(mac)
+    cmd("./install.sh", "update", answer="y\ny\n")
+    before = s.last(home)
+    backups = s.backups(home)
+    args = ["restore", before["backup"]] if operation == "restore" else ["undo"]
+
+    report = cmd("./install.sh", *args, answer="y\n", success=False)
+
+    assert "zbs update --rollback" in report
+    assert s.last(home) == before and s.backups(home) == backups
+    assert cmd("git", "rev-parse", "HEAD") == tip
+    assert "tools" in json.loads(cmd("./install.sh", "status", "--json"))["components"]
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+    assert (home / s.PROFILE).read_text().strip() == "shell,security"
+
+
+@pytest.mark.parametrize("nested", [False, True])
+def test_removed_ignore_rule_stops_before_index_change(installed, nested):
+    cmd, home, repo, remote = installed
+    old = cmd("git", "rev-parse", "HEAD")
+    backups = s.backups(home)
+    notes = repo / "scripts/notes.log"
+    notes.write_text("local data")
+    if nested:
+        (remote / "scripts/.gitignore").write_text("!notes.log\n")
+    else:
+        ignore = remote / ".gitignore"
+        ignore.write_text(ignore.read_text().replace("*.log\n", ""))
+    commit(installed)
+
+    msg = cmd("./install.sh", "update", answer="y\ny\n", success=False)
+
+    assert "ignore rules" in msg
+    assert notes.read_text() == "local data"
+    assert not cmd("git", "status", "--porcelain")
+    assert cmd("git", "rev-parse", "HEAD") == old
+    assert s.backups(home) == backups
+    assert not transaction.pending(Workspace(repo, home))
+
+
+def test_unchanged_ignored_paths_do_not_block_new_rule(installed):
+    cmd, _, repo, remote = installed
+    (repo / "scripts/notes.log").write_text("private")
+    with (remote / ".gitignore").open("a") as rules:
+        rules.write("\n*.example\n")
+    tip = commit(installed)
+
+    cmd("./install.sh", "update", answer="y\ny\n")
+
+    assert cmd("git", "rev-parse", "HEAD") == tip
+    assert (repo / "scripts/notes.log").read_text() == "private"
+
+
+def test_relocated_source_allows_sync_but_rejects_foreign_rollback(incoming):
+    cmd, home, repo, _ = incoming
+    cmd("./install.sh", "update", answer="y\ny\n")
+    moved = home / "moved"
+    repo.rename(moved)
+    repo.symlink_to(moved, target_is_directory=True)
+
+    report = cmd("./install.sh", "sync")
+
+    assert "In sync." in report
+    assert "different checkout" in cmd(
+        "./install.sh", "update", "--rollback", answer="y\n", success=False
+    )
+    assert "incoming" in (home / ".zshrc").read_text()
+
+
+def test_moving_pending_source_cannot_bypass_recovery(tmp_path):
+    home = tmp_path / "home"
+    (home / s.BASE).mkdir(parents=True)
+    transaction.publish(
+        home, {"root": str(tmp_path / "old"), "version": 1}, "switching"
+    )
+    moved = Workspace(tmp_path / "new", home)
+
+    with pytest.raises(ValueError, match="different checkout"):
+        transaction.pending(moved)
