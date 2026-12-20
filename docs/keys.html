@@ -7,12 +7,11 @@
 :root{color-scheme:dark;--bg:#141421;--pane:#1e1e2e;--edge:#33334a;--ink:#cdd6f4;--soft:#a6adc8;--mauve:#cba6f7;--cyan:#94e2d5}
 *{box-sizing:border-box}
 body{margin:auto;max-width:1200px;padding:36px 40px 60px;color:var(--ink);background:var(--bg);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-nav,header,.search,.row,.tags{display:flex;align-items:center;gap:10px}
-nav,header{justify-content:space-between}
-.label,code,kbd,small,output{font:14px "JetBrainsMono Nerd Font",Menlo,monospace}
+header,.search,.row,.tags{display:flex;align-items:center;gap:10px}
+header{justify-content:space-between}
+code,kbd,small,output{font:14px "JetBrainsMono Nerd Font",Menlo,monospace}
 .brand{display:flex;align-items:center;gap:.5em;font-size:32px;font-weight:800;letter-spacing:-.04em;color:#e8eaff}
 .brand svg{width:1.5em;fill:var(--mauve)}
-.label{font-weight:600;text-transform:uppercase;letter-spacing:.22em}
 button,input{color:inherit;background:none;border:none;font:inherit}
 button{cursor:pointer}button:hover{color:var(--cyan)}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan)}
 button[aria-pressed=true]{color:var(--mauve);background:#34304a}
@@ -31,28 +30,25 @@ small{margin-right:12px;color:var(--accent)}
 .row{width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-top:1px solid var(--edge);border-radius:0}
 code{color:#f5e0dc;white-space:nowrap}.row span{text-align:right}.row:hover code{color:var(--cyan)}
 footer,p{color:var(--soft);margin:24px 0 0}
-@media(max-width:900px){main{grid-template-columns:1fr}body{padding:20px}.row{flex-wrap:wrap}nav{flex-wrap:wrap}nav button{padding:6px}code{font-size:13px}section{padding:16px}}
-@media(max-width:520px){.brand{font-size:22px}.label{font-size:10px;letter-spacing:.1em}}
+@media(max-width:900px){main{grid-template-columns:1fr}body{padding:20px}.row{flex-wrap:wrap}code{font-size:13px}section{padding:16px}}
+@media(max-width:520px){.brand{font-size:22px}}
 @page{size:A4;margin:10mm}
 @media print{
 :root{color-scheme:light}body{background:#fff;color:#212841;font:9pt/1.12 Arial;padding:0}
-nav span:last-child,.search,.tags,footer,output{display:none}h1{font-size:21pt;margin:2mm 0 4mm}
+.search,.tags,footer,output{display:none}h1{font-size:21pt;margin:2mm 0 4mm}
 main{grid-template-columns:1fr 1fr;gap:2mm}
 section{break-inside:avoid;background:white;border:1px solid #bbb;padding:1.8mm 3mm;border-radius:3mm}
 h2,small,.brand{font-size:10pt;color:#4d458b;margin-bottom:2mm}
 code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;flex-wrap:nowrap;gap:1mm}
 }
 </style>
-<nav>
-  <span class="brand">
-    <svg viewBox="0 0 48 46" aria-hidden="true">
-      <rect width="48" height="46" rx="14"/>
-      <path d="M18 26v-2c0-4 3-5 6-2s6 2 6-2v-1" fill="none" stroke="#1e1e2e" stroke-width="3"/>
-    </svg>
-    ZBS
-  </span>
-  <span class="label">Offline reference</span>
-</nav>
+<div class="brand">
+  <svg viewBox="0 0 48 46" aria-hidden="true">
+    <rect width="48" height="46" rx="14"/>
+    <path d="M18 26v-2c0-4 3-5 6-2s6 2 6-2v-1" fill="none" stroke="#1e1e2e" stroke-width="3"/>
+  </svg>
+  ZBS
+</div>
 <header><h1></h1><output></output></header>
 <label class="search"><span aria-hidden="true">❯</span><input type="search" id="query"><kbd>/</kbd></label>
 <div class="tags"></div>
@@ -62,8 +58,6 @@ code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;
 const entries = `
 #Terminal
 Ctrl R|Find a previous command
-Ctrl T|Insert a file path
-⌥ C|Go to a directory
 →|Accept a suggestion
 ⌥ + drag|Select text in iTerm2
 dev|Go to ~/Developer
@@ -75,6 +69,8 @@ cd -|Return to the previous directory
 mkcd demo|Create demo. Go to demo.
 
 #Files
+Ctrl T|Insert a file path
+⌥ C|Go to a directory
 ls -la|Show files with icons
 ll|Show files with Git status
 lt|Show two directory levels
