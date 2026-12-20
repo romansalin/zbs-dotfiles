@@ -219,7 +219,7 @@ def test_only_direct_plugin_repositories(ws, monkeypatch, stderr, expected):
 def test_require_valid_gitleaks_report(monkeypatch, data):
     monkeypatch.setattr(audit, "execute", Mock(return_value=response(data)))
 
-    result = audit.attempt("ZBS", audit.secrets, "dir")
+    result = audit.attempt("zbs", audit.secrets, "dir")
 
     assert result.status == "ERROR"
 

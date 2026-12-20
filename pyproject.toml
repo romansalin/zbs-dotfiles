@@ -5,7 +5,7 @@ build-backend = "uv_build"
 [project]
 name = "zbs-dotfiles"
 version = "0.1.0"
-description = "Installation and recovery tools for ZBS macOS dotfiles"
+description = "Installation and recovery tools for zbs macOS dotfiles"
 requires-python = ">=3.9"
 readme = "README.md"
 license = "MIT"

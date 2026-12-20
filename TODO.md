@@ -1,4 +1,4 @@
-# ZBS roadmap
+# zbs roadmap
 
 ## Ubuntu support (deferred)
 

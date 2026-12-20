@@ -1,4 +1,4 @@
-name: ZBS checks
+name: zbs checks
 on:
   push:
   pull_request:

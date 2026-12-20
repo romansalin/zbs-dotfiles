@@ -1,4 +1,4 @@
-# Git in ZBS
+# Git in zbs
 
 [User guide](guide.md) · [Cheatsheet](keys.html)
 
@@ -42,7 +42,7 @@ If your project uses different branch names, change the names in the commands.
 2. Enter `gl -3` to see the last three commits.
 3. If you want to publish the branch, enter `gps`.
 
-With the ZBS settings, Git sets the upstream branch on the first push of a new
+With the zbs settings, Git sets the upstream branch on the first push of a new
 branch.
 
 ### If the pull stops

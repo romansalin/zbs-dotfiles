@@ -139,7 +139,7 @@ def check_docs(root: Path, commands: Iterable[str]) -> None:
     documented = {key.split()[1] for key in examples if key.startswith("zbs ")}
     missing = sorted(set(commands) - documented)
     if missing:
-        raise ValueError(f"Missing ZBS commands in cheatsheet: {', '.join(missing)}")
+        raise ValueError(f"Missing zbs commands in cheatsheet: {', '.join(missing)}")
     for example in ("zbs audit --secrets", "zbs audit --json", "zbs backups --verify"):
         if example not in examples:
             raise ValueError(f"Missing cheatsheet entry: {example}")

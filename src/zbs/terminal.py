@@ -25,7 +25,7 @@ def paint(text: str, color: str) -> str:
 
 
 def title(text: str) -> None:
-    print(f"\n  {paint('~ ZBS', 'mauve')}  /  {text}")
+    print(f"\n  {paint('~ zbs', 'mauve')}  /  {text}")
 
 
 def section(text: str) -> None:

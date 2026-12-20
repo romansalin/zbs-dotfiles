@@ -119,7 +119,7 @@ def test_refuse_unverified_bootstrap(startup, fault):
 
     result = start()
 
-    assert result.returncode != 0 and "ZBS:" in result.stderr, result.stderr
+    assert result.returncode != 0 and "zbs:" in result.stderr, result.stderr
     assert not marker.exists()
     if fault in ("invalid", "unavailable"):
         assert not installed.exists()

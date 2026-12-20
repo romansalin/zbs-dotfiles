@@ -1,4 +1,4 @@
-"""Run ZBS with python -m zbs."""
+"""Run zbs with python -m zbs."""
 
 from .cli import main
 

@@ -1,4 +1,4 @@
-// Runs in a disposable VS Code Extension Host, with a generated ZBS profile.
+// Runs in a disposable VS Code Extension Host, with a generated zbs profile.
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");

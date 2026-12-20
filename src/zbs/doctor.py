@@ -76,9 +76,9 @@ def problems(ws: Workspace, groups: list[str]):
 def doctor(ws: Workspace, deep=False) -> int:
     groups = selected(ws)
     if not groups:
-        print("ZBS is inactive. Run ./install.sh to choose components.")
+        print("zbs is inactive. Run ./install.sh to choose components.")
         return 0
-    print("ZBS · macOS · " + ", ".join(groups))
+    print("zbs · macOS · " + ", ".join(groups))
     issues = list(problems(ws, groups))
     for message in issues:
         print(f"  !  {message}")

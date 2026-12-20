@@ -83,7 +83,7 @@ def check(ws):
         require(profile == ",".join(ws.components), "Missing components.")
         require(all(installed.values()), "Missing installed targets.")
         # Follow the documented author setup outside the managed Git config.
-        for key, value in (("name", "ZBS CI"), ("email", "ci@example.invalid")):
+        for key, value in (("name", "zbs CI"), ("email", "ci@example.invalid")):
             run("git", "config", "--file", ws.home / ".gitconfig", "user." + key, value)
         print("Repeat installation and check the active shell")
         run("./install.sh", "--apply", *args, input=b"y\n")
@@ -106,7 +106,7 @@ def check(ws):
         )
         require(
             (ws.home / snapshots.PROFILE).read_text().strip() == snapshots.INACTIVE,
-            "ZBS is still active.",
+            "zbs is still active.",
         )
         require(not output("chezmoi", "managed"), "Remaining managed targets.")
         print("Original files, permissions, links and absent targets verified.")

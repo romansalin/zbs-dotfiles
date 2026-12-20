@@ -1,4 +1,4 @@
-# Configure ZBS
+# Configure zbs
 
 [User guide](guide.md) · [Git](git.md) · [Coding assistants](#coding-assistants)
 
@@ -13,7 +13,7 @@ For software updates, refer to [maintenance](maintenance.md).
 4. Open a new terminal tab.
 
 Zsh reads `local.zsh` after the shared settings.
-ZBS does not manage `local.zsh` or the Git author data in `~/.gitconfig`.
+zbs does not manage `local.zsh` or the Git author data in `~/.gitconfig`.
 The shortcuts use VS Code if the `code` command is available.
 Otherwise they open files in `$EDITOR` and change directories with `cd`.
 
@@ -27,7 +27,7 @@ your home directory. Each file that chezmoi manages is a target.
 | `zshenv` | `~/.config/zsh/env.zsh` | Shell variables |
 | `zshaliases` | `~/.config/zsh/aliases.zsh` | Shell shortcuts |
 | `gitconfig` | `~/.config/git/` | Git settings |
-| `dotfiles` | Output of `chezmoi source-path` | ZBS source |
+| `dotfiles` | Output of `chezmoi source-path` | zbs source |
 
 To find the file that sets the Git pager, enter
 `git config --show-origin --get core.pager`.
@@ -84,16 +84,16 @@ The project settings control automatic formatting when you save a file.
 - For C++, select the compiler. Then configure the CMake project.
 - For Rust, enter `cargo check` in the crate directory.
 - For SQL, configure each connection locally.
-  ZBS supplies no database servers or passwords.
+  zbs supplies no database servers or passwords.
 - If you use containers, install a container runtime.
 
 ### VS Code settings
 
-ZBS uses a template for VS Code. The template selects formatters for
+zbs uses a template for VS Code. The template selects formatters for
 the active languages. Edit the template in the source.
 Do not replace it with the generated file from your Mac.
 
-ZBS puts the
+zbs puts the
 [shared settings](../private_Library/Application%20Support/private_Code/User/settings.json.tmpl)
 in `~/Library/Application Support/Code/User/settings.json`.
 Workspace settings can override the shared settings.
@@ -122,7 +122,7 @@ installed extension manifest.
 
 Codex reads the repository instructions in [AGENTS.md](../AGENTS.md).
 Claude Code imports the same instructions through [CLAUDE.md](../CLAUDE.md).
-ZBS does not install the assistants or supply account data.
+zbs does not install the assistants or supply account data.
 
 1. Read the [shared skill](../dot_agents/skills/mac-dotfiles/SKILL.md).
 2. Install the applicable assistant.

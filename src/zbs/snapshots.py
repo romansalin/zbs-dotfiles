@@ -118,7 +118,7 @@ def backup(home, before, reason):
         )
         + "\n"
     )
-    name = datetime.now().strftime("ZBS.%Y%m%d-%H%M%S-") + folder.name[9:]
+    name = datetime.now().strftime("zbs.%Y%m%d-%H%M%S-") + folder.name[9:]
     folder.rename(base / name)
     print(f"Backup: {base / name}", flush=True)
     return name
@@ -129,8 +129,8 @@ def backups(home):
     return sorted(
         (
             p
-            for p in base.glob("ZBS.*")
-            if re.fullmatch(r"ZBS\.[a-zA-Z0-9_-]+", p.name)
+            for p in base.glob("*.*")
+            if re.fullmatch(r"(?:zbs|ZBS)\.[a-zA-Z0-9_-]+", p.name)
             and not p.is_symlink()
             and p.is_dir()
         ),
@@ -142,7 +142,7 @@ def backups(home):
 def select(home, ident=None):
     folders = {p.name: p for p in backups(home)}
     if not folders:
-        raise ValueError("No ZBS backups found.")
+        raise ValueError("No zbs backups found.")
     if ident is None:
         if shutil.which("fzf") and os.isatty(0):
             pick = subprocess.run(
@@ -240,7 +240,7 @@ def describe(folder):
 def list_backups(home, allowed, verify=False):
     folders = backups(home)
     if not folders:
-        print("No ZBS backups found.")
+        print("No zbs backups found.")
         return 0
     print(f"{'Backup ID':<29}  {'Created (local)':<19}  Files  Reason")
     failures = 0

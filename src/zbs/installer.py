@@ -67,14 +67,14 @@ def check_layout(ws: Workspace):
         ("ZDOTDIR", ws.home),
     ):
         if os.getenv(key) and Path(os.environ[key]).resolve() != expected.resolve():
-            raise ValueError(f"Custom {key} is unsupported. ZBS expects {expected}.")
+            raise ValueError(f"Custom {key} is unsupported. zbs expects {expected}.")
     if shutil.which("chezmoi"):
         if (
             output("chezmoi", "execute-template", "{{ .chezmoi.config.mode }}")
             != "file"
         ):
             raise ValueError(
-                "ZBS requires chezmoi file mode. Check your chezmoi configuration."
+                "zbs requires chezmoi file mode. Check your chezmoi configuration."
             )
         mask = int(output("chezmoi", "execute-template", "{{ .chezmoi.config.umask }}"))
         current = os.umask(0o077)
@@ -96,7 +96,7 @@ def source_check(ws: Workspace):
         Path(output("chezmoi", "execute-template", "{{ .chezmoi.destDir }}")).resolve()
         != ws.home
     ):
-        raise ValueError("ZBS requires a chezmoi destination equal to HOME.")
+        raise ValueError("zbs requires a chezmoi destination equal to HOME.")
 
 
 def apply_files(ws: Workspace, groups, names, before):

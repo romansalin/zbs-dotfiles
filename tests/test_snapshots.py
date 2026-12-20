@@ -33,6 +33,18 @@ def test_restore_files_modes_links_and_absence(saved):
     assert store.state(home, expected) == expected
 
 
+def test_restore_uppercase_backup_alongside_new_backups(saved):
+    home, folder, expected = saved
+    old = folder.rename(folder.parent / "ZBS.previous")
+    latest = store.backup(home, store.state(home, expected), "current")
+
+    restore(home, store.select(home, old.name), expected)
+
+    assert latest.startswith("zbs.")
+    assert store.select(home, latest).is_dir()
+    assert store.state(home, expected) == expected
+
+
 def test_undo_restore_keeps_later_edits(saved):
     home, folder, original = saved
     later = store.state(home, original)

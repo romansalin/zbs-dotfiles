@@ -82,7 +82,7 @@ def screen(menu: Menu, components: dict, size: os.terminal_size) -> str:
         return "  Enlarge the terminal or press Esc."
     bar = paint("─" * width, "mauve")
     tags = f"{len(menu.enabled)} / {len(menu.names)} selected"
-    title = "~ ZBS  /  Choose components"
+    title = "~ zbs  /  Choose components"
     lines = [
         paint(title, "mauve")
         + " " * (width - len(tags) - len(title))

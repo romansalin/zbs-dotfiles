@@ -7,7 +7,7 @@ if ! command -v brew >/dev/null; then
   done
 fi
 if ! command -v python3 >/dev/null || ! python3 -B -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
-  echo 'ZBS needs Python 3.9 or later. Install Apple Command Line Tools or use brew install python.' >&2
+  echo 'zbs needs Python 3.9 or later. Install Apple Command Line Tools or use brew install python.' >&2
   exit 1
 fi
 case "${1:-}" in

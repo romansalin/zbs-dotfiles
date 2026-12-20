@@ -192,7 +192,7 @@ def restore(home, folder, allowed, detail=False, *, undo=False):
             print("No changes.")
             return
         if inactive:
-            print("ZBS will be inactive. Run ./install.sh to select components again.")
+            print("zbs will be inactive. Run ./install.sh to select components again.")
         elif s.PROFILE in saved and saved[s.PROFILE] is None:
             print(
                 "This restores a previous setup without a profile. Review chezmoi diff before applying."
@@ -210,7 +210,7 @@ def restore(home, folder, allowed, detail=False, *, undo=False):
             ):
                 return
         print(
-            "ZBS saves your current files first. Packages and Git history stay unchanged."
+            "zbs saves your current files first. Packages and Git history stay unchanged."
         )
         if not wizard.confirm(
             f"Restore {folder.name} and make the changes above?", "Restore"

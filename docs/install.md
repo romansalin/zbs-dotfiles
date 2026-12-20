@@ -1,4 +1,4 @@
-# Install ZBS on macOS
+# Install zbs on macOS
 
 [User guide](guide.md) · [Updates](maintenance.md) ·
 [Preview only](#preview-only) · [Restore a backup](#restore-a-backup)
@@ -23,9 +23,9 @@ build from source or fail to install.
    and the [extension list](../dot_config/private_mac-setup/extensions.txt).
 
 The installer uses only the Python standard library.
-ZBS expects the standard `~/.config` directory and Zsh startup files in `~`.
+zbs expects the standard `~/.config` directory and Zsh startup files in `~`.
 The shell and chezmoi must use the same `umask`.
-ZBS requires the default chezmoi mode (`file`).
+zbs requires the default chezmoi mode (`file`).
 If you use a custom `NVIM_APPNAME`, omit Neovim or unset the variable first.
 Before you select Git, check `~/.config/git/config` for personal settings.
 Move your identity, custom exclusion path and private includes to `~/.gitconfig`.
@@ -41,7 +41,7 @@ If you have a previous copy of the `mac-dotfiles` skill,
 
 1. Close VS Code.
 2. Enter these commands in a terminal to start the installation wizard.
-   If ZBS is already in your chezmoi source, enter `./install.sh` there.
+   If zbs is already in your chezmoi source, enter `./install.sh` there.
 
    ```sh
    repo=https://github.com/romansalin/zbs-dotfiles.git
@@ -53,7 +53,7 @@ If you have a previous copy of the `mac-dotfiles` skill,
 3. Use **↑** and **↓** to move through the [components](#choose-components).
 4. If necessary, press **Space** to change the selection.
 5. Press **Enter** to see the preview.
-6. If chezmoi is missing, ZBS asks for approval to install it.
+6. If chezmoi is missing, zbs asks for approval to install it.
    To see the full preview, approve this separate installation.
 7. Examine the software list and the changes to your files.
 8. Select one of the two options.
@@ -96,10 +96,10 @@ After installation, the wizard starts with your saved selection.
 If you select VS Code, the installer includes extensions for the selected
 languages. The full installation includes 33 extensions.
 Check the extension IDs in the preview before you confirm.
-ZBS creates initial Git exclusions only if `~/.config/git/ignore` is absent.
+zbs creates initial Git exclusions only if `~/.config/git/ignore` is absent.
 Existing exclusions stay local.
 
-During installation, ZBS saves the selection in `~/.config/mac-setup/components`.
+During installation, zbs saves the selection in `~/.config/mac-setup/components`.
 You can [change the selection](maintenance.md#change-the-selection) later.
 
 ## After installation
@@ -114,7 +114,7 @@ You can [change the selection](maintenance.md#change-the-selection) later.
 ## Check installed tools
 
 Open a new iTerm2 tab. Enter `zbs doctor --deep`.
-ZBS checks the selected Homebrew packages with `brew bundle check`.
+zbs checks the selected Homebrew packages with `brew bundle check`.
 It tests both font weights and three terminal symbols with CoreText.
 For Neovim, it compares each plugin commit with the lock file.
 It starts each Mason tool with `--version`.
@@ -142,7 +142,7 @@ Git can write `--global` changes to the shared file if `~/.gitconfig` is absent.
 
 3. If you use GitHub CLI, enter `gh auth login`.
 
-## Test a different copy of ZBS
+## Test a different copy of zbs
 
 1. If you use chezmoi, enter `chezmoi source-path` to find your source.
 2. Go to a directory outside that source.
@@ -163,12 +163,12 @@ Do not start an installation from the test directory.
 
 ## Preview only
 
-In the ZBS directory, enter `./install.sh --plan --select`.
+In the zbs directory, enter `./install.sh --plan --select`.
 Select the components. Press **Enter** to compare files with your home directory.
 The wizard stops after the preview. It does not show the **Install** button.
 It does not install software, change targets or save the selection.
 
-If chezmoi is missing, ZBS can only show which targets exist.
+If chezmoi is missing, zbs can only show which targets exist.
 For a full comparison, first install chezmoi with `brew install chezmoi`.
 
 To see file contents, enter `./install.sh --plan --select --diff`.
@@ -180,7 +180,7 @@ Use a comma between component names. Use `all` for all components.
 
 - To preview the shell and Git, enter `./install.sh --plan --components shell,git`.
 - To install them, enter `./install.sh --apply --components shell,git`.
-  ZBS shows the changes and asks for confirmation before installation.
+  zbs shows the changes and asks for confirmation before installation.
 
 You can use `--apply` without a previous preview.
 Without `--components` or `--select`, both commands use the saved selection.
@@ -201,13 +201,13 @@ The wizard starts with the shell, Git and security checks in this case.
 - If VS Code extensions are missing, enter `./install.sh --extensions`
   in the source. Without a saved selection, add `--select`.
   Examine the missing IDs. Confirm only the extensions you want.
-  ZBS keeps your other extensions.
+  zbs keeps your other extensions.
 - If `zbs doctor` shows a difference between files, enter `chezmoi status`.
   [Compare the files](configuration.md#shared-settings) before you change them.
 
 ## Restore a backup
 
-ZBS keeps local copies of files, symbolic links and the component selection
+zbs keeps local copies of files, symbolic links and the component selection
 in `~/.config/mac-setup/backup/`. Backups can contain personal data.
 Do not publish them.
 
@@ -223,40 +223,40 @@ Do not publish them.
 To see file contents, enter `zbs restore ID --diff` with the backup ID.
 If the shell has no `zbs` command, use `./install.sh --restore` in the source.
 
-Before a restore, ZBS saves the current files in a new backup.
+Before a restore, zbs saves the current files in a new backup.
 To undo the last completed file operation, enter `zbs undo`.
 An installation with no file or selection changes keeps the previous undo point.
 The command uses the backup from immediately before that operation.
-If you changed a file later, ZBS asks before it replaces that change.
+If you changed a file later, zbs asks before it replaces that change.
 If the shell has no `zbs` command, enter `./install.sh --undo` in the source.
 If a target did not exist before installation, the preview shows `remove`.
-ZBS checks the manifest, file contents, modes and link destinations.
-ZBS cannot verify older backups without integrity data.
+zbs checks the manifest, file contents, modes and link destinations.
+zbs cannot verify older backups without integrity data.
 For a backup without `snapshot.json`, inspect the files and copy them manually.
-ZBS does not apply unverified backups.
+zbs does not apply unverified backups.
 
 Restore does not remove directories, packages, extensions or plugins.
 It does not change the Git history or the source.
 If the first installation had no previous selection, its restore sets
 `~/.config/mac-setup/components` to `inactive`.
-Keep this file. In this state, `chezmoi apply` has no ZBS targets.
-To activate ZBS again, enter `./install.sh` and select components.
+Keep this file. In this state, `chezmoi apply` has no zbs targets.
+To activate zbs again, enter `./install.sh` and select components.
 For other backups, examine `chezmoi diff` before you use `chezmoi apply`.
 
 ## If a restore stops
 
-A restore, installation or update can stop after ZBS changes some files.
-ZBS keeps the backup and a local copy of the proposed files.
+A restore, installation or update can stop after zbs changes some files.
+zbs keeps the backup and a local copy of the proposed files.
 Do not use `chezmoi apply` during recovery.
 
 1. Close applications that can change the files.
-2. Enter `zbs recover` or `./install.sh --recover` in the ZBS source.
+2. Enter `zbs recover` or `./install.sh --recover` in the zbs source.
 3. To get the files from before the restore, select **Roll back**.
    To complete the restore, select **Resume**.
    To leave recovery pending, select **Cancel**.
 4. Examine the preview. Select **Apply** and press **Enter** to confirm.
 
-If ZBS detects a later edit, save a separate copy of your work.
+If zbs detects a later edit, save a separate copy of your work.
 To keep the current files and discard the pending operation,
 enter `./install.sh --recover --dismiss`. Confirm the action.
 The backups stay available.
