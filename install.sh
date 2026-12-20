@@ -1,11 +1,6 @@
 #!/bin/bash
 set -euo pipefail
 root=$(cd "$(dirname "$0")" && pwd -P)
-case "${1:-}" in
-  --apply|--extensions)
-    [[ $(uname -s) == Darwin ]] || { echo 'macOS required.' >&2; exit 1; }
-    xcode-select -p >/dev/null 2>&1 || { echo 'Install Apple Command Line Tools first: xcode-select --install' >&2; exit 1; } ;;
-esac
 if ! command -v brew >/dev/null; then
   for prefix in /opt/homebrew /usr/local; do
     if [[ -x "$prefix/bin/brew" ]]; then eval "$("$prefix/bin/brew" shellenv bash)"; break; fi

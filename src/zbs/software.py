@@ -4,6 +4,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -11,6 +12,26 @@ from . import terminal, wizard
 from .components import GIT_IGNORE, extensions, packages
 from .snapshots import PROFILE
 from .workspace import Workspace, output
+
+
+def command_line_tools_available() -> bool:
+    if not shutil.which("xcode-select"):
+        return False
+    return (
+        subprocess.call(
+            ["xcode-select", "-p"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+        )
+        == 0
+    )
+
+
+def require_installation_host() -> None:
+    if sys.platform != "darwin":
+        raise ValueError("macOS required.")
+    if not command_line_tools_available():
+        raise ValueError(
+            "Install Apple Command Line Tools first: xcode-select --install"
+        )
 
 
 def code_cli():
@@ -96,13 +117,7 @@ def inventory(ws: Workspace, groups, names) -> Software:
         else platform.system()
     )
     terminal.row("System", f"{system} · {platform.machine()}")
-    clt = (
-        bool(shutil.which("xcode-select"))
-        and subprocess.call(
-            ["xcode-select", "-p"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
-        )
-        == 0
-    )
+    clt = command_line_tools_available()
     for label, value in (
         ("Command Line Tools", "available" if clt else None),
         ("Homebrew", shutil.which("brew")),

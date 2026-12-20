@@ -54,10 +54,16 @@ Use the root directory of the ZBS repository for these tests.
    ```
 
 2. Enter `./install.sh --check`. The test uses a temporary home directory.
+   To check only the rendered configuration, enter `./install.sh --check --render`.
+   This option skips the documentation checks and the interactive shell test.
 3. Enter `shellcheck install.sh scripts/*.sh` to examine the shell scripts.
 4. Enter `actionlint` to examine the workflows.
 5. Enter `./scripts/audit.sh --secrets` to scan this repository and its Git
    history.
+
+The checkout and the installed CLI use [the same checks](../src/zbs/check.py).
+The [Zsh script](../scripts/test-git.zsh) tests key bindings and Git commands
+in a temporary repository. The real installation test runs separately.
 
 ## Test the Python tools
 

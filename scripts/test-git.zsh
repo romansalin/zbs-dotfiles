@@ -1,5 +1,14 @@
-# Run from check.sh in a private temporary repository.
-[[ "$PWD" == */zbs.*/demo && -d .git ]] || return 1
+# Only run in the private repository created by zbs check.
+[[ "$PWD" == */zbs.*/demo && "$HOME" == "${PWD:h}/home" && -d .git ]] || return 1
+set -e
+[[ $(git branch --show-current) == main ]]
+[[ $(git config --get core.pager) == delta ]]
+[[ $(git config --get pull.ff) == only ]]
+[[ $(bindkey "^R") == *atuin-search* && $(bindkey "^T") == *fzf-file-widget* ]]
+[[ $(bindkey "^[[A") != *atuin* ]]
+[[ $PROMPT == *starship* ]]
+whence -w gl gs gco glog gadd gstash gpr gdiff groot
+
 print seed > main.txt
 ga
 gcm "Seed" >/dev/null

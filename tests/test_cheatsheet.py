@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from zbs.check import cheatsheet_rows
 from zbs.cli import COMMANDS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -12,12 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def rows():
-    page = (ROOT / "docs/keys.html").read_text()
-    entries = page.split("const entries = `", 1)[1].split("`;", 1)[0]
-    lines = [line for line in entries.splitlines() if line and not line.startswith("#")]
-    assert lines and all("|" in line for line in lines)
-    assert all(part.strip() for line in lines for part in line.split("|"))
-    return [line.split("|")[:-1] for line in lines]
+    return cheatsheet_rows(ROOT)
 
 
 @pytest.fixture
