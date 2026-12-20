@@ -212,7 +212,13 @@ class Tools:
         for root in roots:
             if root and executable(root / "bin/flutter"):
                 return root / "bin/flutter"
-        if active := command("flutter"):
+        # A launcher alone does not identify the installed SDK.
+        active = command("flutter")
+        if (
+            active
+            and "shims" not in active.parts
+            and "shims" not in active.resolve().parts
+        ):
             return active
         cache = setting("FVM_CACHE_PATH") or self.home / "fvm/versions"
         for root in (
@@ -221,7 +227,7 @@ class Tools:
         ):
             if executable(root / "bin/flutter"):
                 return root / "bin/flutter"
-        return None
+        return active
 
     @cached_property
     def toolchains(self):

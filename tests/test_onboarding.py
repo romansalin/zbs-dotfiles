@@ -642,3 +642,43 @@ def test_active_sdk_startup_consent(ws):
     assert {"web", "python", "go", "rust"} <= set(
         stacks.Tools(ws.home).shell_tools(groups)
     )
+
+
+@pytest.mark.parametrize("available", [True, False])
+def test_welcome_points_to_usable_preview(monkeypatch, capsys, available):
+    from zbs import onboarding
+
+    monkeypatch.setattr(
+        onboarding.shutil, "which", lambda name: name if available else None
+    )
+    monkeypatch.setattr(
+        onboarding.wizard, "action", lambda title, options, default: default
+    )
+
+    assert onboarding.welcome() is available
+
+    guidance = capsys.readouterr().out
+    assert ("install chezmoi first" in guidance) == (not available)
+
+
+@pytest.mark.parametrize(
+    "folder", ["fvm/versions", ".local/share/mise/installs/flutter"]
+)
+@pytest.mark.parametrize("linked", [False, True])
+def test_flutter_shim_does_not_hide_installed_sdk(ws, monkeypatch, folder, linked):
+    shim = binary(ws.home / "shims/flutter")
+    if linked:
+        (ws.home / "bin").mkdir()
+        (ws.home / "bin/flutter").symlink_to(shim)
+    else:
+        monkeypatch.setenv("PATH", str(shim.parent))
+    sdk = binary(ws.home / folder / "3/bin/flutter")
+
+    inventory = discover(ws)
+    groups = choices(ws)
+
+    assert "flutter" in inventory.weak
+    assert "flutter" in groups
+    assert stacks.Tools(ws.home).flutter == sdk
+    assert "flutter" in stacks.Tools(ws.home).exclusions(groups)
+    assert not (ws.home / "executed").exists()

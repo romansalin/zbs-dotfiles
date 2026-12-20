@@ -20,6 +20,10 @@ CHANGED = "Inputs changed. Run zbs onboard again to review the new plan."
 
 def welcome():
     terminal.title("Welcome")
+    available = shutil.which("chezmoi")
+    if not available:
+        print("  Discovery needs chezmoi for the preview.")
+        print("  Choose manual setup to install chezmoi first.")
     return (
         wizard.action(
             "Choose how to start",
@@ -27,7 +31,7 @@ def welcome():
                 ("scan", "Discover my environment"),
                 ("manual", "Choose components manually"),
             ],
-            default="scan",
+            default="scan" if available else "manual",
         )
         == "scan"
     )
@@ -313,7 +317,8 @@ def onboard(ws):
         require_installation_host()
         if not shutil.which("brew") or not shutil.which("chezmoi"):
             raise ValueError(
-                "The exact preview needs Homebrew and chezmoi. See docs/onboarding.md."
+                "The exact preview needs Homebrew and chezmoi. "
+                "For manual setup, run ./install.sh setup. See docs/onboarding.md."
             )
         installer.source_check(ws)
         if state(ws.home, [PROFILE]) != profile:
