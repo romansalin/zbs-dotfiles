@@ -162,6 +162,9 @@ def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
     run("chezmoi", "verify", *paths)
 
 
+PROTECTED_GIT = r"^(user\.(name|email)|core\.excludesfile|include(if\..*)?\.path)$"
+
+
 def check_git_config(ws: Workspace):
     """Do not overwrite existing local author settings or exclusion rules."""
     config = safe(ws.home, ".config/git/config")
@@ -179,7 +182,7 @@ def check_git_config(ws: Workspace):
                 "--no-includes",
                 "-z",
                 "--get-regexp",
-                r"^(user\.(name|email)|core\.excludesfile|include(if\..*)?\.path)$",
+                PROTECTED_GIT,
             ],
             env=git_environment(),
             stdout=subprocess.PIPE,
@@ -304,7 +307,7 @@ def prepare_plan(
             preferences.stage(folder)
         after.update(state(folder, [*sources, *personal]))
         changes = preview(ws.home, folder, before, after, detail)
-    previous = last(ws.home).get("files", {})
+    previous = recovery.applied_files(ws, last(ws.home))
     edits = [
         k
         for k in sources
@@ -423,18 +426,34 @@ def install_packages(plan):
         with tempfile.TemporaryDirectory(prefix="zbs-brew-") as tmp:
             brewfile = Path(tmp) / "Brewfile"
             brewfile.write_text("\n".join(plan.software.brewfile) + "\n")
-            quiet = subprocess.DEVNULL if plan.local.packages else None
-            run(
-                "brew",
-                "bundle",
-                "install",
-                "--no-upgrade",
-                f"--file={brewfile}",
-                cwd=tmp,
-                env=brew_environment(),
-                stdout=quiet,
-                stderr=quiet,
+            private = any(
+                f'{kind} "{name}"' in plan.software.brewfile
+                for kind, name in plan.local.packages
             )
+            if private:
+                print(
+                    "Installing Homebrew packages. Output hidden for personal entries."
+                )
+            quiet = subprocess.DEVNULL if private else None
+            try:
+                run(
+                    "brew",
+                    "bundle",
+                    "install",
+                    "--no-upgrade",
+                    f"--file={brewfile}",
+                    cwd=tmp,
+                    env=brew_environment(),
+                    stdout=quiet,
+                    stderr=quiet,
+                )
+            except subprocess.CalledProcessError as exc:
+                if not private:
+                    raise
+                raise ValueError(
+                    f"Homebrew failed (exit {exc.returncode}). Check brew doctor and "
+                    "packages.txt privately. Run zbs plan to see what is still missing."
+                ) from None
     if "rust" in plan.groups:
         os.environ["PATH"] = (
             output(

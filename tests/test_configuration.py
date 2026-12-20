@@ -195,3 +195,97 @@ def test_personal_sync_rejects_same_key_conflict(setup):
     assert "Conflicting pending settings" in preview
     assert private.read_text() == '{"editor.fontSize":18}'
     assert json.loads(live.read_bytes()) == data
+
+
+@pytest.mark.parametrize("step", ["repeat", "undo", "reinstall", "legacy"])
+def test_sync_tracks_verified_editor_baseline(setup, step):
+    cmd, home, _, _ = setup
+    path = home / VSCODE
+    local = home / DIRECTORY / "vscode.json"
+    if step == "repeat":
+        prefs = json.loads(path.read_bytes())
+        prefs["editor.fontSize"] = 17
+        path.write_text(json.dumps(prefs, indent=2, ensure_ascii=False) + "\n")
+        cmd("./install.sh", "sync", "vscode", answer="personal\ny\n")
+    elif step == "undo":
+        (home / ".zshrc").write_text("# changed\n")
+        cmd("./install.sh", "sync", "shell", answer="apply\ny\n")
+        cmd("./install.sh", "undo", answer="y\n")
+    else:
+        record = s.last(home)
+        record.pop("applied")
+        s.atomic_json(home / s.LAST, record)
+        if step == "reinstall":
+            cmd("./install.sh", "apply", answer="y\n")
+    previous = s.last(home)
+    data = json.loads(path.read_bytes())
+    data["editor.fontSize"] = 18
+    path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
+
+    cmd("./install.sh", "sync", "vscode", answer="personal\ny\ny\n")
+
+    assert json.loads(local.read_bytes())["editor.fontSize"] == 18
+    assert s.last(home)["applied"][VSCODE] == s.fingerprint(path)
+    assert s.last(home)["backup"] == previous["backup"]
+    assert s.last(home)["files"] == previous["files"]
+    if step == "undo":
+        assert (home / ".zshrc").read_text() == "# changed\n"
+        assert not cmd("chezmoi", "diff", path)
+    else:
+        assert not cmd("chezmoi", "diff", "--include=files,symlinks")
+
+
+@pytest.mark.parametrize("file", ["config", "aliases.gitconfig"])
+@pytest.mark.parametrize(
+    "entry",
+    [
+        "[include]\n path = company.gitconfig",
+        "[user]\n name = Private",
+        "[core]\n excludesFile = mine",
+    ],
+)
+def test_protected_git_sections_stay_in_place(setup, file, entry):
+    cmd, home, _, _ = setup
+    target = home / ".config/git" / file
+    with target.open("a") as stream:
+        stream.write(entry + "\n")
+    before = target.read_bytes()
+
+    result = cmd(
+        "./install.sh", "sync", "git", answer="personal\ny\ny\n", success=False
+    )
+
+    assert "Git" in result and "Private" not in result
+    assert target.read_bytes() == before
+    assert not (home / DIRECTORY / "git.config").exists()
+
+
+def test_comment_is_not_an_active_personal_alias(setup):
+    cmd, home, _, _ = setup
+    local = home / DIRECTORY / "shell.zsh"
+    local.parent.mkdir()
+    alias = "alias xx='git status'\n"
+    local.write_text("# " + alias)
+    target = home / ".config/zsh/aliases.zsh"
+    original = target.read_text()
+    target.write_text(original + alias)
+
+    cmd("./install.sh", "sync", "shell", answer="personal\ny\ny\n")
+
+    assert local.read_text().splitlines()[-1] == alias.strip()
+    assert target.read_text() == original
+
+
+def test_save_personal_git_alias(setup):
+    cmd, home, _, _ = setup
+    target = home / ".config/git/config"
+    original = target.read_bytes()
+    addition = "[alias]\n    mine = status\n"
+    with target.open("a") as stream:
+        stream.write(addition)
+
+    cmd("./install.sh", "sync", "git", answer="personal\ny\ny\n")
+
+    assert (home / DIRECTORY / "git.config").read_text() == addition
+    assert cmd("git", "config", "--get", "alias.mine") == "status"
+    assert target.read_bytes() == original

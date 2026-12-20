@@ -86,6 +86,8 @@ def last(home):
     if not path.exists() and not path.is_symlink():
         return {}
     data = read_json(path)
+    if not isinstance(data.get("applied", {}), dict):
+        raise ValueError("Invalid applied file record.")
     if not isinstance(data.get("origins"), dict) or not isinstance(
         data.get("files"), dict
     ):
@@ -113,13 +115,19 @@ def backup(home, before, reason):
     if state(folder, before) != before:
         raise ValueError("Backup verification failed. No targets changed.")
     (folder / "manifest.txt").write_text("\n".join(before) + "\n")
+    previous = last(home)
     (folder / "snapshot.json").write_text(
         json.dumps(
             {
                 "version": 1,
                 "reason": reason,
                 "files": before,
-                "origins": last(home).get("origins", {}),
+                "origins": previous.get("origins", {}),
+                "applied": {
+                    key: value
+                    for key, value in previous.get("applied", {}).items()
+                    if key in before
+                },
             },
             indent=2,
         )
@@ -227,6 +235,7 @@ def load(folder, allowed):
             data.get("version") != 1
             or data.get("files") != saved
             or not isinstance(data.get("origins", {}), dict)
+            or not isinstance(data.get("applied", {}), dict)
         ):
             raise ValueError("Backup is damaged or incomplete.")
         return saved, data

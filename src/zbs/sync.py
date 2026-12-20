@@ -7,6 +7,7 @@ import os
 import re
 import shlex
 import shutil
+import subprocess
 import tempfile
 from collections import Counter
 from dataclasses import replace
@@ -16,7 +17,7 @@ from . import recovery, wizard
 from . import snapshots as s
 from .components import check_exports, extensions, packages, selected
 from .configuration import LABELS, VSCODE, difference, owners, plan
-from .installer import check_git_config, install, source_check
+from .installer import PROTECTED_GIT, check_git_config, install, source_check
 from .local import (
     DIRECTORY,
     Local,
@@ -28,7 +29,7 @@ from .local import (
 )
 from .migrations import history
 from .software import require_installation_host
-from .workspace import Workspace, output, run
+from .workspace import Workspace, git_environment, output, run
 
 PERSONAL = {
     "vscode": "vscode.json",
@@ -132,7 +133,7 @@ def delta(base, live, expected):
 
 
 def vscode_delta(p, expected, actual):
-    applied = s.last(p.ws.home).get("applied", {}).get(VSCODE)
+    applied = recovery.applied_files(p.ws, s.last(p.ws.home)).get(VSCODE)
     desired = settings(expected)
     base = desired
     if applied != p.after[VSCODE]:
@@ -232,12 +233,36 @@ def extract(p, names, shared):
                 ".config/git/config",
                 ".config/git/aliases.gitconfig",
             ) and addition.lstrip().startswith("["):
+                # Moving a relative include changes its meaning. Check both
+                # Git sources before writing any personal file.
+                probe = subprocess.run(
+                    [
+                        "git",
+                        "config",
+                        "--file",
+                        "-",
+                        "--no-includes",
+                        "--get-regexp",
+                        PROTECTED_GIT,
+                    ],
+                    input=addition.encode(),
+                    env=git_environment(),
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+                if probe.returncode != 1:
+                    raise ValueError(
+                        "Review Git identity, excludes and includes manually before sync."
+                    )
                 dest = "git.config"
             else:
                 raise ValueError(MANUAL)
             prior = result.get(dest, files[dest] or b"")
-            if addition.strip().encode() in prior:
-                raise ValueError("Already saved. Apply the shared configuration.")
+            block = addition.strip("\n").encode()
+            if not block.strip() or b"\n" + block + b"\n" in b"\n" + prior + b"\n":
+                raise ValueError(
+                    "Possible duplicate. Review your personal file with zbs edit."
+                )
             result[dest] = prior + (b"\n" if prior else b"") + addition.encode()
             print(f"~/{name} → ~/{DIRECTORY}/{dest}")
         if shared:
@@ -268,7 +293,7 @@ def apply(p, names):
             {n: p.after[n] for n in names},
             s.last(home).get("origins", {}),
             applied={
-                **s.last(home).get("applied", {}),
+                **recovery.applied_files(p.ws, s.last(home)),
                 **{n: p.after[n] for n in names},
             },
         )
@@ -299,17 +324,18 @@ def save(p, names, shared):
                 root, folder, relative, old="current", new="proposed", private=shared
             )
         before = s.state(root, paths)
+        desired = s.state(folder, paths)
         if not shared:
             Local.load(folder)
         if not wizard.confirm("Save these changes?", "Save"):
             return False
         p.verify()
+        if s.state(folder, paths) != desired or s.state(root, paths) != before:
+            raise ValueError("Files changed. Preview again.")
         if not shared:
             ensure_directory(home)
         for name in paths:
-            recovery._write(
-                root, folder, name, before[name], s.fingerprint(folder / name)
-            )
+            recovery._write(root, folder, name, before[name], desired[name])
     print(
         "Saved. Review shared edits with git diff."
         if shared
@@ -342,6 +368,16 @@ def sync(ws, component=None):
             apply(p, names)
         elif save(p, names, direction == "shared") and direction == "personal":
             with plan(ws) as refreshed:
+                # A saved editor change can match the render byte for byte.
+                # Record that agreement even when there is no file to apply.
+                if VSCODE in names and VSCODE not in refreshed.changes:
+                    refreshed.verify()
+                    previous = s.last(ws.home)
+                    applied = recovery.applied_files(ws, previous)
+                    applied[VSCODE] = refreshed.after[VSCODE]
+                    s.atomic_json(
+                        s.safe(ws.home, s.LAST), dict(previous, applied=applied)
+                    )
                 apply(refreshed, [n for n in names if n in refreshed.changes])
 
 

@@ -117,3 +117,19 @@ def test_interrupt_chezmoi_during_file_change(mac, operation, mode):
         assert "approved change" in (home / ".zprofile").read_text()
         assert cmd("chezmoi", "verify", "--include=files,symlinks") == ""
         assert snapshots.last(home)["backup"] != prior["backup"]
+
+
+def test_private_homebrew_error_is_actionable(mac):
+    cmd, home, _, _ = mac
+    local = home / ".config/zbs/local"
+    local.mkdir(parents=True)
+    (local / "packages.txt").write_text("brew private-tool")
+    fail_tool(home.parent / "bin", "brew")
+
+    report = cmd(
+        "./install.sh", "apply", "--components", "shell", answer="y\n", success=False
+    )
+
+    assert "Homebrew failed (exit 37)" in report
+    assert "zbs plan" in report and "private-tool" not in report
+    assert not (home / snapshots.PROFILE).exists()
