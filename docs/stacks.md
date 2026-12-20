@@ -2,10 +2,14 @@
 
 [Installation](install.md#choose-components) · [Editors](configuration.md#editor-and-tools) · [Updates](maintenance.md)
 
+[Containers](#containers) · [Web](#web) · [Python](#python) · [Go](#go) ·
+[Rust](#rust) · [C++](#c-with-cmake) · [Ruby](#ruby) · [iOS](#ios) ·
+[Android](#android) · [JVM](#jvm) · [Flutter](#flutter)
+
 Use `zbs plan --select` to preview a selection. Use `zbs setup` to install it.
 Each stack works with the base shell. Choose `vscode` or `nvim` separately.
-The preview lists software that zbs will install and explains each skipped
-package. The full Brewfile is a catalog. Running it directly bypasses these
+The preview lists the software to install and explains which existing
+tools zbs can reuse. The full Brewfile is a catalog. Running it directly bypasses these
 checks and can install a second SDK.
 
 After setup, open a new terminal tab and run `zbs doctor`. Use
@@ -13,6 +17,104 @@ After setup, open a new terminal tab and run `zbs doctor`. Use
 optional tool or manual step. **REVIEW** and **INCOMPLETE** affect the exit
 status. The checks find local tools. They cannot verify that a project's
 dependencies, target platform or licenses are ready.
+
+Run project commands in a trusted checkout. Installing dependencies,
+building and testing can download packages and execute project code.
+For other components, see the [shell guide](guide.md#use-the-terminal),
+[Git](git.md), [security tools](security.md) and the
+[assistant skill](configuration.md#coding-assistants).
+The [base VS Code extensions](configuration.md#project-tools) include
+SQLTools and drivers for SQLite, MySQL and PostgreSQL. Configure your
+connections locally.
+
+## Containers
+
+Select `containers` for Docker CLI and Compose. Add `vscode` for Container
+Tools. Supply your own container runtime. zbs does not install Docker Desktop
+or start an engine.
+
+1. Run `docker context show` to check the active context.
+2. Run `zbs doctor --deep` to check Compose and the local engine.
+   The check skips connections to remote engines. See
+   [container diagnostics](install.md#containers) for the result codes.
+3. In a project with a Compose file, run `docker compose config --services`
+   to list services without starting them. If the report shows the standalone
+   command, use `docker-compose config --services`.
+
+## Web
+
+Select `web` for Node.js. With `vscode`, zbs adds ESLint, Prettier and
+Tailwind CSS IntelliSense. Prettier is the default formatter for JavaScript,
+TypeScript, JSX, TSX, HTML, CSS and SCSS.
+
+1. Check `node --version` against the project's requirements. The Homebrew
+   package does not select a version from `.nvmrc` or `.node-version`.
+2. Check the package manager in `package.json` and the project lockfile.
+   Use that package manager to install the project dependencies.
+3. For an npm project, run `npm run` to list scripts. Use `npm test` if the
+   project defines a test script.
+
+## Python
+
+Select `python` for Homebrew Python, uv and Ruff. With `vscode`, zbs adds
+Python environment selection, Pylance, debugging, Ruff and Black. Black is
+the default formatter.
+
+1. Check `python3 --version` and the Python requirements in `pyproject.toml`.
+   Use the project's environment manager.
+2. In a uv project with a committed `uv.lock`, run
+   [`uv sync --locked`](https://docs.astral.sh/uv/concepts/projects/sync/)
+   to prepare the environment. If the lockfile is stale, check the project
+   instructions before updating it.
+3. Select the project interpreter in VS Code. For a project that specifies
+   Ruff, run `uv run --locked ruff check .` in the synced uv environment.
+
+## Go
+
+Select `go` for Go, the gopls language server and the Delve debugger
+(`dlv`). Add `vscode` for the Go extension and its formatter.
+
+1. Run `go version`. Check the `go` and `toolchain` directives in `go.mod`
+   and any active `go.work` file.
+2. From the module directory, run
+   [`go test ./...`](https://go.dev/doc/tutorial/add-a-test) to test its packages.
+3. If the editor cannot find a tool, check `gopls version` and `dlv version`
+   in the terminal you use to open the project.
+
+## Rust
+
+Select `rust` for rustup and the stable toolchain. The installer requests
+the default profile with Clippy and rustfmt, plus `rust-src` and
+`rust-analyzer`. It sets stable as the default only if `rustup default` fails. With `vscode`, zbs adds
+rust-analyzer and CodeLLDB.
+
+1. In the project directory, run `rustup show active-toolchain`. Check any
+   [toolchain override](https://rust-lang.github.io/rustup/overrides.html)
+   in `rust-toolchain.toml` or `rust-toolchain`.
+2. Run [`cargo check`](https://doc.rust-lang.org/cargo/commands/cargo-check.html)
+   in the directory with `Cargo.toml`. Follow the project's instructions for
+   features and targets.
+3. If `zbs doctor --deep` reports a toolchain mismatch, use
+   `command -v rustc` and `command -v cargo` to check PATH. The shared
+   shell settings append the Homebrew rustup directory to your existing PATH.
+
+## C++ with CMake
+
+Select `cpp` for CMake and Ninja. Apple Command Line Tools or Xcode
+supply Clang. With `vscode`, zbs adds C/C++, CMake Tools and CodeLLDB.
+The Rust and C++ components share one CodeLLDB installation.
+
+1. Check `clang++ --version`, `cmake --version` and `ninja --version`.
+2. If the project supplies `CMakePresets.json`, run `cmake --list-presets`
+   and follow the project's configure and build instructions.
+3. For a project with a top-level `CMakeLists.txt` and no required preset,
+   choose an unused build directory. For example, configure and build with
+   [CMake](https://cmake.org/cmake/help/latest/manual/cmake.1.html) and Ninja.
+
+   ```sh
+   cmake -S . -B build -G Ninja
+   cmake --build build
+   ```
 
 ## Ruby
 

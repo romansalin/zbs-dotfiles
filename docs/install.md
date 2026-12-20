@@ -86,12 +86,12 @@ After installation, the wizard starts with your saved selection.
 | `security` | Gitleaks and OSV-Scanner |
 | `vscode` | VS Code, settings and a base set of extensions |
 | `nvim` | Neovim, LazyVim and Mason |
-| `containers` | [Docker CLI and Compose](#containers) |
-| `web` | Node.js and web tools |
-| `python` | Python, uv and Ruff |
-| `go` | Go, gopls and Delve |
-| `rust` | Rust stable and components |
-| `cpp` | CMake and Ninja |
+| `containers` | [Docker CLI and Compose](stacks.md#containers) |
+| `web` | [Node.js and web tools](stacks.md#web) |
+| `python` | [Python, uv and Ruff](stacks.md#python) |
+| `go` | [Go, gopls and Delve](stacks.md#go) |
+| `rust` | [Rust stable and components](stacks.md#rust) |
+| `cpp` | [CMake and Ninja](stacks.md#c-with-cmake) |
 | `ruby` | [rbenv and ruby-build](stacks.md#ruby) or your current manager |
 | `ios` | [Swift tools and Xcode checks](stacks.md#ios) |
 | `android` | [Android Studio and Platform Tools](stacks.md#android) |

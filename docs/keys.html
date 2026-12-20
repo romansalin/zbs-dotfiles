@@ -105,6 +105,21 @@ docker context show|Show the active Docker context
 docker compose version|docker-compose version|Check the Compose plugin or standalone command
 docker compose config --services|docker-compose config --services|List services in the current project
 
+#Development · Web, Python and Go
+zbs plan --components web,python,containers|Preview a web app with Python and Docker tools
+node --version|Check the Node.js version
+npm run|List scripts in the current npm project
+uv sync --locked|Sync the trusted Python project from its uv lockfile
+zbs plan --components go,containers|Preview a Go service with Docker tools
+go test ./...|Run tests in a trusted Go module
+
+#Development · Rust and C++
+zbs plan --components rust,cpp|Preview the Rust and C++ components
+rustup show active-toolchain|Show the Rust toolchain selected in this directory
+cargo check|Check a trusted Rust project
+clang++ --version|Check the C++ compiler
+cmake --list-presets|List CMake configure presets
+
 #Development · Ruby and JVM
 zbs plan --components ruby,jvm|Preview the Ruby and JVM components
 rbenv version|Check the Ruby selected for this directory

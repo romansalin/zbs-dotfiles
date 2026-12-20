@@ -39,9 +39,17 @@ Enter `cd -` to return to the previous directory.
 
 ## Set up a development stack
 
-Use `zbs plan --components ios,android,flutter` for a mobile preview or
-`zbs plan --components ruby,jvm` for a backend preview. Each preview
-includes the shell. Use `zbs setup` to select the tools you want to keep.
+Choose a preview for your project. Each preview includes the shell.
+
+| Project | Preview |
+| --- | --- |
+| Web app with a Python service | `zbs plan --components web,python,containers` |
+| Go service | `zbs plan --components go,containers` |
+| Rust and C++ | `zbs plan --components rust,cpp` |
+| Ruby and JVM services | `zbs plan --components ruby,jvm` |
+| Mobile app | `zbs plan --components ios,android,flutter` |
+
+Use `zbs setup` to select the tools you want to keep.
 Read the [stack instructions](stacks.md) for project versions, SDKs and
 licenses. Run `zbs doctor --deep` to check the selected tools.
 
