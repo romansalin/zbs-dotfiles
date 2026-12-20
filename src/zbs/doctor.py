@@ -3,9 +3,10 @@
 import os
 import shutil
 import subprocess
+from itertools import chain
 from pathlib import Path
 
-from . import diagnostics
+from . import diagnostics, stack_checks
 from .components import extensions, selected
 from .snapshots import PROFILE, safe
 from .software import code_cli, existing_extensions
@@ -86,10 +87,12 @@ def doctor(ws: Workspace, deep=False) -> int:
     issues = list(problems(ws, groups))
     for message in issues:
         print(f"  !  {message}")
+    rows = stack_checks.checks(ws, groups, deep, read)
     if deep:
-        for name, status, message in diagnostics.checks(ws, groups):
-            print(f"  {status:<10} {name:<19} {message}", flush=True)
-            if status != "PASS":
-                issues.append(name)
+        rows = chain(rows, diagnostics.checks(ws, groups))
+    for name, status, message in rows:
+        print(f"  {status:<10} {name:<19} {message}", flush=True)
+        if status not in ("PASS", "INFO"):
+            issues.append(name)
     print(f"{len(issues)} item(s) to review." if issues else "All checks passed.")
     return int(bool(issues))

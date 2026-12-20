@@ -105,6 +105,22 @@ docker context show|Show the active Docker context
 docker compose version|docker-compose version|Check the Compose plugin or standalone command
 docker compose config --services|docker-compose config --services|List services in the current project
 
+#Development · Ruby and JVM
+zbs plan --components ruby,jvm|Preview the Ruby and JVM components
+rbenv version|Check the Ruby selected for this directory
+rbenv which ruby|Locate the selected Ruby before using Bundler
+sdk current java|Check Java in SDKMAN
+./gradlew test|Run a trusted Gradle project’s tests with its wrapper
+./mvnw test|Run a trusted Maven project’s tests with its wrapper
+
+#Development · iOS, Android and Flutter
+zbs plan --components ios,android,flutter|Preview the mobile components
+xcode-select -p|Show the active developer directory
+xcrun simctl list devices available|List available simulator devices
+command -v adb|Locate Android Debug Bridge on PATH without starting it
+flutter doctor -v|Initialize Flutter and check target platforms and devices
+dart devtools|Start Dart and Flutter DevTools
+
 #Git · review
 g|Run Git from Zsh
 gs|git st|git s|Show Git status
@@ -231,8 +247,8 @@ zbs undo|Preview a reversal of the last file change
 zbs recover|Resume or roll back a restore
 
 #zbs · health
-zbs doctor|Check the setup
-zbs doctor --deep|Check tools, fonts, plugin versions and the selected local Docker engine
+zbs doctor|Check selected tools, SDK paths and JAVA_HOME
+zbs doctor --deep|Check tools, iOS simulators, fonts, plugins and the selected local Docker engine
 zbs audit|Audit the Mac and zbs
 zbs audit --secrets|Scan zbs files and Git history offline
 zbs audit --json|Get the full audit as JSON

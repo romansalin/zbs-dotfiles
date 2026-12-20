@@ -46,7 +46,7 @@ def test_every_component_combination(ws):
                 assert any(p == path or p.startswith(path + "/") for p in files) == (
                     name in wanted
                 )
-            for package in spec.get("packages", []):
+            for package in [*spec.get("packages", []), *spec.get("casks", {})]:
                 assert (package in tools) == (name in wanted)
             for ext in spec.get("extensions", []):
                 assert (ext in ids) == ("vscode" in wanted and name in wanted)
@@ -65,6 +65,11 @@ def test_every_component_combination(ws):
         "go",
         "rust",
         "cpp",
+        "ruby",
+        "ios",
+        "android",
+        "jvm",
+        "flutter",
         "ai",
     ],
 )
@@ -81,7 +86,9 @@ def test_shell_excludes_optional_components(ws, name):
     )
 
 
-@pytest.mark.parametrize("name", ["web", "go", "python", "rust", "cpp"])
+@pytest.mark.parametrize(
+    "name", ["web", "go", "python", "rust", "cpp", "ruby", "ios", "jvm", "flutter"]
+)
 def test_extensions_follow_language_selection(ws, name):
     groups = selected(ws, f"vscode,{name}")
 

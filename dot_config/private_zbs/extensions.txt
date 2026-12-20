@@ -2,6 +2,8 @@ alefragnani.project-manager
 bradlc.vscode-tailwindcss
 catppuccin.catppuccin-vsc
 charliermarsh.ruff
+dart-code.dart-code
+dart-code.flutter
 davidanson.vscode-markdownlint
 dbaeumer.vscode-eslint
 eamodio.gitlens
@@ -26,8 +28,11 @@ pkief.material-icon-theme
 redhat.vscode-xml
 redhat.vscode-yaml
 rust-lang.rust-analyzer
+shopify.ruby-lsp
+swiftlang.swift-vscode
 tamasfe.even-better-toml
 timonwong.shellcheck
 usernamehw.errorlens
 vadimcn.vscode-lldb
+vscjava.vscode-java-pack
 yzhang.markdown-all-in-one

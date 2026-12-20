@@ -37,6 +37,14 @@ To select a directory that you used before, enter `zi`.
 For a known path, enter `z` and part of its name, for example `z zbs`.
 Enter `cd -` to return to the previous directory.
 
+## Set up a development stack
+
+Use `zbs plan --components ios,android,flutter` for a mobile preview or
+`zbs plan --components ruby,jvm` for a backend preview. Each preview
+includes the shell. Use `zbs setup` to select the tools you want to keep.
+Read the [stack instructions](stacks.md) for project versions, SDKs and
+licenses. Run `zbs doctor --deep` to check the selected tools.
+
 ## Find a shortcut
 
 The cheatsheet lists all zbs shell aliases, public functions, Git aliases and

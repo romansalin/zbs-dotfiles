@@ -1,0 +1,23 @@
+{{- $file := joinPath .chezmoi.homeDir ".config/zbs/components" -}}
+{{- $groups := list -}}
+{{- if stat $file }}{{ $groups = include $file | trim | splitList "," }}{{ end -}}
+-- Use existing language servers. Leave SDKs and gems to the project.
+local servers = {}
+{{ if has "ruby" $groups -}}
+if vim.fn.executable("ruby-lsp") == 1 then
+  servers.ruby_lsp = { mason = false }
+end
+{{ end -}}
+{{ if has "ios" $groups -}}
+if vim.fn.executable("sourcekit-lsp") == 1 then
+  servers.sourcekit = { mason = false, filetypes = { "swift" } }
+end
+{{ end -}}
+{{ if has "flutter" $groups -}}
+if vim.fn.executable("dart") == 1 and vim.fn.executable("flutter") == 1 then
+  servers.dartls = { mason = false }
+end
+{{ end -}}
+return {
+  { "neovim/nvim-lspconfig", opts = { servers = servers } },
+}

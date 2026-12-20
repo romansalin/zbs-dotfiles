@@ -562,3 +562,42 @@ def test_install_verifies_original_pins_before_mason(mac, fault):
     assert message in report
     assert "--restore zbs." in report
     assert "MasonInstall" not in (home / "tools.log").read_text()
+
+
+def test_stack_reinstall_and_undo(mac, mac_env):
+    cmd, home, _, _ = mac
+    tools = home.parent / "bin"
+    for tool in ("adb", "ruby", "java", "javac", "flutter", "dart", "gem", "gradlew"):
+        path = tools / tool
+        path.write_text('#!/bin/sh\necho invoked >> "$HOME/unexpected"\nexit 1\n')
+        path.chmod(0o755)
+    mac_env["JAVA_HOME"] = str(tools.parent)
+    local = home / ".config/zsh/local.zsh"
+    local.parent.mkdir(parents=True)
+    local.write_text("# personal\n")
+    choice = "ruby,ios,android,jvm,flutter"
+    flags = ("--components", choice)
+
+    cmd("./install.sh", "--apply", *flags, answer="y\n")
+    cmd("./install.sh", "--apply", answer="y\n")
+
+    bundle = (home / "bundle").read_text()
+    assert 'brew "swiftformat"' in bundle
+    for package in (
+        "openjdk",
+        "rbenv",
+        "ruby-build",
+        "android-platform-tools",
+        "flutter",
+    ):
+        assert package not in bundle
+    assert (home / zbs.PROFILE).read_text().strip() == "shell," + choice
+    assert not (home / "unexpected").exists()
+    assert "code --install-extension" not in (home / "tools.log").read_text()
+    assert local.read_text() == "# personal\n"
+
+    cmd("./install.sh", "--undo", answer="y\n")
+
+    assert (home / zbs.PROFILE).read_text().strip() == "inactive"
+    assert local.read_text() == "# personal\n"
+    assert (home / ".zshrc").read_text() == "# initial\n"

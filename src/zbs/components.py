@@ -4,6 +4,7 @@ import re
 
 from . import terminal, wizard
 from .snapshots import INACTIVE, PROFILE, safe
+from .stacks import STACKS
 from .workspace import Workspace
 
 GIT_IGNORE = ".config/git/ignore"
@@ -37,7 +38,10 @@ def selected(ws: Workspace, value=None, menu=False):
     if value is None:
         if saved == INACTIVE:
             return []
-        value = saved if saved is not None else "all"
+        if saved is None:
+            # Keep the legacy CLI default without opting into new SDK downloads.
+            return [name for name in ws.components if name not in STACKS]
+        value = saved
     if value == "all":
         return list(ws.components)
     requested = {item.strip() for item in value.split(",")}

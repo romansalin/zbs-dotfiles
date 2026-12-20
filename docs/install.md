@@ -92,6 +92,11 @@ After installation, the wizard starts with your saved selection.
 | `go` | Go, gopls and Delve |
 | `rust` | Rust stable and components |
 | `cpp` | CMake and Ninja |
+| `ruby` | [rbenv and ruby-build](stacks.md#ruby) or your current manager |
+| `ios` | [Swift tools and Xcode checks](stacks.md#ios) |
+| `android` | [Android Studio and Platform Tools](stacks.md#android) |
+| `jvm` | [JDK discovery and OpenJDK fallback](stacks.md#jvm) for Java and Kotlin |
+| `flutter` | [Flutter SDK with Dart and DevTools](stacks.md#flutter) |
 | `ai` | Shared skill for Codex and Claude Code |
 
 If you select VS Code, the installer includes extensions for the selected
@@ -110,7 +115,8 @@ You can [change the selection](maintenance.md#change-the-selection) later.
 3. In the options for `btop`, select **Mocha**.
 4. If you selected Git, [set the Git author](#set-the-git-author).
 5. Enter `zbs doctor`.
-6. Make sure that the last line shows `All checks passed.`
+6. Complete the [manual platform steps](stacks.md) for the selected tools.
+7. Repeat `zbs doctor`. Check for `All checks passed.` and read any **INFO** rows.
 
 ## Check installed tools
 
@@ -203,7 +209,8 @@ Use a comma between component names. Use `all` for all components.
 You can use `--apply` without a previous preview.
 Without `--components` or `--select`, both commands use the saved selection.
 This also applies to `zbs plan` in Zsh.
-If there is no saved selection, these commands use **all components**.
+Without a saved selection, these commands use the v0.2.0 components.
+Select `ruby`, `ios`, `android`, `jvm` and `flutter` explicitly or use `all`.
 The wizard starts with the shell, Git and security checks in this case.
 
 ## Installation problems

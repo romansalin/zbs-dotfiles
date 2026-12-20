@@ -75,6 +75,11 @@ The project settings control automatic formatting when you save a file.
 | Go | Go, gopls, Delve |
 | C++ | Apple Clang, CMake Tools, Ninja |
 | Rust | Rust stable, rust-analyzer, Clippy, rustfmt, CodeLLDB |
+| [Ruby](stacks.md#ruby) | Ruby LSP, project Bundler and RuboCop |
+| [iOS](stacks.md#ios) | Swift, SwiftFormat, xcbeautify and SwiftLint with Xcode |
+| [Android](stacks.md#android) | Android Studio, SDK Platform Tools and project Kotlin |
+| [JVM](stacks.md#jvm) | Java, Kotlin builds and Extension Pack for Java |
+| [Flutter](stacks.md#flutter) | Flutter and Dart extensions, SDK DevTools |
 | SQL | SQLTools and drivers for SQLite, MySQL and PostgreSQL |
 | Containers | Docker CLI, Compose and Container Tools with VS Code |
 | Infrastructure | GitHub Actions, ShellCheck, YAML |
@@ -87,6 +92,11 @@ The project settings control automatic formatting when you save a file.
 - For SQL, configure each connection locally.
   zbs supplies no database servers or passwords.
 - If you use containers, install a container runtime.
+
+With `nvim`, the installer renders `~/.config/nvim/lua/plugins/languages.lua`.
+For the selected stacks, LazyVim uses existing Ruby LSP, SourceKit-LSP
+(Swift files) and Dart language server commands on PATH. Start Neovim
+from the project environment. These servers use no additional Mason packages.
 
 ### VS Code settings
 

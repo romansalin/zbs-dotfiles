@@ -11,6 +11,7 @@ from pathlib import Path
 from . import terminal, wizard
 from .components import GIT_IGNORE, extensions, packages
 from .snapshots import PROFILE
+from .stacks import Tools
 from .workspace import Workspace, output
 
 
@@ -147,7 +148,10 @@ def inventory(ws: Workspace, groups, names) -> Software:
                     "  VS Code settings will be regenerated for the selected languages."
                 )
     terminal.section("Software")
-    catalog = tuple(packages(ws, groups))
+    skip = Tools(ws.home).exclusions(groups)
+    for package, reason in skip.items():
+        terminal.row(f"Skip {package}", reason)
+    catalog = [entry for entry in packages(ws, groups) if entry[1] not in skip]
     brewfile = []
     prefix = Path(output("brew", "--prefix", env=env)) if shutil.which("brew") else None
     for kind, option in (("brew", "--formula"), ("cask", "--cask")):
@@ -168,6 +172,21 @@ def inventory(ws: Workspace, groups, names) -> Software:
         terminal.count(label, len(new), len(items) - len(new))
         if new:
             terminal.row("To install", ", ".join(new))
+    for group, note in (
+        (
+            "ruby",
+            "Choose the project Ruby and Bundler manually. No gems or Ruby defaults.",
+        ),
+        ("ios", "Install Xcode and simulator runtimes manually."),
+        ("android", "Use Studio's SDK Manager for platforms, licenses and emulators."),
+        ("jvm", "Keep JAVA_HOME and project Kotlin, Gradle and Maven versions."),
+        (
+            "flutter",
+            "Use the SDK's Dart and DevTools. Set up target platforms separately.",
+        ),
+    ):
+        if group in groups:
+            terminal.row(group, note)
     missing = preview_extensions(extensions(ws, groups))
     if "rust" in groups:
         terminal.row("Rust", "Stable toolchain and components")
