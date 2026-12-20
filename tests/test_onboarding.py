@@ -577,3 +577,68 @@ def test_onboard_review_hides_existing_personal_software(ws, monkeypatch, capsys
     report = capsys.readouterr().out
     assert "fzf" in report and "redhat.vscode-yaml" in report
     assert "personal-pkg" not in report and "private.tool" not in report
+
+
+def test_managed_sdk_recommendations_and_installation_agree(ws):
+    root = ws.home / ".local/share/mise/installs"
+    for path in (
+        "ruby/3/bin/ruby",
+        "java/21/bin/java",
+        "java/21/bin/javac",
+        "flutter/3/bin/flutter",
+    ):
+        binary(root / path)
+
+    groups = choices(ws)
+    skip = stacks.Tools(ws.home).exclusions(groups)
+
+    assert {"ruby", "jvm", "flutter"} <= groups
+    assert {"rbenv", "ruby-build", "openjdk@21", "flutter"} <= skip.keys()
+
+
+def test_fvm_cache_avoids_another_sdk(ws, monkeypatch):
+    cache = ws.home / "custom-cache"
+    monkeypatch.setenv("FVM_CACHE_PATH", str(cache))
+    binary(cache / "3/bin/flutter")
+
+    groups = choices(ws)
+
+    assert "flutter" in groups
+    assert "flutter" in stacks.Tools(ws.home).exclusions(groups)
+
+
+def test_manager_startup_consent_covers_discovered_sdks(ws):
+    for path in (
+        ".nvm/versions/node/v22/bin/node",
+        ".pyenv/versions/v3/bin/python",
+        ".rustup/toolchains/stable/bin/rustc",
+    ):
+        binary(ws.home / path)
+
+    groups = choices(ws)
+
+    assert {"web", "python", "rust"} <= set(stacks.Tools(ws.home).shell_tools(groups))
+
+
+def test_requested_node_without_path_on_older_catalog(ws):
+    write(
+        ws.home / "brew/Cellar/node/22/INSTALL_RECEIPT.json",
+        '{"installed_on_request":true}',
+    )
+    catalog = {key: ws.components[key] for key in ("shell", "web")}
+
+    result = recommend(catalog, discover(ws))
+
+    assert result["web"].selected
+    assert result.keys() == catalog.keys()
+
+
+def test_active_sdk_startup_consent(ws):
+    for name in ("node", "npm", "go", "python3", "uv", "rustc", "cargo"):
+        binary(ws.home / "bin" / name)
+
+    groups = choices(ws)
+
+    assert {"web", "python", "go", "rust"} <= set(
+        stacks.Tools(ws.home).shell_tools(groups)
+    )

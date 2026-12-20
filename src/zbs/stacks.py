@@ -86,7 +86,7 @@ class Tools:
         for name in (".rbenv", ".rvm", ".chruby", ".mise", ".asdf"):
             if (self.home / name).is_dir():
                 return name
-        return None
+        return self.toolchains.manager("ruby")
 
     @cached_property
     def rbenv_install(self):
@@ -156,6 +156,7 @@ class Tools:
             for opt in sorted((self.prefix / "opt").glob("openjdk*")):
                 homes.extend([opt / "libexec/openjdk.jdk/Contents/Home", opt])
         homes.extend(sorted((candidates / "java").glob("*")))
+        homes.extend(self.toolchains.managed_versions("java"))
         homes.append(self.jbr)
         return next((path for path in homes if jdk(path)), None)
 
@@ -211,14 +212,83 @@ class Tools:
         for root in roots:
             if root and executable(root / "bin/flutter"):
                 return root / "bin/flutter"
-        return command("flutter")
+        if active := command("flutter"):
+            return active
+        cache = setting("FVM_CACHE_PATH") or self.home / "fvm/versions"
+        for root in (
+            *sorted(cache.glob("*")),
+            *self.toolchains.managed_versions("flutter"),
+        ):
+            if executable(root / "bin/flutter"):
+                return root / "bin/flutter"
+        return None
 
     @cached_property
     def toolchains(self):
         return Toolchains(self.home, self.prefix)
 
+    def managed_sdks(self):
+        home = self.home
+        chain = self.toolchains
+        data = setting("XDG_DATA_HOME") or home / ".local/share"
+        roots = (
+            (
+                "python",
+                setting("UV_PYTHON_INSTALL_DIR") or data / "uv/python",
+                "*/bin/python3",
+            ),
+            (
+                "python",
+                setting("PYENV_ROOT") or home / ".pyenv",
+                "versions/*/bin/python",
+            ),
+            ("ruby", setting("RBENV_ROOT") or home / ".rbenv", "versions/*/bin/ruby"),
+            ("ruby", setting("RVM_PATH") or home / ".rvm", "rubies/*/bin/ruby"),
+            ("web", setting("NVM_DIR") or home / ".nvm", "versions/node/*/bin/node"),
+            (
+                "rust",
+                setting("RUSTUP_HOME") or home / ".rustup",
+                "toolchains/*/bin/rustc",
+            ),
+        )
+        for group, root, pattern in roots:
+            if any(executable(p) for p in root.glob(pattern)):
+                yield group, "Managed toolchain"
+        for group, aliases, binary in (
+            ("python", ("python",), "python3"),
+            ("ruby", ("ruby",), "ruby"),
+            ("web", ("node", "nodejs"), "node"),
+            ("go", ("go", "golang"), "go"),
+            ("rust", ("rust",), "rustc"),
+            *(
+                (group, (pkg.split("/")[-1],), names[0])
+                for group, items in COMMANDS.items()
+                for pkg, names in items.items()
+                if names[0] in ("php", "elixir", "lua", "zig", "terraform", "kubectl")
+            ),
+        ):
+            for alias in aliases:
+                if any(
+                    executable(root / "bin" / binary) or executable(root / binary)
+                    for root in chain.managed_versions(alias)
+                ):
+                    yield group, f"Managed {binary}"
+
     def shell_tools(self, groups):
         """Tools whose visibility can depend on the current startup files."""
+        launchers = {
+            "web": ("node", "npm"),
+            "python": ("python3", "uv", "pyenv"),
+            "rust": ("rustc", "rustup"),
+            "go": ("go",),
+        }
+        if launchers.keys() & set(groups):
+            managed = {group for group, _ in self.managed_sdks()}
+            for group, names in launchers.items():
+                if group in groups and (
+                    group in managed or any(user_tool(command(name)) for name in names)
+                ):
+                    yield group
         if "ruby" in groups and (self.ruby_provider or self.ruby_config):
             yield "Ruby"
         if "ios" in groups and setting("DEVELOPER_DIR"):

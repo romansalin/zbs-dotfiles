@@ -157,50 +157,8 @@ def conflicts(ws, names):
 
 
 def sdk_evidence(tools):
-    home = tools.home
     chain = tools.toolchains
-    data = setting("XDG_DATA_HOME") or home / ".local/share"
-    roots = (
-        (
-            "python",
-            setting("UV_PYTHON_INSTALL_DIR") or data / "uv/python",
-            "*/bin/python3",
-        ),
-        ("python", setting("PYENV_ROOT") or home / ".pyenv", "versions/*/bin/python"),
-        ("ruby", setting("RBENV_ROOT") or home / ".rbenv", "versions/*/bin/ruby"),
-        ("ruby", setting("RVM_PATH") or home / ".rvm", "rubies/*/bin/ruby"),
-        ("web", setting("NVM_DIR") or home / ".nvm", "versions/node/*/bin/node"),
-        ("rust", setting("RUSTUP_HOME") or home / ".rustup", "toolchains/*/bin/rustc"),
-        (
-            "flutter",
-            setting("FVM_CACHE_PATH") or home / "fvm/versions",
-            "*/bin/flutter",
-        ),
-    )
-    for group, root, pattern in roots:
-        if any(executable(p) for p in root.glob(pattern)):
-            yield group, "Managed toolchain"
-    for group, aliases, binary in (
-        ("python", ("python",), "python3"),
-        ("ruby", ("ruby",), "ruby"),
-        ("web", ("node", "nodejs"), "node"),
-        ("go", ("go", "golang"), "go"),
-        ("rust", ("rust",), "rustc"),
-        ("jvm", ("java",), "javac"),
-        ("flutter", ("flutter",), "flutter"),
-        *(
-            (group, (pkg.split("/")[-1],), names[0])
-            for group, items in COMMANDS.items()
-            for pkg, names in items.items()
-            if binary_candidate(names[0])
-        ),
-    ):
-        for alias in aliases:
-            if any(
-                executable(root / "bin" / binary) or executable(root / binary)
-                for root in chain.managed_versions(alias)
-            ):
-                yield group, f"Managed {binary}"
+    yield from tools.managed_sdks()
     if tools.sdk:
         yield "android", "Android SDK"
     if tools.studio:
@@ -240,10 +198,6 @@ def sdk_evidence(tools):
     ]
     if any(dotnet_sdks(root) for root in roots):
         yield "dotnet", ".NET SDK"
-
-
-def binary_candidate(name):
-    return name in ("php", "elixir", "lua", "zig", "terraform", "kubectl")
 
 
 def discover(ws):

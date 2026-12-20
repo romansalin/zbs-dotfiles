@@ -551,3 +551,26 @@ def test_back_does_not_approve_new_setting_value(onboarding_mac, mac_env):
     assert not (home / "tools.log").exists()
     assert not (home / zbs.PROFILE).exists()
     assert path.read_text() == '{"editor.tabSize": 8}'
+
+
+def test_git_parent_link_allows_reselection(onboarding_mac, mac_env):
+    _, home, repo, command = onboarding_mac
+    link = home / ".config/git"
+    link.symlink_to(home.parent)
+
+    with terminal_session(repo, mac_env, "onboard", command=command) as (
+        wait_for,
+        send,
+    ):
+        wait_for(b"Continue")
+        send(b"\r")
+        wait_for(b"Esc Cancel")
+        send(b"m \r")
+        screen = wait_for(b"Change selection")
+        send(b"\r")
+        wait_for(b"Esc Cancel")
+        send(b"q")
+
+    assert b"Ownership conflict" in screen
+    assert link.is_symlink()
+    assert not (home / zbs.PROFILE).exists()

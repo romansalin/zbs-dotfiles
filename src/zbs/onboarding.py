@@ -8,9 +8,8 @@ import shutil
 from contextlib import redirect_stdout
 
 from . import configuration, installer, preferences, terminal, wizard
-from .components import check_exports, selected, targets
+from .components import check_exports, omitted, selected, targets
 from .discovery import FRAMEWORKS, GIT, SHELL, discover
-from .local import DIRECTORY
 from .recommendations import recommend
 from .snapshots import PROFILE, state
 from .software import inventory, require_installation_host
@@ -293,11 +292,11 @@ def onboard(ws):
                 default="change",
             )
             continue
-        names = targets(ws, groups)
+        skipped = omitted(ws, groups, "paths")
         blocked = [
             name
             for name in found.conflicts
-            if name in names or name.startswith(str(DIRECTORY) + "/")
+            if not any(name == root or name.startswith(root + "/") for root in skipped)
         ]
         if blocked:
             terminal.row("Ownership conflict", ", ".join(blocked), "!", "peach")
