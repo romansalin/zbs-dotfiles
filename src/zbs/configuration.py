@@ -8,14 +8,15 @@ import os
 import re
 import subprocess
 import tempfile
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 
 from . import recovery, terminal
 from . import snapshots as s
 from .components import packages, selected, targets
-from .installer import render
+from .installer import render, render_again
 from .local import Local, settings
 from .software import extension_lists, personal_packages
 from .stacks import Tools
@@ -48,7 +49,12 @@ def revision(ws):
 
 
 def owners(ws, groups):
-    return {name: key for key in groups for name in recovery.component_files(ws, key)}
+    if not groups:
+        raise ValueError("zbs is inactive. Run zbs setup.")
+    mapping = {
+        name: key for key in groups for name in recovery.component_files(ws, key)
+    }
+    return {name: mapping.get(name, "shell") for name in targets(ws, groups)}
 
 
 @dataclass(frozen=True)
@@ -72,12 +78,13 @@ class Plan:
 
     def verify(self):
         self.verify_inputs()
-        current = Workspace(self.ws.root, self.ws.home)
-        if current.paths != self.ws.paths or current.components != self.ws.components:
-            raise ValueError("Source changed. Preview again.")
+        if targets(self.ws, self.groups) != list(self.owners):
+            raise ValueError("Target selection changed. Preview again.")
         with tempfile.TemporaryDirectory() as tmp:
             if (
-                render(current, Path(tmp), self.groups, list(self.owners), self.local)
+                render_again(
+                    self.ws, Path(tmp), self.groups, list(self.owners), self.local
+                )
                 != self.after
             ):
                 raise ValueError("Source changed. Preview again.")
@@ -85,14 +92,12 @@ class Plan:
 
 
 @contextmanager
-def plan(ws, groups=None, local=None, extra=()):
+def plan(ws, groups=None, local=None):
     groups = selected(ws) if groups is None else groups
-    if not groups:
-        raise ValueError("zbs is inactive. Run zbs setup.")
-    local = local or Local.load(ws.home)
-    names = targets(ws, groups)
     mapping = owners(ws, groups)
-    before = s.state(ws.home, [*names, s.PROFILE, *extra])
+    local = local or Local.load(ws.home)
+    names = list(mapping)
+    before = s.state(ws.home, [*names, s.PROFILE])
     with tempfile.TemporaryDirectory(prefix="zbs-plan-") as tmp:
         folder = Path(tmp)
         after = render(ws, folder, groups, names, local)
@@ -103,7 +108,7 @@ def plan(ws, groups=None, local=None, extra=()):
             folder,
             before,
             after,
-            {n: mapping.get(n, "shell") for n in names},
+            mapping,
         )
 
 
@@ -112,7 +117,7 @@ def lines(root, name):
     if path.is_symlink():
         return ["link " + os.readlink(path)]
     return (
-        path.read_text(errors="replace").splitlines(keepends=True)
+        path.read_bytes().decode(errors="replace").splitlines(keepends=True)
         if path.exists()
         else []
     )
@@ -228,29 +233,42 @@ def software(p):
     }
 
 
-def status(p, as_json):
-    ws = p.ws
+def status(ws, as_json):
+    journal = s.safe(ws.home, UPDATE)
+    pending = journal.exists() and s.read_json(journal).get("phase") != "complete"
+    # A migration can leave the old selection beside the new catalog.
+    # Recovery information must remain available even in that interval.
+    groups = [] if pending else selected(ws)
+    with plan(ws, groups) if groups else nullcontext() as current:
+        report_status(ws, current, pending, as_json)
+
+
+def report_status(ws, p, pending, as_json):
     project = ws.root / "pyproject.toml"
     backups = s.backups(ws.home)
-    counts = override_counts(p)
+    counts = override_counts(p) if p else {}
     rows = {}
-    for key in p.groups:
+    for key in counts:
         names = [n for n in p.changes if p.owners[n] == key]
         rows[key] = {
             "modified": [n for n in names if p.before[n]],
             "missing": [n for n in names if not p.before[n]],
             "overrides": counts[key],
         }
-    journal = s.safe(ws.home, UPDATE)
     report = {
         "version": version(project.read_text()) if project.exists() else None,
         "revision": revision(ws),
         "components": rows,
         "last_backup": backups[0].name if backups else None,
+        "last_backup_time": datetime.fromtimestamp(backups[0].stat().st_mtime)
+        .astimezone()
+        .isoformat(timespec="seconds")
+        if backups
+        else None,
         "recovery_pending": recovery.pending(ws.home),
-        "update_pending": journal.exists()
-        and s.read_json(journal).get("phase") != "complete",
-        **software(p),
+        "update_pending": pending,
+        "active": None if pending else bool(p),
+        **(software(p) if p else {}),
     }
     if as_json:
         print(json.dumps(report))
@@ -267,7 +285,9 @@ def status(p, as_json):
             "!" if drift else "●" if labels else "✓",
             "peach" if drift else "teal" if labels else "green",
         )
-    for key in ("packages", "extensions"):
+    if not p and not pending:
+        terminal.row("Configuration", "Inactive. Run zbs setup.")
+    for key in ("packages", "extensions") if p else ():
         if key == "extensions" and "vscode" not in p.groups:
             continue
         count = len(report["missing_" + key]) + report["missing_personal_" + key]
@@ -281,7 +301,7 @@ def status(p, as_json):
         "Configuration",
         f"{report['version'] or 'checkout'} · {(report['revision'] or 'unknown')[:12]}",
     )
-    terminal.row("Last backup", report["last_backup"] or "None")
+    terminal.row("Last backup", report["last_backup_time"] or "None")
     if report["update_pending"] or report["recovery_pending"]:
         terminal.row(
             "Recovery pending",

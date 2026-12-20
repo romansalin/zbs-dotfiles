@@ -50,6 +50,11 @@ lines from the managed files. Use `zbs edit shell` or `zbs edit git` for
 other changes. The editor order is VISUAL, EDITOR, Neovim, Vim, vi and nano.
 Use a blocking command such as `code --wait`.
 
+Use `zbs edit packages` or `zbs edit extensions` to edit a personal list or
+the shared catalog. After a shared edit, review the changes to the exported
+lists. Confirm **Refresh** to save the lists. Select **Review** to examine
+the installation plan. Installation requires separate confirmation.
+
 ### Restore the shared settings
 
 Enter `zbs sync`. Select the files and **Apply shared configuration to this Mac**.
@@ -210,7 +215,7 @@ the software installed.
 - To check applied files and links, enter `chezmoi verify --include=files,symlinks`.
   A full `chezmoi diff` can also report pre-existing directory permissions.
   zbs preserves the permissions of existing directories.
-- Apply pending changes before `zbs update`. The update keeps your local
+- Review pending changes before [an update](maintenance.md#update-the-configuration). The update keeps your local
   files and renders the selected settings with the new defaults. Use
   `zbs apply` for new software. Changing the selection keeps local files too.
 - Restore and undo recover the exact saved targets and selection. They leave

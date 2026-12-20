@@ -114,7 +114,7 @@ def test_update_regenerates_shared_values(mac, local):
     cmd("git", "commit", "-qam", "New defaults", cwd=upstream)
     log = (home / "tools.log").read_bytes()
 
-    report = cmd("./install.sh", "update", answer="y\n")
+    report = cmd("./install.sh", "update", answer="y\ny\n")
 
     updated = json.loads((home / SETTINGS).read_text())
     assert "Updated." in report

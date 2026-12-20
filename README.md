@@ -8,6 +8,7 @@ when you're ready. See what changes before you install.
 
 ![Two terminal panes show the project tree with lt and a color-coded Git diff with gd](docs/images/terminal.png)
 
+- 🛟 **[Update with a way back](docs/maintenance.md#update-the-configuration).** Preview a stable release or follow main. Keep your component choices, review conflicts and roll back with `zbs update --rollback`.
 - 🔎 **See what changed.** Run `zbs status`, then [compare, save or undo your edits](docs/configuration.md#review-changes) with `zbs diff` and `zbs sync`. No chezmoi commands to remember.
 - 🎛️ **Pick your tools.** Choose [VS Code and Go](docs/install.md#choose-components) and skip the other language extensions.
 - 🏠 **Keep your [personal settings](docs/configuration.md#local-settings).** Customize Zsh, Git, VS Code, packages and extensions on each Mac. Pull updates without a fork.
@@ -71,7 +72,7 @@ The [workflow report](docs/insights.md#ask-an-assistant) gives the assistant cou
 
 > I changed a VS Code setting. Why is my dotfiles repo still clean?
 
-The assistant can help you save the change in `~/.config/zbs/local/vscode.json` and check it with `zbs plan`.
+Use `zbs sync vscode` to save changed keys on this Mac. The assistant can help you review the result with `zbs diff vscode`.
 
 ## Etymology
 

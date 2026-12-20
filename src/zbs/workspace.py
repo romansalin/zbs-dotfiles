@@ -47,12 +47,18 @@ def git_environment(**overrides):
         "GIT_CONFIG_GLOBAL",
         "GIT_CONFIG_SYSTEM",
         "GIT_QUARANTINE_PATH",
+        "GIT_EXEC_PATH",
+        "GIT_ATTR_SOURCE",
+        "GIT_EXTERNAL_DIFF",
+        "GIT_DIFF_OPTS",
+        "GIT_REDIRECT_STDERR",
+        "GIT_REDIRECT_STDOUT",
     }
     env = {
         key: value
         for key, value in os.environ.items()
         if key not in local
-        and not key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_"))
+        and not key.startswith(("GIT_CONFIG_KEY_", "GIT_CONFIG_VALUE_", "GIT_TRACE"))
     }
     return {**env, **overrides}
 

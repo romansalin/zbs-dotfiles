@@ -33,7 +33,7 @@ def pending(home):
     return s.safe(home, s.PENDING + "/operation.json").parent.is_dir()
 
 
-def stage(home, ident, folder, desired, origins):
+def stage(home, ident, folder, desired, origins, *, applied=None):
     """Publish a complete recovery journal before the first target write."""
     base = s.safe(home, s.PENDING + "/operation.json").parent
     if base.exists():
@@ -54,6 +54,7 @@ def stage(home, ident, folder, desired, origins):
                 "files": desired,
                 "origins": origins,
                 "previous": s.last(home),
+                "applied": applied,
                 "done": [],
             },
         )
@@ -160,7 +161,7 @@ def finish(home, allowed, mode=None, *, initial=False):
         else:
             s.safe(home, s.LAST).unlink(missing_ok=True)
     elif changed:
-        s.record(home, original.name, target, op["origins"])
+        s.record(home, original.name, target, op["origins"], applied=op.get("applied"))
     clear(folder)
     if not initial:
         print("Recovery complete. Open a new terminal tab.")

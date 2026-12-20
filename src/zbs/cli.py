@@ -12,7 +12,7 @@ from contextlib import redirect_stderr
 from importlib import metadata
 from pathlib import Path
 
-from . import configuration, insights, recovery, sync, wizard
+from . import configuration, insights, recovery, sync, transaction, wizard
 from .audit import Result, audit, report
 from .check import check
 from .components import selected
@@ -80,6 +80,16 @@ def parser() -> argparse.ArgumentParser:
                 "--diff",
                 action="store_true",
                 help="Include file contents in the preview",
+            )
+        if name == "update":
+            cmd.add_argument(
+                "--check", action="store_true", help="Fetch and inspect the source only"
+            )
+            cmd.add_argument("--channel", choices=("stable", "main"))
+            cmd.add_argument(
+                "--rollback",
+                action="store_true",
+                help="Restore the previous revision and settings",
             )
         if name == "status":
             cmd.add_argument("--json", action="store_true", help="Write a JSON report")
@@ -160,6 +170,7 @@ def menu_command() -> list[str]:
         ],
         "Recovery": [
             ("Backups", "List and verify backups", "backups --verify"),
+            ("Rollback", "Reverse the last update", "update --rollback"),
             ("Undo", "Review the last file change", "undo"),
             ("Restore", "Choose a backup to restore", "restore"),
             ("Recover", "Resume or roll back a restore", "recover"),
@@ -196,14 +207,35 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return 0
     if action == "insights":
         return insights.run(ws, args.days, args.json)
-    if action in ("status", "diff"):
+    if action == "status":
+        configuration.status(ws, args.json)
+        return 0
+    if action == "diff":
         with configuration.plan(ws) as current:
-            if action == "status":
-                configuration.status(current, args.json)
-            else:
-                configuration.diff(current, args.component, args.private)
+            configuration.diff(current, args.component, args.private)
         return 0
     allowed = ws.paths + [PROFILE]
+    if action == "update" and args.rollback:
+        if args.diff or args.check or args.channel:
+            raise ValueError("Use --rollback alone.")
+        transaction.recover(ws, "rollback")
+        return 0
+    if action in (
+        "apply",
+        "recover",
+        "edit",
+        "sync",
+        "update",
+        "restore",
+        "extensions",
+        "undo",
+    ) and transaction.pending(ws):
+        if action == "recover":
+            transaction.recover(ws, args.mode)
+            return 0
+        raise ValueError(
+            "Interrupted update. Run ./install.sh --recover or zbs update --rollback."
+        )
     if action == "recover":
         recovery.finish(ws.home, allowed, args.mode)
         return 0
@@ -237,7 +269,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
     elif action == "undo":
         recovery.undo(ws.home, allowed, args.diff)
     elif action == "update":
-        update(ws, args.diff)
+        update(ws, args.diff, check=args.check, channel=args.channel)
     elif action == "check":
         check(ws, COMMANDS, render_only=args.render)
     elif action == "keys":
@@ -312,6 +344,11 @@ def main(argv: list[str] | None = None) -> int:
         EOFError,
         KeyboardInterrupt,
     ) as exc:
+        if args.command == "update" and (Path.home() / configuration.UPDATE).is_file():
+            print(
+                "If an update is pending, use zbs recover or zbs update --rollback.",
+                file=sys.stderr,
+            )
         if args.command == "insights":
             return insights.error(
                 "cancelled" if isinstance(exc, KeyboardInterrupt) else "source",

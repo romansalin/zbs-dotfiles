@@ -100,7 +100,7 @@ def test_interrupt_chezmoi_during_file_change(mac, operation, mode):
         args = ["--update"]
     fail_chezmoi(home.parent / "bin")
 
-    report = cmd("./install.sh", *args, answer="y\n", success=False)
+    report = cmd("./install.sh", *args, answer="y\ny\n", success=False)
 
     assert "./install.sh --recover" in report and recovery.pending(home)
     assert "approved change" in (home / ".zshrc").read_text()

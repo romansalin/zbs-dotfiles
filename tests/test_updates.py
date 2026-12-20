@@ -1,0 +1,315 @@
+"""Exercise release transitions against a local upstream and real chezmoi."""
+
+import json
+import shutil
+import sys
+
+import pytest
+
+from zbs import snapshots as s
+from zbs import transaction
+from zbs.revisions import semver
+from zbs.workspace import Workspace
+
+macos = pytest.mark.skipif(sys.platform != "darwin", reason="macOS installation")
+
+
+@pytest.mark.parametrize(
+    "tag",
+    [
+        "v1.0.0-beta",
+        "v2.1.1-rc.1+test",
+        "01.0.1",
+        "v1.2",
+        "release1.2.3",
+        "1.2.3+",
+        "1.0.0+bad..id",
+    ],
+)
+def test_skip_non_release(tag):
+    assert semver(tag) is None
+
+
+def test_release_sort_order():
+    tags = ["v1.10.0", "v1.2.10", "1.2.9", "v1.2.10+build.2"]
+
+    ordered = sorted(tags, key=semver)
+
+    assert ordered == ["1.2.9", "v1.2.10", "v1.2.10+build.2", "v1.10.0"]
+
+
+def commit(mac, message="new"):
+    cmd, _, _, remote = mac
+    cmd("git", "add", ".", cwd=remote)
+    cmd("git", "commit", "--allow-empty", "-qm", message, cwd=remote)
+    return cmd("git", "rev-parse", "HEAD", cwd=remote)
+
+
+@pytest.fixture
+def installed(mac):
+    if sys.platform != "darwin":
+        pytest.skip("macOS installation")
+    cmd, _, _, _ = mac
+    cmd("./install.sh", "apply", "--components", "shell", answer="y\n")
+    return mac
+
+
+@pytest.fixture
+def incoming(installed):
+    _, _, _, remote = installed
+    with (remote / "dot_zshrc").open("a") as file:
+        file.write("# incoming\n")
+    commit(installed)
+    return installed
+
+
+def test_channels_and_rollback(incoming):
+    cmd, home, _, remote = incoming
+    original = cmd("git", "rev-parse", "HEAD")
+    cmd("git", "tag", "v1.2.0", cwd=remote)
+    release = commit(incoming)
+    cmd("git", "tag", "-am", "release", "v1.10.0", cwd=remote)
+    tip = commit(incoming)
+    cmd("git", "tag", "v2.0.0-rc.1", cwd=remote)
+
+    cmd("./install.sh", "update", "--channel", "stable", answer="y\ny\n")
+
+    assert cmd("git", "rev-parse", "HEAD") == release
+    assert "up to date" in cmd("./install.sh", "update", "--check")
+    assert transaction.channel(home) == "stable"
+    assert tip in cmd("./install.sh", "update", "--channel", "main", "--check")
+    assert transaction.channel(home) == "stable"
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+    assert cmd("git", "rev-parse", "HEAD") == original
+    assert transaction.channel(home) is None
+    assert "No update" in cmd("./install.sh", "update", "--rollback")
+
+
+def test_no_tag_or_older_tag(incoming):
+    cmd, _, _, remote = incoming
+    original = cmd("git", "rev-parse", "HEAD")
+    error = cmd("./install.sh", "update", "--channel", "stable", success=False)
+    cmd("git", "tag", "1.0.0", original, cwd=remote)
+    cmd("./install.sh", "update", "--channel", "main", answer="y\ny\n")
+    head = cmd("git", "rev-parse", "HEAD")
+
+    result = cmd("./install.sh", "update", "--check", "--channel", "stable")
+
+    assert "No stable" in error
+    assert "newer" in result
+    assert cmd("git", "rev-parse", "HEAD") == head != original
+
+
+@pytest.mark.parametrize(
+    "answer,expected",
+    [
+        ("keep", "# local"),
+        ("review\nincoming", "# remote"),
+        ("manual", "# local"),
+        ("", "# local"),
+    ],
+)
+def test_conflict_resolution(installed, answer, expected):
+    cmd, home, _, remote = installed
+    old = cmd("git", "rev-parse", "HEAD")
+    (home / ".zshrc").write_text("# local\n")
+    (remote / "dot_zshrc").write_text("# remote\n")
+    tip = commit(installed)
+
+    report = cmd("./install.sh", "update", answer=f"y\n{answer}\ny\n")
+
+    assert "1 conflicts" in report
+    assert (home / ".zshrc").read_text().strip() == expected
+    assert cmd("git", "rev-parse", "HEAD") == (old if answer in ("manual", "") else tip)
+
+
+def test_independent_and_local_only_changes(incoming):
+    cmd, home, _, _ = incoming
+    rc = home / ".zshrc"
+    rc.write_text("# local\n" + rc.read_text())
+    (home / ".zprofile").unlink()
+
+    report = cmd("./install.sh", "update", answer="y\ny\n")
+
+    assert "independent" in report and "local only" in report
+    assert rc.read_text().startswith("# local") and rc.read_text().endswith(
+        "# incoming\n"
+    )
+    assert not (home / ".zprofile").exists()
+
+
+@macos
+@pytest.mark.parametrize("skip", [True, False])
+def test_migrate_selection_paths_and_rollback(mac, skip):
+    cmd, home, repo, remote = mac
+    cmd("./install.sh", "apply", "--components", "git,security", answer="y\n")
+    catalog = remote / "scripts/components.json"
+    steps = remote / "scripts/migrations.json"
+    groups = json.loads(catalog.read_text())
+    groups["tools"] = groups.pop("security")
+    groups["optional"] = {"label": "New component", "paths": [".optional"]}
+    catalog.write_text(json.dumps(groups))
+    history = [{"version": 1, "rename": {"security": "tools"}}]
+    steps.write_text(json.dumps({"format": 1, "steps": history}))
+    managed = remote / "scripts/managed.txt"
+    managed.write_text(managed.read_text() + ".optional\n")
+    (remote / "dot_optional").write_text("optional\n")
+    commit(mac)
+    if not skip:
+        cmd("./install.sh", "update", answer="y\ny\n")
+        assert "tools" in (home / s.PROFILE).read_text()
+    before = s.state(home, Workspace(repo, home).paths + [s.PROFILE])
+    previous = s.last(home)
+    head = cmd("git", "rev-parse", "HEAD")
+    history.append(
+        {
+            "version": 2,
+            "rename": {"tools": "suite"},
+            "remove": ["git"],
+            "move": {".zprofile": ".newprofile"},
+        }
+    )
+    groups["suite"] = groups.pop("tools")
+    del groups["git"]
+    catalog.write_text(json.dumps(groups))
+    steps.write_text(json.dumps({"format": 1, "steps": history}))
+    (remote / "dot_zprofile").rename(remote / "dot_newprofile")
+    managed.write_text(managed.read_text().replace(".zprofile", ".newprofile"))
+    commit(mac)
+
+    cmd("./install.sh", "update", answer="y\ny\n")
+
+    assert (home / s.PROFILE).read_text().strip() == "shell,suite"
+    assert (home / ".newprofile").read_bytes() == (home / ".zprofile").read_bytes()
+    assert (home / ".config/git/config").exists() and not (home / ".optional").exists()
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert s.state(home, before) == before and s.last(home) == previous
+    assert not (home / ".newprofile").exists()
+
+
+def test_check_never_executes_new_templates(installed):
+    cmd, home, _, remote = installed
+    marker = home / "executed"
+    (remote / "dot_zshrc").rename(remote / "dot_zshrc.tmpl")
+    (remote / "dot_zshrc.tmpl").write_text(
+        '{{ output "touch" "' + str(marker) + '" }}\n'
+    )
+    (remote / "scripts/migrations.json").write_text("invalid")
+    tip = commit(installed)
+
+    report = cmd("./install.sh", "update", "--check", answer="y\ny\n")
+
+    assert tip in report and not marker.exists()
+    assert cmd("git", "rev-parse", "HEAD") != tip
+
+
+@pytest.mark.parametrize("change", ["target", "source", "backup"])
+def test_rollback_refuses_later_changes_or_damage(incoming, change):
+    cmd, home, repo, _ = incoming
+    cmd("./install.sh", "update", answer="y\ny\n")
+    head = cmd("git", "rev-parse", "HEAD")
+    folder = s.select(home, s.last(home)["backup"])
+    path = {
+        "target": home / ".zshrc",
+        "source": repo / "dot_zshrc",
+        "backup": folder / ".zshrc",
+    }[change]
+    path.write_text("# private-edit\n")
+
+    report = cmd("./install.sh", "update", "--rollback", answer="y\n", success=False)
+
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert path.read_text() == "# private-edit\n"
+    assert "private-edit" not in report
+
+
+@pytest.mark.parametrize("step", ["read-tree", "update-ref"])
+def test_interrupted_source_transition(incoming, step):
+    cmd, home, _, _ = incoming
+    head = cmd("git", "rev-parse", "HEAD")
+    before = s.last(home)
+    binary = shutil.which("git")
+    wrapper = home.parent / "bin/git"
+    wrapper.write_text(f'''#!/bin/sh
+for arg in "$@"; do
+  if [ "$arg" = "{step}" ]; then
+    "{binary}" "$@" || exit 1
+    exit 71
+  fi
+done
+exec "{binary}" "$@"
+''')
+    wrapper.chmod(0o755)
+    cmd("./install.sh", "update", answer="y\ny\n", success=False)
+    wrapper.unlink()
+
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert not cmd("git", "status", "--porcelain")
+    assert s.last(home) == before
+    assert not (home / s.PENDING).exists()
+
+
+@macos
+def test_nested_setting_migration_keeps_user_input(mac):
+    cmd, home, _, remote = mac
+    private = home / ".config/zbs/local/vscode.json"
+    private.parent.mkdir(parents=True)
+    original = '{"old.format":false,"old.private":"private-string"}'
+    private.write_text(original)
+    cmd("./install.sh", "apply", "--components", "vscode", answer="y\n")
+    path = remote / "scripts/migrations.json"
+    path.write_text(
+        json.dumps(
+            {
+                "format": 1,
+                "steps": [
+                    {
+                        "version": 1,
+                        "vscode": {"old.format": ["[python]", "editor.formatOnSave"]},
+                    }
+                ],
+            }
+        )
+    )
+    commit(mac)
+
+    report = cmd("./install.sh", "update", answer="y\ny\n")
+
+    data = json.loads(
+        (home / "Library/Application Support/Code/User/settings.json").read_text()
+    )
+    assert "old.format" not in data and data["[python]"]["editor.formatOnSave"] is False
+    assert private.read_text() == original and "private-string" not in report
+    assert cmd("./install.sh", "diff", "vscode") == "In sync."
+
+
+def test_custom_upstream_is_preserved(incoming):
+    cmd, _, _, remote = incoming
+    cmd("git", "checkout", "-qb", "team", cwd=remote)
+    tip = commit(incoming)
+    cmd("git", "fetch", "origin")
+    cmd("git", "branch", "--set-upstream-to", "origin/team")
+
+    cmd("./install.sh", "update", answer="y\ny\n")
+
+    assert cmd("git", "rev-parse", "HEAD") == tip
+    assert cmd("git", "rev-parse", "--abbrev-ref", "@{u}") == "origin/team"
+
+
+def test_do_not_promote_kept_file_to_baseline(incoming):
+    cmd, home, _, remote = incoming
+    rc = home / ".zshrc"
+    rc.write_text("# local\n")
+    cmd("./install.sh", "update", answer="y\nkeep\ny\n")
+    head = cmd("git", "rev-parse", "HEAD")
+    (remote / "dot_zshrc").write_text("# different\n")
+    commit(incoming)
+
+    result = cmd("./install.sh", "update", answer="y\n\n")
+
+    assert "Conflict in .zshrc" in result
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert rc.read_text() == "# local\n"

@@ -107,6 +107,13 @@ personal edits. Use `zbs edit vscode` for ambiguous changes. Never copy a
 rendered template into the source. Review each portable change before
 selecting **Update shared dotfiles**. Keep identity and machine data local.
 
+For an update request, check `docs/maintenance.md` and use `zbs update --check`
+for a static preview. Explain the selected channel and commit before trust.
+Get explicit approval for incoming code and the file plan. Preserve local edits.
+Never install software as part of an update. Use `zbs update --rollback`
+for the source and settings together. Use `zbs recover` to resume an
+approved operation. Never discard later work to force a rollback.
+
 ## Personal settings first
 
 For an individual preference, suggest a local override by default. Only change

@@ -8,13 +8,25 @@ import re
 import shlex
 import shutil
 import tempfile
+from collections import Counter
 from pathlib import Path
 
 from . import recovery, wizard
 from . import snapshots as s
-from .configuration import LABELS, VSCODE, difference, plan
-from .installer import check_git_config, source_check
-from .local import DIRECTORY, Local, ensure_directory, inputs, merge, settings
+from .components import check_exports, extensions, packages, selected
+from .configuration import LABELS, VSCODE, difference, owners, plan
+from .installer import check_git_config, install, source_check
+from .local import (
+    DIRECTORY,
+    Local,
+    ensure_directory,
+    inputs,
+    merge,
+    project_settings,
+    settings,
+)
+from .migrations import history
+from .software import require_installation_host
 from .workspace import Workspace, output, run
 
 PERSONAL = {
@@ -137,6 +149,10 @@ def extract(p, names, shared):
         expected = (p.folder / name).read_bytes()
         actual = path.read_bytes()
         if name == VSCODE and not shared:
+            if s.last(p.ws.home).get("applied", {}).get(name) == p.before[name]:
+                raise ValueError(
+                    "The Mac still has the last applied settings. Review pending settings with zbs edit vscode."
+                )
             patch = delta(settings(expected), settings(actual))
             if not patch:
                 raise ValueError(
@@ -144,7 +160,11 @@ def extract(p, names, shared):
                 )
             result["vscode.json"] = (
                 json.dumps(
-                    merge(settings(p.local.vscode), patch), indent=2, ensure_ascii=False
+                    merge(
+                        project_settings(settings(p.local.vscode), history(p.ws)), patch
+                    ),
+                    indent=2,
+                    ensure_ascii=False,
                 )
                 + "\n"
             ).encode()
@@ -210,6 +230,10 @@ def apply(p, names):
             p.folder,
             {n: p.after[n] for n in names},
             s.last(home).get("origins", {}),
+            applied={
+                **s.last(home).get("applied", {}),
+                **{n: p.after[n] for n in names},
+            },
         )
         p.verify_inputs()
         recovery.finish(home, p.ws.paths, "resume", initial=True)
@@ -299,76 +323,133 @@ def editor():
     raise ValueError("Set VISUAL or EDITOR to an installed editor.")
 
 
+def refresh_exports(ws):
+    """Keep the annotated Brewfile order. Generate only from the shared catalog."""
+    names = [
+        str((ws.manifest / n).relative_to(ws.root))
+        for n in ("Brewfile", "extensions.txt")
+    ]
+    before = s.state(ws.root, [CATALOG, *names])
+    if any(value is None or value.startswith("link ") for value in before.values()):
+        raise ValueError("Expected regular catalog and export files.")
+    remaining = Counter(line for *_, line in packages(ws, ws.components))
+    brew = []
+    for line in (ws.root / names[0]).read_text().splitlines():
+        if not line or line.startswith("#"):
+            brew.append(line)
+        elif remaining[line]:
+            brew.append(line)
+            remaining[line] -= 1
+    brew.extend(remaining.elements())
+    with tempfile.TemporaryDirectory() as tmp:
+        folder = Path(tmp)
+        changes = {}
+        for name, lines in zip(names, (brew, extensions(ws, ws.components))):
+            file = folder / name
+            file.parent.mkdir(parents=True, exist_ok=True)
+            file.write_text("".join(line + "\n" for line in lines))
+            file.chmod((ws.root / name).stat().st_mode & 0o777)
+            if before[name] != s.fingerprint(file):
+                difference(
+                    ws.root,
+                    folder,
+                    name,
+                    old="shared lists",
+                    new="catalog",
+                    private=True,
+                )
+                changes[name] = s.fingerprint(file)
+        if changes and not wizard.confirm(
+            "Refresh these shared lists from the edited catalog?", "Refresh"
+        ):
+            print(
+                "The catalog edit remains in the source. Review the shared lists before installation."
+            )
+            return False
+        if s.state(ws.root, before) != before:
+            raise ValueError("Source changed. Preview again.")
+        for name, value in changes.items():
+            recovery._write(ws.root, folder, name, before[name], value)
+    check_exports(ws)
+    return True
+
+
 def edit(ws, component=None):
     source_check(ws)
-    with plan(ws) as p:
-        groups = {}
-        for name, owner in p.owners.items():
-            key = {
-                ".config/starship.toml": "starship",
-                ".config/atuin/config.toml": "atuin",
-                ".config/zbs/Brewfile": "packages",
-                ".config/zbs/extensions.txt": "extensions",
-            }.get(name, owner)
-            if key == "extensions" and "vscode" not in p.groups:
-                continue
-            groups.setdefault(key, []).append(name)
-        if not component:
-            component = choose(
-                "Edit configuration", [(g, LABELS.get(g, g.title())) for g in groups]
-            )
-        if component not in groups:
-            raise ValueError("Choose a selected configuration.")
-        options = [("shared", "Shared configuration")]
-        if component in PERSONAL:
-            options.insert(0, ("personal", "Personal settings"))
-        personal = wizard.action("Edit configuration", options) == "personal"
-        names = groups[component]
-        if personal:
-            name = str(DIRECTORY / PERSONAL[component])
-            root = ws.home
-        else:
-            target = choose(
-                "Shared file", [(str(i), n) for i, n in enumerate(names, 1)]
-            )
-            names = [names[int(target) - 1]]
-            name = source_name(ws, names[0])
-            root = ws.root
-        path = s.safe(root, name)
-        if path.is_symlink():
-            raise ValueError(MANUAL)
-        previous = s.fingerprint(path)
-        command = editor()
-        if personal and not previous:
-            ensure_directory(ws.home)
-        print(f"Editing {path}", flush=True)
-        mask = os.umask(0o077) if personal else None
-        try:
-            run(*command, path)
-        finally:
-            if mask is not None:
-                os.umask(mask)
-        if previous == s.fingerprint(path):
+    # Let users repair an invalid override before parsing or rendering it.
+    selection = selected(ws)
+    mapping = owners(ws, selection)
+    before = s.state(ws.home, [*mapping, s.PROFILE])
+    local = inputs(ws.home)
+    groups = {}
+    for name, owner in mapping.items():
+        key = {
+            ".config/starship.toml": "starship",
+            ".config/atuin/config.toml": "atuin",
+            ".config/zbs/Brewfile": "packages",
+            ".config/zbs/extensions.txt": "extensions",
+        }.get(name, owner)
+        if key == "extensions" and "vscode" not in selection:
+            continue
+        groups.setdefault(key, []).append(name)
+    if not component:
+        component = choose(
+            "Edit configuration", [(g, LABELS.get(g, g.title())) for g in groups]
+        )
+    if component not in groups:
+        raise ValueError("Choose a selected configuration.")
+    options = [("shared", "Shared configuration")]
+    if component in PERSONAL:
+        options.insert(0, ("personal", "Personal settings"))
+    personal = wizard.action("Edit configuration", options) == "personal"
+    names = groups[component]
+    if personal:
+        name = str(DIRECTORY / PERSONAL[component])
+        root = ws.home
+    else:
+        target = choose("Shared file", [(str(i), n) for i, n in enumerate(names, 1)])
+        names = [names[int(target) - 1]]
+        name = source_name(ws, names[0])
+        root = ws.root
+    path = s.safe(root, name)
+    if path.is_symlink():
+        raise ValueError(MANUAL)
+    previous = s.fingerprint(path)
+    command = editor()
+    if personal and not previous:
+        ensure_directory(ws.home)
+    print(f"Editing {path}", flush=True)
+    mask = os.umask(0o077) if personal else None
+    try:
+        run(*command, path)
+    finally:
+        if mask is not None:
+            os.umask(mask)
+    if previous == s.fingerprint(path):
+        return
+    if component in ("packages", "extensions"):
+        edited = Workspace(ws.root, ws.home)
+        if name == CATALOG and not refresh_exports(edited):
             return
-        if name == CATALOG:
-            print(
-                "Refresh the shared Brewfile and extensions.txt to match the catalog. Run zbs plan."
-            )
-            return
-        if component in ("packages", "extensions"):
-            print("Run zbs plan to review software before zbs apply.")
-            return
-        if personal and component != "vscode":
-            Local.load(ws.home)
-            print(
-                "Open a new terminal tab."
-                if component == "shell"
-                else "Git reads these settings on its next run."
-            )
-            return
-        if not personal:
-            p.local.verify(ws.home)
-        if s.state(ws.home, p.before) != p.before:
-            raise ValueError("Targets changed. Preview again.")
-        with plan(Workspace(ws.root, ws.home)) as fresh:
-            apply(fresh, [n for n in names if n in fresh.changes])
+        Local.load(ws.home)
+        if wizard.confirm(
+            "Review the installation plan before deciding whether to apply?",
+            "Review",
+        ):
+            require_installation_host()
+            install(edited, selected(edited), True, False)
+        return
+    if personal and component != "vscode":
+        Local.load(ws.home)
+        print(
+            "Open a new terminal tab."
+            if component == "shell"
+            else "Git reads these settings on its next run."
+        )
+        return
+    if not personal and inputs(ws.home) != local:
+        raise ValueError("Local configuration changed. Preview again.")
+    if s.state(ws.home, before) != before:
+        raise ValueError("Targets changed. Preview again.")
+    with plan(Workspace(ws.root, ws.home)) as fresh:
+        apply(fresh, [n for n in names if n in fresh.changes])

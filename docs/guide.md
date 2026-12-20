@@ -151,7 +151,11 @@ In LazyVim, first press **Esc**. Then press the keys in sequence.
 | `zbs restore` | [Restore files](install.md#restore-a-backup) from a backup. |
 | `zbs undo` | Undo the last completed file operation. |
 | `zbs recover` | [Continue or reverse a restore](install.md#if-a-restore-stops). |
-| `zbs update` | [Preview changes](maintenance.md) from the upstream branch. |
+| `zbs update --check` | Check the available revision without running new templates. |
+| `zbs update` | [Review an update](maintenance.md#update-the-configuration) and resolve conflicts. |
+| `zbs update --channel stable` | Select the latest stable release. |
+| `zbs update --channel main` | Follow the main branch. |
+| `zbs update --rollback` | [Reverse an update](maintenance.md#if-the-update-stops) with its source revision. |
 
 ## Other tasks
 

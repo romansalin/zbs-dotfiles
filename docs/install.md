@@ -300,7 +300,11 @@ For other backups, examine `chezmoi diff` before you use `chezmoi apply`.
 
 ## If a restore stops
 
-A restore, installation or update can stop after zbs changes some files.
+For an interrupted update, follow [update recovery](maintenance.md#if-the-update-stops).
+Use `zbs update --rollback` to restore the revision and the settings together.
+The dismiss option applies to ordinary file recovery only.
+
+A restore or installation can stop after zbs changes some files.
 zbs keeps the backup and a local copy of the proposed files.
 Do not use `chezmoi apply` during recovery.
 

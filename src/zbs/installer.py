@@ -42,7 +42,8 @@ def render(ws: Workspace, folder, groups, names, local):
     if "vscode" in groups and local.vscode is not None:
         (folder / DIRECTORY).mkdir(mode=0o700)
         (folder / DIRECTORY / "vscode.json").write_bytes(local.vscode)
-    if "git" in groups and GIT_IGNORE not in names:
+    private_ignore = GIT_IGNORE in ws.paths and GIT_IGNORE not in names
+    if private_ignore:
         # Reproduce the presence of a private ignore file without copying it.
         (folder / GIT_IGNORE).parent.mkdir(parents=True)
         (folder / GIT_IGNORE).touch()
@@ -60,10 +61,21 @@ def render(ws: Workspace, folder, groups, names, local):
     ):
         raise ValueError("The selected files differ from scripts/managed.txt.")
     run(*cm, "apply", "--include=files,dirs,symlinks", env=env)
+    if private_ignore:
+        (folder / GIT_IGNORE).unlink()
     for name in names:
         if name.endswith((".zsh", ".zshrc", ".zprofile")):
             run("zsh", "-dfn", folder / name, env=env)
     return state(folder, [*names, PROFILE])
+
+
+def render_again(ws, folder, groups, names, local):
+    """Re-read the approved source and profile inputs before a write."""
+    local.verify(ws.home)
+    current = Workspace(ws.root, ws.home)
+    if current.components != ws.components or current.paths != ws.paths:
+        raise ValueError("Source changed after preview. Preview again.")
+    return render(current, folder, groups, names, local)
 
 
 def check_layout(ws: Workspace):
@@ -104,7 +116,7 @@ def source_check(ws: Workspace):
         raise ValueError("zbs requires a chezmoi destination equal to HOME.")
 
 
-def apply_files(ws: Workspace, groups, names, before, local):
+def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
     source_check(ws)
     local.verify(ws.home)
     if state(ws.home, before) != before:
@@ -121,6 +133,10 @@ def apply_files(ws: Workspace, groups, names, before, local):
         raise ValueError(
             "Unexpected chezmoi targets. Inspect the profile before continuing."
         )
+    if changed is not None:
+        names = [n for n in names if n in changed]
+        if not names:
+            return
     paths = [safe(ws.home, name) for name in names]
     private = {"Library", "Library/Application Support/Code", ".config/zbs"}
     for path in paths:
@@ -129,6 +145,9 @@ def apply_files(ws: Workspace, groups, names, before, local):
                 (ws.home / parent).mkdir(
                     mode=0o700 if str(parent) in private else 0o755, exist_ok=True
                 )
+    local.verify(ws.home)
+    if state(ws.home, names) != {n: before[n] for n in names}:
+        raise ValueError("Targets changed. Preview again.")
     # Guard even a change between the last check and the live template read.
     env = git_environment(ZBS_EXPECTED_VSCODE=digest(local.vscode))
     run("chezmoi", "apply", "--include=files,symlinks", "--force", *paths, env=env)
@@ -195,11 +214,7 @@ class InstallationPlan:
     edits: tuple[str, ...]
 
     def verify(self, ws, folder):
-        self.local.verify(ws.home)
-        current = Workspace(ws.root, ws.home)
-        if current.components != ws.components or current.paths != ws.paths:
-            raise ValueError("Source changed after preview. Preview again.")
-        render(current, folder, self.groups, self.names, self.local)
+        render_again(ws, folder, self.groups, self.names, self.local)
         recovery.add_originals(folder, dict(self.originals))
         if state(folder, dict(self.before)) != dict(self.after):
             raise ValueError("Source changed after preview. Preview again.")
@@ -346,7 +361,14 @@ def apply_plan(ws, plan):
         install_packages(plan)
         with tempfile.TemporaryDirectory(prefix="zbs-recheck-") as tmp:
             plan.verify(ws, Path(tmp))
-            recovery.stage(ws.home, ident, Path(tmp), dict(plan.after), origins)
+            recovery.stage(
+                ws.home,
+                ident,
+                Path(tmp),
+                dict(plan.after),
+                origins,
+                applied={n: v for n, v in plan.after if n in plan.names},
+            )
         apply_files(ws, plan.groups, plan.names, before, plan.local)
         recovery.finish(ws.home, ws.paths + [PROFILE], "resume", initial=True)
         finish_install(ws, plan)

@@ -113,3 +113,40 @@ def test_edit_uses_visual_with_arguments(setup, mac_env):
     cmd("./install.sh", "edit", "shell", answer="personal\n")
 
     assert (home / DIRECTORY / "shell.zsh").read_text() == "# test\n"
+
+
+def test_edit_shared_software_uses_catalog_only(setup, mac_env):
+    cmd, home, repo, _ = setup
+    editor = home / "editor"
+    editor.write_text("""#!/bin/sh
+sed -i '' 's/"chezmoi",/"chezmoi", "example-tool",/' "$1"
+""")
+    editor.chmod(0o700)
+    mac_env["VISUAL"] = str(editor)
+    (home / DIRECTORY).mkdir()
+    (home / DIRECTORY / "packages.txt").write_text("brew private-package")
+    log = (home / "tools.log").read_bytes()
+
+    preview = cmd("./install.sh", "edit", "packages", answer="shared\ny\nn\n")
+
+    shared = (repo / "dot_config/private_zbs/Brewfile").read_text()
+    assert 'brew "example-tool"' in shared
+    assert "private-package" not in shared + preview
+    assert (home / "tools.log").read_bytes() == log
+
+
+def test_edit_can_repair_broken_personal_file(setup, mac_env):
+    cmd, home, _, _ = setup
+    directory = home / DIRECTORY
+    directory.mkdir()
+    (directory / "vscode.json").write_text("{")
+    editor = home / "editor"
+    editor.write_text("""#!/bin/sh
+echo '{"editor.fontSize":18}' > "$1"
+""")
+    editor.chmod(0o700)
+    mac_env["VISUAL"] = str(editor)
+
+    cmd("./install.sh", "edit", "vscode", answer="personal\ny\n")
+
+    assert json.loads((home / VSCODE).read_text())["editor.fontSize"] == 18
