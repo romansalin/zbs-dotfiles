@@ -4,7 +4,9 @@
 
 [Containers](#containers) · [Web](#web) · [Python](#python) · [Go](#go) ·
 [Rust](#rust) · [C++](#c-with-cmake) · [Ruby](#ruby) · [iOS](#ios) ·
-[Android](#android) · [JVM](#jvm) · [Flutter](#flutter)
+[Android](#android) · [JVM](#jvm) · [Flutter](#flutter) ·
+[.NET](#net) · [PHP](#php) · [DevOps](#devops) · [Elixir](#elixir) ·
+[Lua](#lua) · [Zig](#zig)
 
 Use `zbs plan --select` to preview a selection. Use `zbs setup` to install it.
 Each stack works with the base shell. Choose `vscode` or `nvim` separately.
@@ -271,3 +273,106 @@ Run `flutter doctor -v` yourself when you are ready to initialize Flutter
 and check platforms. This command can update caches and start device services.
 zbs checks the launchers without invoking Flutter or Dart. Use `dart devtools`
 to start DevTools or open it from the Flutter extension in VS Code.
+
+## .NET
+
+Select `dotnet` for the [Homebrew .NET SDK](https://formulae.brew.sh/formula/dotnet).
+The SDK includes the C# compiler and the `dotnet nuget` commands.
+Add `vscode` for [C# from Microsoft](https://marketplace.visualstudio.com/items?itemName=ms-dotnettools.csharp).
+For Neovim, put `OmniSharp` or `omnisharp` on PATH.
+
+1. Check `dotnet --list-sdks`. Compare the list with the project's
+   `global.json`. A runtime alone cannot build the project.
+2. If zbs finds a host, SDK directory or `DOTNET_ROOT` setting, it keeps
+   that installation. Use the same manager to add a missing SDK.
+   See [Microsoft's macOS instructions](https://learn.microsoft.com/en-us/dotnet/core/install/macos).
+3. Run `zbs doctor --deep` to check SDK and NuGet files. If you use a
+   version manager, check the active version in the project. zbs does
+   not run the manager, restore packages or read NuGet sources.
+
+## PHP
+
+Select `php` for [PHP](https://www.php.net/manual/en/install.macosx.packages.php)
+and [Composer](https://formulae.brew.sh/formula/composer). Add `vscode` for
+[PHP Intelephense](https://marketplace.visualstudio.com/items?itemName=bmewburn.vscode-intelephense-client).
+Neovim uses `intelephense` on PATH.
+
+1. Compare `php -v` with the PHP requirement in `composer.json`.
+2. Check `command -v composer`. The Homebrew formula requires the default
+   Homebrew PHP. With Herd, phpbrew, a versioned PHP or another manager,
+   use [Composer's instructions](https://getcomposer.org/download/) for
+   that interpreter if Composer is missing.
+3. Use the project's `composer.lock` for dependencies. zbs does not run
+   Composer scripts or change PHP settings.
+
+## DevOps
+
+Select `devops` for [kubectl](https://kubernetes.io/docs/tasks/tools/install-kubectl-macos/),
+[Helm](https://helm.sh/docs/intro/install/), [K9s](https://formulae.brew.sh/formula/k9s),
+[kubectx and kubens](https://github.com/ahmetb/kubectx) and
+[Terraform](https://developer.hashicorp.com/terraform/install).
+Select `containers` separately if you need Docker CLI and Compose.
+
+- Homebrew supplies both `kubectx` and `kubens` in one formula. If you
+  have only one command, add the other with the same installation method.
+- The preview lists `hashicorp/tap/terraform` when Terraform is missing.
+  If you confirm installation, Homebrew records trust for this formula
+  only. See [Homebrew taps](https://docs.brew.sh/Taps) and the official
+  [HashiCorp tap](https://github.com/hashicorp/homebrew-tap).
+  If you use tfenv, tenv or tfswitch, select the project version yourself.
+- Both doctor modes check local paths only for these clients. The deep
+  check resolves links. Neither mode runs the clients, reads cluster
+  credentials, contacts a cluster or cloud service, or runs Terraform.
+  A **PASS** for a command tells you that its file is executable.
+- Add `vscode` for [Kubernetes](https://marketplace.visualstudio.com/items?itemName=ms-kubernetes-tools.vscode-kubernetes-tools)
+  and [HashiCorp Terraform](https://marketplace.visualstudio.com/items?itemName=hashicorp.terraform).
+  Neovim uses `terraform-ls` and `helm_ls` on PATH. Check the active
+  context and account before you use a client or an editor extension.
+
+## Elixir
+
+Select `elixir` for [Elixir](https://elixir-lang.org/install.html), Erlang/OTP,
+Mix and [ElixirLS](https://formulae.brew.sh/formula/elixir-ls).
+Mix comes with Elixir. Add `vscode` for the
+[ElixirLS extension](https://marketplace.visualstudio.com/items?itemName=jakebecker.elixir-ls).
+Neovim uses `elixir-ls` on PATH.
+
+1. Run `elixir --version`. Compare both versions with the project requirements.
+2. If you manage Elixir or Erlang separately, select a compatible pair with
+   your manager. The Homebrew ElixirLS formula requires Homebrew Elixir.
+   Use the [ElixirLS instructions](https://github.com/elixir-lsp/elixir-ls)
+   if the preview skips the formula.
+3. Check `command -v mix`. Follow the project instructions for Hex, Rebar
+   and dependencies. zbs does not start Mix or compile the project.
+
+## Lua
+
+Select `lua` for [Lua](https://formulae.brew.sh/formula/lua),
+[LuaRocks](https://luarocks.org/), [StyLua](https://github.com/JohnnyMorganz/StyLua)
+and [Lua Language Server](https://luals.github.io/#install).
+Add `vscode` for [Lua from LuaLS](https://marketplace.visualstudio.com/items?itemName=sumneko.lua).
+
+1. Check `lua -v`. If you use a separate interpreter, install LuaRocks for
+   that interpreter. The Homebrew LuaRocks formula requires Homebrew Lua.
+2. With `nvim`, Mason supplies missing editor tools. Without `nvim`, zbs
+   uses Homebrew for missing tools. Both selections keep existing commands
+   on PATH and tools in the Neovim Mason directory.
+3. In Neovim, use `:Mason` to check the editor tools. Mason commands can
+   be available only inside Neovim. Use the path from `zbs doctor` to run
+   a tool in the terminal. zbs leaves your shell PATH unchanged for Lua.
+
+## Zig
+
+Select `zig` for [Zig](https://ziglang.org/learn/getting-started/) and
+[ZLS](https://zigtools.org/zls/install/). Add `vscode` for
+[Zig Language](https://marketplace.visualstudio.com/items?itemName=ziglang.vscode-zig).
+Neovim uses `zls` on PATH.
+
+1. Check the project requirements before you select a compiler.
+2. Compare `zig version` and `zls --version` with the ZLS compatibility
+   instructions. If a manager supplies Zig, use a matching ZLS build.
+   The Homebrew ZLS formula would also install Homebrew Zig.
+3. Run `zbs doctor --deep` to see where the launchers point. A manager
+   shim can select a different version in each project. For Homebrew,
+   asdf and mise, the check compares release series when the directory
+   names identify both versions.

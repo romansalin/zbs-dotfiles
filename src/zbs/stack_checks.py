@@ -4,6 +4,7 @@ import json
 
 from . import stacks
 from .stacks import Tools, android_sdk, command, executable, jdk, setting, user_tool
+from .toolchains import COMMANDS, MASON_SERVERS, mason_bin
 
 
 def optional(label, value, hint):
@@ -168,6 +169,7 @@ def java(tools, deep):
 
 def checks(ws, groups, deep, read):
     tools = Tools(ws.home)
+    yield from toolchain_checks(tools, groups, deep)
     if "ruby" in groups:
         yield required(
             "Ruby provider",
@@ -252,3 +254,104 @@ def flutter(tools):
         )
     elif dart_launcher.resolve() != dart.resolve():
         yield "Dart on PATH", "INFO", "Different Dart launcher. Check the project SDK."
+
+
+def dotnet_checks(tools, launcher, deep):
+    root = tools.toolchains.dotnet_root(launcher)
+    configured = setting("DOTNET_ROOT")
+    if launcher and "shims" in launcher.parts:
+        yield (
+            ".NET SDK",
+            "INFO",
+            "Run dotnet --list-sdks in the project to check the shim.",
+        )
+        return
+    if configured and (not root or configured.resolve() != root):
+        yield "DOTNET_ROOT", "REVIEW", "Check the SDK root against dotnet on PATH."
+    sdks = (
+        sorted(path for path in root.glob("sdk/*/dotnet.dll") if path.is_file())
+        if root
+        else []
+    )
+    yield required(
+        ".NET SDK",
+        ", ".join(path.parent.name for path in sdks),
+        "Select an SDK. A host or runtime alone is insufficient.",
+    )
+    if deep:
+        nuget = [
+            path.parent.name
+            for path in sdks
+            if (path.parent / "NuGet.CommandLine.XPlat.dll").is_file()
+        ]
+        yield required(
+            "NuGet", ", ".join(nuget), "Check the NuGet files in the selected SDK."
+        )
+
+
+def toolchain_checks(tools, groups, deep):
+    for group in groups:
+        for package, names in COMMANDS.get(group, {}).items():
+            for name in names:
+                path = command(name)
+                label = name
+                if not path and name in MASON_SERVERS:
+                    mason = mason_bin(tools.home) / name
+                    if executable(mason):
+                        path = mason
+                        label = f"Neovim · {name}"
+                if not path:
+                    provider = tools.toolchains.provider(package, names)
+                    hint = (
+                        f"Check {provider}."
+                        if provider
+                        else "Select a version or repeat setup."
+                    )
+                    yield label, "REVIEW", f"Missing on PATH. {hint}"
+                elif "shims" in path.parts:
+                    yield (
+                        label,
+                        "INFO",
+                        f"Manager shim at {path}. Verify the project version.",
+                    )
+                else:
+                    yield label, "PASS", str(path.resolve() if deep else path)
+                if name == "dotnet":
+                    yield from dotnet_checks(tools, path, deep)
+        if deep:
+            if group == "zig":
+                yield from zig_versions()
+            for name in {
+                "dotnet": ("omnisharp",),
+                "php": ("intelephense",),
+                "devops": ("terraform-ls", "helm_ls"),
+            }.get(group, ()):
+                path = command(name)
+                if name == "omnisharp" and not path:
+                    path = command("OmniSharp")
+                yield optional(name, path, "Optional Neovim language server.")
+
+
+def zig_versions():
+    """Compare stable series only when both installation paths identify them."""
+    series = []
+    for name in ("zig", "zls"):
+        launcher = command(name)
+        if not launcher or "shims" in launcher.parts:
+            return
+        for directory in launcher.resolve().parents:
+            if directory.parent.name != name or directory.parent.parent.name not in (
+                "Cellar",
+                "installs",
+            ):
+                continue
+            parts = directory.name.split("_")[0].split(".")
+            if len(parts) == 3 and all(part.isdigit() for part in parts):
+                series.append(".".join(parts[:2]))
+            break
+    if len(series) == 2 and series[0] != series[1]:
+        yield (
+            "Zig and ZLS",
+            "REVIEW",
+            f"Different release series ({series[0]} and {series[1]}). Check ZLS compatibility.",
+        )

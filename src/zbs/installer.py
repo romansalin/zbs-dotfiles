@@ -184,7 +184,6 @@ class InstallationPlan:
     after: tuple[tuple[str, str | None], ...]
     originals: tuple[tuple[str, tuple[Path, str | None]], ...]
     edits: tuple[str, ...]
-    mason: tuple[str, ...]
 
     def verify(self, ws, folder):
         current = Workspace(ws.root, ws.home)
@@ -268,7 +267,6 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
         tuple(after.items()),
         tuple(sources.items()),
         tuple(edits),
-        tuple(ws.components["nvim"]["mason"]) if "nvim" in groups else (),
     )
     if plan.edits:
         terminal.row("Personal changes", ", ".join(plan.edits), "!", "peach")
@@ -395,12 +393,12 @@ def finish_install(ws, plan):
             "-i",
             "NONE",
             '+lua vim.opt.rtp:prepend(vim.fn.stdpath("data") .. "/lazy/mason.nvim"); require("mason").setup()',
-            "+MasonInstall " + " ".join(plan.mason),
+            "+MasonInstall " + " ".join(plan.software.mason),
             "+qa",
             env=git_environment(NVIM_APPNAME="nvim"),
         )
         mason = data / "mason/bin"
-        for tool in plan.mason:
+        for tool in plan.software.mason:
             if not os.access(mason / tool, os.X_OK):
                 raise ValueError("Missing Mason tool: " + tool)
     run("tldr", "--update")

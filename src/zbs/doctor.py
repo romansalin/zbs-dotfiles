@@ -10,6 +10,7 @@ from . import diagnostics, stack_checks
 from .components import extensions, selected
 from .snapshots import PROFILE, safe
 from .software import code_cli, existing_extensions
+from .toolchains import mason_bin, mason_tools
 from .workspace import Workspace, git_environment, output
 
 
@@ -59,11 +60,8 @@ def problems(ws: Workspace, groups: list[str]):
             except (OSError, subprocess.SubprocessError):
                 yield "Cannot read the VS Code extension list"
     if "nvim" in groups:
-        mason = (
-            Path(os.getenv("XDG_DATA_HOME", ws.home / ".local/share"))
-            / "nvim/mason/bin"
-        )
-        for tool in ws.components["nvim"]["mason"]:
+        mason = mason_bin(ws.home)
+        for tool in mason_tools(ws, groups):
             if not os.access(mason / tool, os.X_OK):
                 yield f"Mason · {tool}"
     if shutil.which("chezmoi") and subprocess.call(

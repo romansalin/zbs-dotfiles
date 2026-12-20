@@ -27,7 +27,10 @@ Edit [components.json](../scripts/components.json) for package names, casks,
 commands, paths, formatter IDs and extension selection.
 The installer uses this file to build the installation plan.
 Put packages that require SDK discovery under the component's `conditional`
-key. Keep the detection rules in [stacks.py](../src/zbs/stacks.py).
+key. Keep platform checks in [stacks.py](../src/zbs/stacks.py).
+For a formula with several commands or a runtime dependency, update
+[toolchains.py](../src/zbs/toolchains.py). List each runtime before the
+formulae that require it.
 Older CLIs ignore this key and stop at the full Brewfile comparison before
 they can install additional SDKs.
 Keep the full Brewfile and extension list in agreement with the catalog.
@@ -81,7 +84,10 @@ or later. To select a development interpreter, enter `export UV_PYTHON=3.13`.
 The tests use temporary homes and a local Git remote.
 The installer tests use substitutes for package and editor commands.
 The component tests read the [catalog](../scripts/components.json) and check
-every combination of optional components without installing software.
+each component pair in all four selection states. They repeat the cases
+with and without VS Code. The number of cases grows quadratically.
+Add a separate test for each interaction that requires more components.
+These tests do not install software.
 The terminal tests check the extension preview, cancellation and confirmation.
 The failure tests interrupt installation, updates and recovery in temporary
 homes. They check the backup ID and the files after recovery.

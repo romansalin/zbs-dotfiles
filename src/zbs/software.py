@@ -12,6 +12,7 @@ from . import terminal, wizard
 from .components import GIT_IGNORE, extensions, packages
 from .snapshots import PROFILE
 from .stacks import Tools
+from .toolchains import TERRAFORM, mason_tools
 from .workspace import Workspace, output
 
 
@@ -107,6 +108,7 @@ class Software:
     brewfile: tuple[str, ...]
     missing_extensions: tuple[str, ...]
     shell_tools: tuple[str, ...]
+    mason: tuple[str, ...]
 
 
 def inventory(ws: Workspace, groups, names) -> Software:
@@ -165,6 +167,8 @@ def inventory(ws: Workspace, groups, names) -> Software:
         )
         if prefix and kind == "brew":
             have.update(n for n, _, _ in items if (prefix / "opt" / n).is_dir())
+        if kind == "brew" and "terraform" in have:
+            have.add(TERRAFORM)
         new = []
         for name, app, line in items:
             if name not in have and not (app and Path(app).is_dir()):
@@ -174,6 +178,10 @@ def inventory(ws: Workspace, groups, names) -> Software:
         terminal.count(label, len(new), len(items) - len(new))
         if new:
             terminal.row("To install", ", ".join(new))
+        if TERRAFORM in new:
+            terminal.row(
+                "Homebrew trust", f"Trust only the {TERRAFORM} formula.", "!", "peach"
+            )
     for group, note in (
         (
             "ruby",
@@ -186,12 +194,19 @@ def inventory(ws: Workspace, groups, names) -> Software:
             "flutter",
             "Use the SDK's Dart and DevTools. Set up target platforms separately.",
         ),
+        ("dotnet", "Use NuGet from the SDK. Keep project global.json settings."),
+        ("php", "Keep PHP versions and project Composer dependencies."),
+        ("devops", "Local CLI tools only. Keep credentials, contexts and state."),
+        ("elixir", "Use the project's Elixir and OTP versions. Mix comes with Elixir."),
+        ("lua", "Use LuaRocks with the selected Lua interpreter."),
+        ("zig", "Use a ZLS release that matches the project's Zig version."),
     ):
         if group in groups:
             terminal.row(group, note)
     missing = preview_extensions(extensions(ws, groups))
     if "rust" in groups:
         terminal.row("Rust", "Stable toolchain and components")
-    if "nvim" in groups:
-        terminal.row("Neovim", "Restore plugins and install Mason tools")
-    return Software(tuple(brewfile), missing, tuple(tools.shell_tools(groups)))
+    mason = mason_tools(ws, groups)
+    if mason:
+        terminal.row("Neovim", "Restore plugins. Mason tools: " + ", ".join(mason))
+    return Software(tuple(brewfile), missing, tuple(tools.shell_tools(groups)), mason)

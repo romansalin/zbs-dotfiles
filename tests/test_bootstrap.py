@@ -147,6 +147,12 @@ def test_git_editor_ignores_external_index(startup, mac_env):
         ("nvim,ruby", "ruby_lsp"),
         ("nvim,ios", "sourcekit"),
         ("nvim,flutter", "dartls"),
+        ("nvim,dotnet", "omnisharp"),
+        ("nvim,php", "intelephense"),
+        ("nvim,devops", "helm_ls terraformls"),
+        ("nvim,elixir", "elixirls"),
+        ("nvim,zig", "zls"),
+        ("nvim,zig,elixir", "elixirls zls"),
         ("nvim", None),
         ("ruby", None),
     ],
@@ -163,13 +169,51 @@ def test_only_selected_servers_use_existing_launchers(startup, selection, server
           end
         end
       end} end
-    vim.fn.executable=function() return 1 end"""
+    vim.fn.executable=function() return 1 end
+    vim.fn.exepath=function() return "" end"""
+
+    if selection == "nvim,zig,elixir":
+        stub += """
+        vim.fn.executable=function(cmd) return cmd:find("/mason/bin/") and 1 or 0 end"""
 
     result = start("--cmd", stub)
 
     assert result.returncode == 0, result.stderr
     servers = json.loads(marker.with_name("servers").read_text())
     if server:
-        assert list(servers) == [server] and servers[server]["mason"] is False
+        assert sorted(servers) == server.split()
+        assert all(opts["mason"] is False for opts in servers.values())
     else:
         assert not servers
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_lazyvim_uses_one_lua_provider(startup, external):
+    start, marker, _, _ = startup
+    profile = marker.parent / ".config/zbs/components"
+    profile.parent.mkdir(parents=True)
+    profile.write_text("shell,nvim,lua\n")
+    stub = """lua package.preload["lazy"]=function() return {setup=function(config)
+        local opts = {ensure_installed={"stylua","shfmt"}}
+        for _,plugin in ipairs(config.spec) do
+          if plugin[1] == "neovim/nvim-lspconfig" then
+            opts.servers = plugin.opts.servers
+          elseif plugin[1] == "mason-org/mason.nvim" then
+            plugin.opts(plugin, opts)
+          end
+        end
+        vim.fn.writefile({vim.json.encode(opts)}, vim.env.HOME .. "/opts")
+      end} end
+    vim.fn.exepath=function() return "%s" end""" % (
+        "/tools/external" if external else ""
+    )
+
+    result = start("--cmd", stub)
+
+    assert result.returncode == 0, result.stderr
+    opts = json.loads(marker.with_name("opts").read_text())
+    assert opts["ensure_installed"] == (["shfmt"] if external else ["stylua", "shfmt"])
+    if external:
+        assert opts["servers"]["lua_ls"]["mason"] is False
+    else:
+        assert not opts["servers"]

@@ -111,6 +111,28 @@ local function language_servers()
   if vim.tbl_contains(groups, "flutter") and vim.fn.executable("flutter") == 1 and vim.fn.executable("dart") == 1 then
     servers.dartls = { mason = false }
   end
+  for _, entry in ipairs({
+    { "dotnet", "omnisharp", "omnisharp" },
+    { "dotnet", "OmniSharp", "omnisharp" },
+    { "php", "intelephense", "intelephense" },
+    { "devops", "terraform-ls", "terraformls" },
+    { "devops", "helm_ls", "helm_ls" },
+    { "elixir", "elixir-ls", "elixirls" },
+    { "zig", "zls", "zls" },
+  }) do
+    local group, command, server = unpack(entry)
+    if vim.tbl_contains(groups, group) then
+      local mason = vim.fn.stdpath("data") .. "/mason/bin/" .. command
+      -- Mason adds its bin directory after this plugin specification loads.
+      if vim.fn.executable(command) == 1 or vim.fn.executable(mason) == 1 then
+        servers[server] = { mason = false }
+      end
+    end
+  end
+  -- LazyVim enables Lua support for its own configuration in every profile.
+  if vim.fn.exepath("lua-language-server") ~= "" then
+    servers.lua_ls = { mason = false }
+  end
   return servers
 end
 
@@ -129,6 +151,17 @@ local function setup()
       { "folke/lazy.nvim", branch = "main", commit = pinned, pin = true },
       { "LazyVim/LazyVim", import = "lazyvim.plugins" },
       { "neovim/nvim-lspconfig", optional = true, opts = { servers = language_servers() } },
+      {
+        "mason-org/mason.nvim",
+        optional = true,
+        opts = function(_, opts)
+          if vim.fn.exepath("stylua") ~= "" then
+            opts.ensure_installed = vim.tbl_filter(function(tool)
+              return tool ~= "stylua"
+            end, opts.ensure_installed or {})
+          end
+        end,
+      },
       { import = "plugins" },
     },
     install = { colorscheme = { "catppuccin", "habamax" } },

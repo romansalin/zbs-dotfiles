@@ -1,12 +1,14 @@
 """The component selectors and the full installation must agree."""
 
-from itertools import product
+from itertools import combinations, product
 
 import pytest
 
 from zbs.components import check_exports, extensions, packages, selected, targets
 from zbs.snapshots import PROFILE
 from zbs.workspace import Workspace
+
+CATALOG = Workspace.locate().components
 
 
 @pytest.fixture
@@ -24,10 +26,31 @@ def test_full_profile_matches_manifests(ws):
     assert ids == (ws.manifest / "extensions.txt").read_text().splitlines()
 
 
-def test_every_component_combination(ws):
+def component_cases(optional):
+    # Cover each pair in all four states, with and without the VS Code gate.
+    others = [name for name in optional if name != "vscode"]
+    for size in (0, 1, 2, len(others) - 2, len(others) - 1, len(others)):
+        for subset in combinations(others, size):
+            yield set(subset)
+            yield {*subset, "vscode"}
+
+
+def test_component_coverage_is_quadratic(ws):
+    optional = list(ws.components.keys() - {"shell"})
+
+    cases = list(component_cases(optional))
+
+    assert len(cases) <= 2 * len(optional) ** 2
+    for a, b in combinations(optional, 2):
+        assert {(a in case, b in case) for case in cases} == set(
+            product((False, True), repeat=2)
+        )
+
+
+def test_component_combinations(ws):
     optional = [name for name in ws.components if name != "shell"]
-    for flags in product((False, True), repeat=len(optional)):
-        wanted = ["shell", *(name for name, flag in zip(optional, flags) if flag)]
+    for case in component_cases(optional):
+        wanted = ["shell", *(name for name in optional if name in case)]
 
         groups = selected(ws, ",".join(wanted))
         files = targets(ws, groups)
@@ -56,27 +79,7 @@ def test_every_component_combination(ws):
                 assert (ext in ids) == ("vscode" in wanted and name in wanted)
 
 
-@pytest.mark.parametrize(
-    "name",
-    [
-        "git",
-        "security",
-        "vscode",
-        "nvim",
-        "containers",
-        "web",
-        "python",
-        "go",
-        "rust",
-        "cpp",
-        "ruby",
-        "ios",
-        "android",
-        "jvm",
-        "flutter",
-        "ai",
-    ],
-)
+@pytest.mark.parametrize("name", [name for name in CATALOG if name != "shell"])
 def test_shell_excludes_optional_components(ws, name):
     spec = ws.components[name]
     groups = selected(ws, "shell")
@@ -91,7 +94,12 @@ def test_shell_excludes_optional_components(ws, name):
 
 
 @pytest.mark.parametrize(
-    "name", ["web", "go", "python", "rust", "cpp", "ruby", "ios", "jvm", "flutter"]
+    "name",
+    [
+        name
+        for name, spec in CATALOG.items()
+        if name != "vscode" and spec.get("extensions")
+    ],
 )
 def test_extensions_follow_language_selection(ws, name):
     groups = selected(ws, f"vscode,{name}")

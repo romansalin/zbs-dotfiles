@@ -1,6 +1,7 @@
 """Isolated macOS tests with real Git/chezmoi and stand-ins for package installers."""
 
 import json
+import shutil
 import sys
 
 import pytest
@@ -673,4 +674,48 @@ def test_shell_replacement_requires_separate_sdk_consent(mac, mac_env, startup):
     result = cmd("zsh", "-ic", "command -v flutter && ./install.sh --plan")
     assert str(sdk / "flutter") in result
     assert "Skip flutter" in result and "At risk" not in result
+    assert not (home / "unexpected").exists()
+
+
+def test_additional_stacks_install_only_previewed_tools(mac, mac_env):
+    cmd, home, _, _ = mac
+    tools = home.parent / "bin"
+    for name in ("python3", "chezmoi"):
+        (tools / name).symlink_to(shutil.which(name))
+    mac_env["PATH"] = f"{tools}:/usr/bin:/bin:/usr/sbin:/sbin"
+    for name in ("terraform", "php", "stylua"):
+        path = tools / name
+        path.write_text('#!/bin/sh\necho invoked >> "$HOME/unexpected"\nexit 1\n')
+        path.chmod(0o755)
+    choice = "vscode,nvim,dotnet,php,devops,elixir,lua,zig"
+
+    report = cmd("./install.sh", "--apply", "--components", choice, answer="y\n")
+
+    bundle = (home / "bundle").read_text()
+    log = (home / "tools.log").read_text()
+    assert (home / zbs.PROFILE).read_text().strip() == "shell," + choice
+    assert "Skip hashicorp/tap/terraform" in report and "Skip composer" in report
+    assert "Mason tools: shfmt, lua-language-server" in " ".join(report.split())
+    assert "+MasonInstall shfmt lua-language-server +qa" in log
+    for name in ("kubernetes-cli", "helm", "kubectx", "elixir-ls", "luarocks", "zls"):
+        assert f'brew "{name}"' in bundle
+    for name in (
+        "php",
+        "composer",
+        "terraform",
+        "docker",
+        "stylua",
+        "lua-language-server",
+    ):
+        assert name not in bundle
+    for ext in (
+        "ms-dotnettools.csharp",
+        "bmewburn.vscode-intelephense-client",
+        "ms-kubernetes-tools.vscode-kubernetes-tools",
+        "hashicorp.terraform",
+        "jakebecker.elixir-ls",
+        "sumneko.lua",
+        "ziglang.vscode-zig",
+    ):
+        assert ext in report and f"code --install-extension {ext}" in log
     assert not (home / "unexpected").exists()

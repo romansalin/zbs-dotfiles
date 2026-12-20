@@ -9,7 +9,7 @@ when you're ready. See what changes before you install.
 ![Two terminal panes show the project tree with lt and a color-coded Git diff with gd](docs/images/terminal.png)
 
 - 🎛️ **Pick your tools.** Choose [VS Code and Go](docs/install.md#choose-components) and skip the other language extensions.
-- 🧰 **Choose a [development stack](docs/stacks.md).** Combine Web, Python, Go, Rust, C++, Ruby, iOS, Android, JVM or Flutter with optional Docker tools.
+- 🧰 **Choose a [development stack](docs/stacks.md).** Select Web, Python, Go, Rust, C++, Ruby, iOS, Android, JVM, Flutter, .NET, PHP, Elixir, Lua or Zig. Add DevOps and Docker tools separately.
 - ⚡ **Type less.** [`zbs insights`](docs/insights.md) checks your current shortcuts against local Atuin history and highlights up to three ways to save typing.
 - ↩️ **Undo a change.** Run `zbs undo` or [restore a backup](docs/install.md#restore-a-backup). Installed software stays in place.
 - 🔍 **Check for secrets.** With the [security tools](docs/security.md), `zbs audit --secrets` scans zbs files and Git history offline.

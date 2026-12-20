@@ -276,6 +276,38 @@
     "conditional": {"casks": {"flutter": null}},
     "extensions": ["dart-code.dart-code", "dart-code.flutter"]
   },
+  "dotnet": {
+    "label": ".NET SDK for C# with NuGet",
+    "conditional": {"packages": ["dotnet"]},
+    "extensions": ["ms-dotnettools.csharp"]
+  },
+  "php": {
+    "label": "PHP and Composer",
+    "conditional": {"packages": ["php", "composer"]},
+    "extensions": ["bmewburn.vscode-intelephense-client"]
+  },
+  "devops": {
+    "label": "kubectl, Helm, K9s, kubectx, kubens and Terraform",
+    "conditional": {
+      "packages": ["kubernetes-cli", "helm", "k9s", "kubectx", "hashicorp/tap/terraform"]
+    },
+    "extensions": ["ms-kubernetes-tools.vscode-kubernetes-tools", "hashicorp.terraform"]
+  },
+  "elixir": {
+    "label": "Elixir, Erlang/OTP, Mix and ElixirLS",
+    "conditional": {"packages": ["erlang", "elixir", "elixir-ls"]},
+    "extensions": ["jakebecker.elixir-ls"]
+  },
+  "lua": {
+    "label": "Lua, LuaRocks, StyLua and Lua Language Server",
+    "conditional": {"packages": ["lua", "luarocks", "stylua", "lua-language-server"]},
+    "extensions": ["sumneko.lua"]
+  },
+  "zig": {
+    "label": "Zig and ZLS",
+    "conditional": {"packages": ["zig", "zls"]},
+    "extensions": ["ziglang.vscode-zig"]
+  },
   "ai": {
     "label": "Shared skill for Codex and Claude Code",
     "paths": [

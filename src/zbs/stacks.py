@@ -3,29 +3,16 @@
 from __future__ import annotations
 
 import os
-import shutil
 import subprocess
 from dataclasses import dataclass
 from functools import cached_property
 from pathlib import Path
 
-STACKS = {"ruby", "ios", "android", "jvm", "flutter"}
+from .toolchains import COMMANDS, Toolchains, command, executable, setting
+
+STACKS = set(COMMANDS) | {"ruby", "ios", "android", "jvm", "flutter"}
 APPLICATIONS = Path("/Applications")
 LIBRARY = Path("/Library")
-
-
-def executable(path):
-    return path.is_file() and os.access(path, os.X_OK)
-
-
-def command(name):
-    found = shutil.which(name)
-    return Path(found) if found else None
-
-
-def setting(name):
-    value = os.getenv(name)
-    return Path(value) if value else None
 
 
 def developer_dir():
@@ -223,6 +210,10 @@ class Tools:
                 return root / "bin/flutter"
         return command("flutter")
 
+    @cached_property
+    def toolchains(self):
+        return Toolchains(self.home, self.prefix)
+
     def shell_tools(self, groups):
         """Tools whose visibility can depend on the current startup files."""
         if "ruby" in groups and (self.ruby_provider or self.ruby_config):
@@ -243,10 +234,16 @@ class Tools:
             or setting("FLUTTER_HOME")
         ):
             yield "Flutter"
+        for group in groups:
+            if any(
+                self.toolchains.provider(pkg, names)
+                for pkg, names in COMMANDS.get(group, {}).items()
+            ):
+                yield group
 
     def exclusions(self, groups):
         """Return skipped catalog entries and reasons for both plan and doctor."""
-        skip = {}
+        skip = self.toolchains.exclusions(groups)
         if "ruby" in groups:
             provider = self.ruby_provider or self.ruby_config
             if provider:

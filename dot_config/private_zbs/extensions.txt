@@ -1,4 +1,5 @@
 alefragnani.project-manager
+bmewburn.vscode-intelephense-client
 bradlc.vscode-tailwindcss
 catppuccin.catppuccin-vsc
 charliermarsh.ruff
@@ -12,7 +13,11 @@ esbenp.prettier-vscode
 github.vscode-github-actions
 github.vscode-pull-request-github
 golang.go
+hashicorp.terraform
+jakebecker.elixir-ls
 ms-azuretools.vscode-containers
+ms-dotnettools.csharp
+ms-kubernetes-tools.vscode-kubernetes-tools
 ms-python.black-formatter
 ms-python.debugpy
 ms-python.python
@@ -29,6 +34,7 @@ redhat.vscode-xml
 redhat.vscode-yaml
 rust-lang.rust-analyzer
 shopify.ruby-lsp
+sumneko.lua
 swiftlang.swift-vscode
 tamasfe.even-better-toml
 timonwong.shellcheck
@@ -36,3 +42,4 @@ usernamehw.errorlens
 vadimcn.vscode-lldb
 vscjava.vscode-java-pack
 yzhang.markdown-all-in-one
+ziglang.vscode-zig

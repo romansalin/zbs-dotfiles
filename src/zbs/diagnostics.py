@@ -10,6 +10,7 @@ from pathlib import Path
 
 from .components import packages
 from .stacks import Tools
+from .toolchains import COMMANDS, mason_tools
 from .workspace import git_environment, restricted_host
 
 
@@ -39,7 +40,10 @@ def probe(*args, cwd=None, timeout=15):
 
 def homebrew(ws, groups):
     # Generate only validated declarations. Never evaluate a user's Brewfile.
-    skip = Tools(ws.home).exclusions(groups)
+    skip = set(Tools(ws.home).exclusions(groups))
+    # The local path checks cover DevOps. Do not resolve taps or clients here.
+    if "devops" in groups:
+        skip.update(COMMANDS["devops"])
     lines = [line for _, _, _, line in packages(ws, groups, skip=skip)]
     with tempfile.TemporaryDirectory(prefix="zbs-brew-check-") as tmp:
         path = Path(tmp) / "Brewfile"
@@ -189,9 +193,7 @@ def checks(ws, groups):
     tests = [("Homebrew", homebrew, ws, groups), ("CoreText", fonts, ws)]
     if "nvim" in groups:
         tests.append(("Neovim", plugins, ws, data))
-        tests.extend(
-            (tool, mason, data, tool) for tool in ws.components["nvim"]["mason"]
-        )
+        tests.extend((tool, mason, data, tool) for tool in mason_tools(ws, groups))
     if "rust" in groups:
         tests.append(("Rust", rust))
     if "containers" in groups:
