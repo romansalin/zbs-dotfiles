@@ -93,7 +93,7 @@ class Workspace:
 
     @property
     def manifest(self) -> Path:
-        return self.root / "dot_config/private_mac-setup"
+        return self.root / "dot_config/private_zbs"
 
     @cached_property
     def components(self) -> dict:

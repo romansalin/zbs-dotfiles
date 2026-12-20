@@ -83,7 +83,7 @@ Neovim checks the pinned lazy.nvim commit before loading the plugin manager. The
 
 ## Coding assistants
 
-[Codex](AGENTS.md) and [Claude Code](CLAUDE.md) share one set of project rules. Select `ai` to use `$mac-dotfiles` in Codex or `/mac-dotfiles` in Claude Code. Both read [the same skill](docs/configuration.md#coding-assistants). Sign-in, SSH keys and Git identity stay local.
+[Codex](AGENTS.md) and [Claude Code](CLAUDE.md) share one set of project rules. Select `ai` to use `$zbs-dotfiles` in Codex or `/zbs-dotfiles` in Claude Code. Both read [the same skill](docs/configuration.md#coding-assistants). Sign-in, SSH keys and Git identity stay local.
 
 ## Etymology
 

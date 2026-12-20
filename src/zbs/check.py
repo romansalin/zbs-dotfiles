@@ -46,8 +46,8 @@ def check_render(ws: Workspace, env: dict[str, str]) -> None:
     run(*cm, "apply", "--include=files,dirs,symlinks", env=env)
     run(*cm, "verify", env=env)
 
-    skill = home / ".agents/skills/mac-dotfiles"
-    link = home / ".claude/skills/mac-dotfiles"
+    skill = home / ".agents/skills/zbs-dotfiles"
+    link = home / ".claude/skills/zbs-dotfiles"
     if (
         not skill.is_dir()
         or skill.is_symlink()
@@ -93,7 +93,7 @@ def check_render(ws: Workspace, env: dict[str, str]) -> None:
 
 
 def check_settings(home: Path) -> None:
-    ids = (home / ".config/mac-setup/extensions.txt").read_text().splitlines()
+    ids = (home / ".config/zbs/extensions.txt").read_text().splitlines()
     if not ids or ids != sorted(set(ids)):
         raise ValueError("Expected a sorted, unique VS Code extension list.")
     for ext in ids:

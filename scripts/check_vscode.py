@@ -127,9 +127,7 @@ def check(base):
     args = [f"--user-data-dir={profile(base, env)}", f"--extensions-dir={exts}"]
     config = json.loads((base / "profile/User/settings.json").read_text())
     ids = [config[f"[{language}]"]["editor.defaultFormatter"] for language in LANGUAGES]
-    catalog = (
-        (ROOT / "dot_config/private_mac-setup/extensions.txt").read_text().splitlines()
-    )
+    catalog = (ROOT / "dot_config/private_zbs/extensions.txt").read_text().splitlines()
     if not set(ids).issubset(catalog):
         raise ValueError("Unlisted formatter in generated settings.")
     cli = APP / "Resources/app/bin/code"

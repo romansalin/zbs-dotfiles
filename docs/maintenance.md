@@ -41,9 +41,32 @@ The backup does not move the Git branch to its previous commit.
   git merge --ff-only --no-overwrite-ignore '@{upstream}'
   ```
 
+  [Move an old selection](#move-an-old-selection) if necessary.
   Then enter `./install.sh --plan` before a new installation.
 - If the source advanced but the file changes stopped, inspect `chezmoi status`.
   Compare the files with the [backup](install.md#restore-a-backup).
+
+## Move an old selection
+
+If you have `~/.config/mac-setup/components`, move it to
+`~/.config/zbs/components` after you update the source. Until you move
+the file, zbs stops and chezmoi skips all targets. This protects the
+previous selection, including the inactive state.
+
+1. If both files exist, compare them first. zbs uses the new file.
+2. If only the old file exists, enter these commands.
+
+   ```sh
+   mkdir -p -m 700 ~/.config/zbs
+   mv -n ~/.config/mac-setup/components ~/.config/zbs/components
+   ```
+
+3. If you use coding assistants, [move the old skill](configuration.md#move-a-previous-installation-of-the-skill).
+4. Enter `./install.sh --plan`. Check the selection before installation.
+
+New backups go to `~/.local/state/zbs/backups/`. zbs does not move or
+read backups from the previous location. The previous undo history and
+original files for removed components are unavailable in this version.
 
 ## Change the selection
 

@@ -1,4 +1,4 @@
-{{- $file := joinPath .chezmoi.homeDir ".config/mac-setup/components" -}}
+{{- $file := joinPath .chezmoi.homeDir ".config/zbs/components" -}}
 {{- $groups := include "scripts/components.json" | fromJson -}}
 {{- $order := list "web" "python" "go" "rust" -}}
 {{- $langs := $order -}}

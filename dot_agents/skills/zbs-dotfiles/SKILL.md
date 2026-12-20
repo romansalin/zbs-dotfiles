@@ -1,9 +1,9 @@
 ---
-name: mac-dotfiles
+name: zbs-dotfiles
 description: Find, explain, change and verify macOS dotfiles managed by chezmoi. Use for zbs shell and Git shortcuts, iTerm2, VS Code, Neovim, restoring a Mac or preparing dotfiles for publication. Skip routine Git and software development tasks in other projects.
 ---
 
-# macOS dotfiles
+# zbs dotfiles
 
 Reply in the user's language. Preserve familiar shortcuts and keep the layout simple.
 For questions about a setting, show the live path, how to open it and its effective value.
@@ -25,8 +25,8 @@ Trust current files and effective values over this map.
 | Appearance and search | See `~/.config/starship.toml`, `~/.config/atuin/config.toml`, `~/.config/bat/config` and `~/.config/btop/themes/Mocha.theme`. Select the btop theme in `~/.config/btop/btop.conf`. Ctrl+R opens Atuin. Ctrl+T and Option+C open fzf. Zsh handles the arrow keys. |
 | iTerm2, VS Code, LazyGit | Under `~/Library/Application Support/`, see `iTerm2/DynamicProfiles/Mocha.json`, `Code/User/settings.json` and `lazygit/config.yml`. Check the active profile. For missing icons, verify that CoreText resolves JetBrainsMonoNF-Regular and Bold without falling back to Helvetica. |
 | Neovim | See `~/.config/nvim/init.lua`, `lua/config/options.lua`, `lua/plugins/theme.lua` and `lazy-lock.json`. Run `nvim` for LazyVim. Mason packages and VS Code extensions install independently. |
-| Installation | Compare `~/.config/mac-setup/Brewfile` and `extensions.txt` with `brew list` and `code --list-extensions`. Check apps, code, gh, Git and Homebrew startup separately. Keep personal extensions out of the shared list. |
-| Local notes | Access personal notes only when the user requests it. Keep notes and `~/.config/mac-setup/backup/` local. |
+| Installation | Compare `~/.config/zbs/Brewfile` and `extensions.txt` with `brew list` and `code --list-extensions`. Check apps, code, gh, Git and Homebrew startup separately. Keep personal extensions out of the shared list. |
+| Local notes | Access personal notes only when the user requests it. Keep notes and `~/.local/state/zbs/backups/` local. |
 
 ## Work with zbs
 
@@ -62,9 +62,9 @@ remain visible even when the personal Git configuration is excluded.
 
 Keep credentials, keys, shell history, logs, backups, application sessions,
 Git identity and local overrides private. Include only reviewed skill files.
-Edit this skill in `dot_agents/skills/mac-dotfiles/` in the chezmoi source.
-Codex reads `~/.agents/skills/mac-dotfiles/` directly. Claude Code follows
-`~/.claude/skills/mac-dotfiles` to the same directory. Keep the link relative
+Edit this skill in `dot_agents/skills/zbs-dotfiles/` in the chezmoi source.
+Codex reads `~/.agents/skills/zbs-dotfiles/` directly. Claude Code follows
+`~/.claude/skills/zbs-dotfiles` to the same directory. Keep the link relative
 and avoid a duplicate installation in the legacy Codex skills directory.
 Keep assistant account and session directories out of the source.
 
