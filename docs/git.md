@@ -70,6 +70,8 @@ To cancel the rebase, enter `gra`.
 
 ## Other Git shortcuts
 
+For the full list, open the [cheatsheet](keys.html) and select **Git**.
+
 | Command | Function |
 | --- | --- |
 | `gl` | Show the commit history. |

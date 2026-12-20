@@ -20,6 +20,21 @@ from .update import update
 from .wizard import Cancelled
 from .workspace import Workspace, run
 
+COMMANDS = {
+    "plan": "Preview software and file changes, then exit",
+    "apply": "Preview changes and ask for confirmation before installation",
+    "extensions": "Preview missing VS Code extensions and confirm installation",
+    "backups": "List local backups",
+    "restore": "Preview and restore a backup",
+    "undo": "Undo the last completed file operation",
+    "recover": "Resume or roll back an interrupted recovery",
+    "update": "Preview an upstream configuration update",
+    "doctor": "Test the local installation",
+    "audit": "Check ZBS and macOS security",
+    "keys": "Open the offline cheatsheet",
+    "check": "Test the source in a temporary home",
+}
+
 
 def version() -> str:
     try:
@@ -37,20 +52,7 @@ def parser() -> argparse.ArgumentParser:
     cli.add_argument("--version", action="version", version=f"ZBS {version()}")
     cli.add_argument("--source", type=Path, help="Path to a trusted ZBS checkout")
     commands = cli.add_subparsers(dest="command", required=True)
-    for name, text in {
-        "plan": "Preview software and file changes, then exit",
-        "apply": "Preview changes and ask for confirmation before installation",
-        "extensions": "Preview missing VS Code extensions and confirm installation",
-        "backups": "List local backups",
-        "restore": "Preview and restore a backup",
-        "undo": "Undo the last completed file operation",
-        "recover": "Resume or roll back an interrupted recovery",
-        "update": "Preview an upstream configuration update",
-        "doctor": "Test the local installation",
-        "audit": "Check ZBS and macOS security",
-        "keys": "Open the offline cheatsheet",
-        "check": "Test the source in a temporary home",
-    }.items():
+    for name, text in COMMANDS.items():
         cmd = commands.add_parser(name, help=text, description=text, allow_abbrev=False)
         if name in ("plan", "apply", "extensions"):
             choice = cmd.add_mutually_exclusive_group()

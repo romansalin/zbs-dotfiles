@@ -11,6 +11,12 @@
    [target list](../scripts/managed.txt).
 5. Update the applicable instructions and the [cheatsheet](keys.html).
 
+Add one copyable example per alias, public Zsh function and CLI command.
+Use the form `command|description` in `docs/keys.html`.
+Group equivalent commands on one line, for example `gs|git st|git s|Show Git status`.
+The [coverage tests](../tests/test_cheatsheet.py) compare the examples with
+the Zsh definitions, Git configuration and CLI command list.
+
 Use English for all repository files. Use
 [ASD-STE100 Issue 9](https://www.asd-ste100.org/about_STE.html)
 for the user procedures. Use a conversational style for the README.

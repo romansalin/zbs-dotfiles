@@ -23,7 +23,7 @@ Run `./install.sh` to open the wizard. Start with the shell and choose from ten 
 
 Want Go in VS Code without the Python or Rust extensions? Pick **VS Code** and **Go**. The [selection tests](tests/test_components.py) check the file, package and extension choices for all 1,024 combinations.
 
-Just here for the shortcuts? Browse [80 commands](https://romansalin.github.io/zbs-dotfiles/) or open the [Git guide](docs/git.md).
+Just here for the shortcuts? The [interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) covers every ZBS alias, public shell function and CLI command, plus a selection of editor shortcuts. For a walkthrough, open the [Git guide](docs/git.md).
 
 ## Set up a new Mac
 
@@ -65,7 +65,7 @@ Find a branch by typing part of its name. Stage two files without touching the r
 | `gco` · `glog` | Preview local branches or find a commit and read its patch. |
 | `gadd` · `gds` | Tab to mark files, Enter to stage, then inspect the next commit. |
 | `zshenv` · `zshlocal` | Edit shared variables or machine-only overrides. |
-| `zbs keys` | Search offline with `/`. Click a row to copy a command. |
+| `zbs keys` | Search offline with `/`. Click any command or alias to copy it. |
 | `zbs` | [Reopen the setup wizard](docs/maintenance.md#change-the-selection) in Zsh. |
 | `zbs update` | [Preview an upstream update](docs/maintenance.md). Keep the selected components. |
 

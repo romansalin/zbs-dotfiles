@@ -7,7 +7,7 @@ You can test the configuration in a temporary home directory.
 
 - Select components for your editors, languages and terminal.
 - Compare proposed changes with your files before installation.
-- Find 80 commands and shortcuts in the offline cheatsheet.
+- Search the offline cheatsheet for all ZBS aliases, public shell functions and CLI commands.
 - Use local backups to restore files and symbolic links.
 - Undo a file change or continue an interrupted restore.
 - Check installed tools, fonts and plugin commits with `zbs doctor --deep`.
