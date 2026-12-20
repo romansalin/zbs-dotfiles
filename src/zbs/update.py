@@ -234,10 +234,10 @@ def update(ws, detail=False, *, check=False, channel=None):
             migration = Migration.build(current, source)
             with plan(source, migration.groups, current.local) as incoming:
                 desired = review(current, incoming, migration, previous, detail=detail)
-                if desired.get(".config/git/config") != incoming.before.get(
-                    ".config/git/config"
-                ):
-                    check_git_config(ws)
+                check_git_config(
+                    ws,
+                    {n for n, value in desired.items() if value != incoming.before[n]},
+                )
                 if not wizard.confirm(f"Apply the reviewed update {tip}?", "Update"):
                     return
                 checkout.check()

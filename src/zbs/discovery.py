@@ -10,7 +10,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import stacks
-from .components import GIT_IGNORE, VSCODE
+from .components import GIT_CONFIGS, GIT_IGNORE, VSCODE
 from .local import DIRECTORY, FILES
 from .snapshots import PROFILE, safe
 from .toolchains import COMMANDS, MANAGERS, command, dotnet_sdks, executable, setting
@@ -26,7 +26,7 @@ SHELL = (
     ".zlogout",
     ".config/zsh/local.zsh",
 )
-GIT = (".gitconfig", ".config/git/config", ".config/git/aliases.gitconfig", GIT_IGNORE)
+GIT = (".gitconfig", *GIT_CONFIGS, GIT_IGNORE)
 FRAMEWORKS = {
     "Oh My Zsh": (".oh-my-zsh",),
     "Powerlevel10k": (

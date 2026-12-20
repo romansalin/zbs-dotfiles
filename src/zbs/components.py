@@ -9,6 +9,8 @@ from .toolchains import TERRAFORM
 from .workspace import Workspace
 
 VSCODE = "Library/Application Support/Code/User/settings.json"
+GIT_CONFIG = ".config/git/config"
+GIT_CONFIGS = (GIT_CONFIG, ".config/git/aliases.gitconfig")
 GIT_IGNORE = ".config/git/ignore"
 
 

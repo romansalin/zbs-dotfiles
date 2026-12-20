@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from . import recovery, terminal, wizard
-from .components import GIT_IGNORE, check_exports, targets
+from .components import GIT_CONFIG, GIT_CONFIGS, GIT_IGNORE, check_exports, targets
 from .diagnostics import verify_plugins
 from .local import DIRECTORY, Local, digest
 from .snapshots import (
@@ -179,9 +179,15 @@ def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
 PROTECTED_GIT = r"^(user\.(name|email)|core\.excludesfile|include(if\..*)?\.path)$"
 
 
-def check_git_config(ws: Workspace):
-    """Do not overwrite existing local author settings or exclusion rules."""
-    config = safe(ws.home, ".config/git/config")
+def check_git_config(ws: Workspace, names=GIT_CONFIGS):
+    """Check only files that this operation can replace, without following includes."""
+    for name in GIT_CONFIGS:
+        if name in names:
+            _check_git_file(ws, name)
+
+
+def _check_git_file(ws, name):
+    config = safe(ws.home, name)
     if config.is_symlink():
         raise ValueError(
             "Git config is a symbolic link. Keep your personal settings or omit Git."
@@ -204,13 +210,13 @@ def check_git_config(ws: Workspace):
             check=False,
         )
         if found.returncode not in (0, 1):
-            raise ValueError(
-                "Cannot read ~/.config/git/config. Check your Git settings."
-            )
+            raise ValueError(f"Cannot read ~/{name}. Check your Git settings.")
         # Accept both generations of the managed file, never arbitrary includes.
         aliases = b"include.path\naliases.gitconfig\0"
         personal = b"include.path\n~/.config/zbs/local/git.config\0"
-        if found.stdout not in (b"", aliases, aliases + personal):
+        if found.stdout and not (
+            name == GIT_CONFIG and found.stdout in (aliases, aliases + personal)
+        ):
             raise ValueError(
                 "Preserve personal Git settings in ~/.gitconfig before selecting Git. See docs/install.md."
             )

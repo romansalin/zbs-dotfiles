@@ -218,13 +218,9 @@ def finish(home, allowed, mode=None, *, initial=False):
             s.safe(home, s.LAST).unlink(missing_ok=True)
     elif changed:
         s.record(home, original.name, target, op["origins"], applied=op.get("applied"))
-    elif (
-        metadata.get("reason") == "before install"
-        and op.get("applied")
-        and op["previous"]
-    ):
-        # A verified no-op install refreshes the baseline without losing undo.
-        previous = op["previous"]
+    elif metadata.get("reason") == "before install" and op.get("applied"):
+        # A verified no-op install refreshes the baseline without inventing an undo.
+        previous = op["previous"] or {"files": {}, "origins": {}}
         applied = {**previous.get("applied", {}), **op["applied"]}
         if applied != previous.get("applied"):
             s.atomic_json(s.safe(home, s.LAST), dict(previous, applied=applied))
@@ -297,11 +293,14 @@ def restore(home, folder, allowed, detail=False, *, undo=False, root=None):
             return
         ident = s.backup(home, before, "before undo" if undo else "before restore")
         # Do not promote restored user edits to a trusted render baseline.
+        current = s.last(home)
         applied = {
-            k: v for k, v in s.last(home).get("applied", {}).items() if k not in saved
+            k: v for k, v in current.get("applied", {}).items() if k not in saved
         }
         applied.update({k: v for k, v in meta.get("applied", {}).items() if k in saved})
-        stage(home, ident, source, saved, meta.get("origins", {}), applied=applied)
+        # A sync snapshot does not change the selection or its original backups.
+        selection = meta if s.PROFILE in saved else current
+        stage(home, ident, source, saved, selection.get("origins", {}), applied=applied)
     finish(home, allowed, "resume", initial=True)
     print("Restored. Open a new terminal tab.")
 

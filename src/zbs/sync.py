@@ -15,7 +15,7 @@ from pathlib import Path
 
 from . import recovery, wizard
 from . import snapshots as s
-from .components import check_exports, extensions, packages, selected
+from .components import GIT_CONFIGS, check_exports, extensions, packages, selected
 from .configuration import LABELS, VSCODE, difference, owners, plan
 from .installer import PROTECTED_GIT, check_git_config, install, source_check
 from .local import (
@@ -229,10 +229,7 @@ def extract(p, names, shared):
                 ".config/zsh/git-aliases.zsh",
             ):
                 dest = "shell.zsh"
-            elif name in (
-                ".config/git/config",
-                ".config/git/aliases.gitconfig",
-            ) and addition.lstrip().startswith("["):
+            elif name in GIT_CONFIGS and addition.lstrip().startswith("["):
                 # Moving a relative include changes its meaning. Check both
                 # Git sources before writing any personal file.
                 probe = subprocess.run(
@@ -275,8 +272,7 @@ def extract(p, names, shared):
 def apply(p, names):
     if not names:
         return
-    if ".config/git/config" in names:
-        check_git_config(p.ws)
+    check_git_config(p.ws, names)
     for name in names:
         difference(p.ws.home, p.folder, name, old="Mac", new="shared + personal")
     if not wizard.confirm("Apply the reviewed settings to this Mac?", "Apply"):

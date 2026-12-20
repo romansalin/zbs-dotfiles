@@ -27,7 +27,8 @@ zbs expects the standard `~/.config` directory and Zsh startup files in `~`.
 The shell and chezmoi must use the same `umask`.
 zbs requires the default chezmoi mode (`file`).
 If you use a custom `NVIM_APPNAME`, omit Neovim or unset the variable first.
-Before you select Git, check `~/.config/git/config` for personal settings.
+Before you select Git, check `~/.config/git/config` and
+`~/.config/git/aliases.gitconfig` for personal settings.
 Move your identity, custom exclusion path and private includes to `~/.gitconfig`.
 Use absolute paths for includes if the base directory changes.
 
