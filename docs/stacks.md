@@ -42,8 +42,8 @@ if its only PATH entry or manager setup was in a file that zbs replaces.
 When **At risk** appears, check the listed startup files before you confirm.
 
 1. Cancel setup. Copy the relevant PATH entries, SDK variables and manager
-   initialization into [local.zsh](configuration.md#local-settings). Create
-   `~/.config/zsh/local.zsh` if needed. Preserve any existing local settings.
+   initialization into [shell.zsh](configuration.md#personal-shell-settings). Create
+   `~/.config/zbs/local/shell.zsh` if needed. Preserve any existing local settings.
    For example, for an SDK in `~/tools/flutter`, add this line.
 
    ```zsh
@@ -52,7 +52,7 @@ When **At risk** appears, check the listed startup files before you confirm.
 
 2. Repeat setup. Confirm the separate **Replace** prompt only when the
    listed files no longer contain the only copy of the settings you need.
-   The installer does not run your old shell files or edit `local.zsh`.
+   The installer does not run your old shell files or edit `shell.zsh`.
 3. Open a new terminal tab. Check `command -v flutter` for this example.
    Run `zbs doctor` and `zbs plan` to check the active tools and selection.
 
@@ -217,7 +217,7 @@ It skips Platform Tools if it finds `adb` in any detected SDK or on PATH.
    and bundled JDK. The checks examine files without running adb or starting
    the emulator. If **adb** shows **REVIEW**, compare `command -v adb` with
    the selected SDK's `platform-tools/adb`. Check SDK Manager and the order
-   of PATH entries in [local.zsh](configuration.md#local-settings).
+   of PATH entries in [shell.zsh](configuration.md#personal-shell-settings).
 
 Use the project's Kotlin plugin and Gradle Wrapper. Check the
 [Gradle JDK in Studio](https://developer.android.com/build/jdks) separately

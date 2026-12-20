@@ -62,3 +62,5 @@ __pycache__/
 dist/
 build/
 *.egg-info/
+*dot_config/*zbs/*local/
+.config/zbs/local/

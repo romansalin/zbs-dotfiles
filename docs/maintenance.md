@@ -6,7 +6,8 @@
 ## Update the configuration
 
 The command `zbs update` uses the upstream branch of your zbs source.
-It keeps the component selection for this Mac.
+It keeps the component selection and [personal settings](configuration.md#local-settings)
+for this Mac. Apply pending edits to `vscode.json` with `zbs apply` first.
 It does not install packages, extensions or plugins.
 
 1. Close applications that can change the target files.

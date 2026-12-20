@@ -65,7 +65,7 @@ the feature without running it. Never inspect raw history, Atuin files,
    Use only `whence -w NAME` with fixed catalog names for a type check.
    A type check alone cannot verify behavior. Never overwrite a
    binding. Show the exact proposed change and wait for approval.
-5. For approved personal aliases, use `~/.config/zsh/local.zsh`.
+5. For approved personal aliases, use `~/.config/zbs/local/shell.zsh`.
    Only edit shared aliases when explicitly requested. Do not save reports
    in the repository or include personal statistics in shared files.
 
@@ -98,7 +98,30 @@ package metadata to OSV. It also checks installed Homebrew formulae outside zbs.
 Run `zbs audit --secrets` from any directory for an offline scan of the zbs
 working tree and Git history. Check `scripts/managed.txt` before changing managed paths.
 
-## Change a setting
+## Personal settings first
+
+For an individual preference, suggest a local override by default. Only change
+the shared source for an explicitly requested change to the public defaults.
+Read `docs/configuration.md` for the examples. `zbs local` creates the directory
+if needed and prints its path. Do not run it for a read-only question.
+
+Use these files in `~/.config/zbs/local/` and preserve all other preferences.
+
+- `vscode.json` merges objects and language sections after shared settings.
+  Arrays replace lists. Remove a key to inherit the default. Never re-add
+  generated settings.json or put personal values in the template.
+- `git.config` follows shared defaults. Keep identity, conditional includes
+  and personal exclusions intact. Check precedence in the relevant repository.
+- `shell.zsh` runs last in interactive Zsh. Keep the previous
+  `~/.config/zsh/local.zsh` unless the user requests migration.
+- `packages.txt` accepts brew or cask and a name. `extensions.txt` accepts one
+  ID per line with VS Code selected. Removing entries keeps software installed.
+
+Never add these files to Git or chezmoi. Keep values, diffs and IDs private.
+Use `zbs plan` for a preview. Only apply, install or start a shell that runs
+personal code when authorized. Use `zbs doctor` for checks after installation.
+
+## Change a shared setting
 
 1. Inspect the target diff first. Preserve existing changes. For a plain file
    edited on the live Mac, verify it and run `chezmoi re-add "$file"` for that

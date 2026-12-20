@@ -17,6 +17,7 @@ from .check import check
 from .components import selected
 from .doctor import doctor
 from .installer import install
+from .local import ensure_directory
 from .snapshots import PENDING, PROFILE, list_backups, select
 from .software import confirm_extensions, require_installation_host
 from .update import update
@@ -29,6 +30,7 @@ COMMANDS = {
     "setup": "Choose components and preview installation",
     "plan": "Preview software and file changes, then exit",
     "apply": "Preview changes and ask for confirmation before installation",
+    "local": "Create the personal settings directory if needed and print its path",
     "extensions": "Preview missing VS Code extensions and confirm installation",
     "backups": "List local backups",
     "restore": "Preview and restore a backup",
@@ -169,6 +171,9 @@ def menu_command() -> list[str]:
 
 def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
     action = args.command
+    if action == "local":
+        print(ensure_directory(ws.home))
+        return 0
     if action == "insights":
         return insights.run(ws, args.days, args.json)
     allowed = ws.paths + [PROFILE]

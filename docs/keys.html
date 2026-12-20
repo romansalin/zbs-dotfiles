@@ -255,7 +255,7 @@ dotfiles|Open the chezmoi source directory
 zshconfig|Open the Zsh directory
 zshenv|Edit shared variables
 zshaliases|Edit shell shortcuts
-zshlocal|Edit local PATH, SDK variables and other settings for this Mac
+zshlocal|Edit the previous ~/.config/zsh/local.zsh file
 gitconfig|Open the shared Git settings
 reload|Start a new login shell
 chezmoi status|Find changes to targets
@@ -267,11 +267,14 @@ $zbs-dotfiles|Ask Codex about your shortcuts (ai)
 zbs|macdev|zbs menu|Open the main menu
 zbs --help|List commands and options
 zbs keys|Open the cheatsheet
-zbs plan|Preview changes and exit
+zbs local|Create and print ~/.config/zbs/local for personal settings
+cd "$(zbs local)"|Go to the directory for vscode.json, git.config, shell.zsh, packages.txt and extensions.txt
+zbs plan|Preview shared and personal changes and exit
+zbs apply|Review changes and confirm installation with your saved selection
 zbs plan --select|Choose components for a preview
 zbs plan --diff|Preview file contents locally
 zbs setup|zbs apply --select|Choose components and preview installation
-zbs extensions|Review and install missing VS Code extensions
+zbs extensions|Review and install missing shared and personal VS Code extensions
 zbs check|Test zbs in a temporary home
 
 #zbs · workflow

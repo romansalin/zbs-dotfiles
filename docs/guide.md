@@ -129,6 +129,9 @@ In LazyVim, first press **Esc**. Then press the keys in sequence.
 | --- | --- |
 | `zbs` | Open the [main menu](#main-menu). |
 | `zbs insights` | [Find shortcuts and repeated workflows](insights.md). |
+| `zbs local` | Create the [personal settings directory](configuration.md#local-settings) and print its path. |
+| `zbs apply` | Review the saved selection and personal settings, then confirm installation. |
+| `zbs extensions` | Review missing shared and personal VS Code extensions. |
 | `zbs setup` | [Change the selection](maintenance.md#change-the-selection). |
 | `zbs plan` | [Preview changes](install.md#preview-only) and exit. |
 | `zbs doctor --deep` | [Check dependencies and tools](install.md#check-installed-tools). |

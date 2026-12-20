@@ -9,6 +9,7 @@ when you're ready. See what changes before you install.
 ![Two terminal panes show the project tree with lt and a color-coded Git diff with gd](docs/images/terminal.png)
 
 - 🎛️ **Pick your tools.** Choose [VS Code and Go](docs/install.md#choose-components) and skip the other language extensions.
+- 🏠 **Keep your [personal settings](docs/configuration.md#local-settings).** Customize Zsh, Git, VS Code, packages and extensions on each Mac. Pull updates without a fork.
 - 🧰 **Choose a [development stack](docs/stacks.md).** Select Web, Python, Go, Rust, C++, Ruby, iOS, Android, JVM, Flutter, .NET, PHP, Elixir, Lua or Zig. Add DevOps and Docker tools separately.
 - ⚡ **Type less.** [`zbs insights`](docs/insights.md) checks your current shortcuts against local Atuin history and highlights up to three ways to save typing.
 - ↩️ **Undo a change.** Run `zbs undo` or [restore a backup](docs/install.md#restore-a-backup). Installed software stays in place.
@@ -47,7 +48,7 @@ or `zbs setup` to change components.
 | Reopen a project | `zi` to find the directory, then `code .` or `nvim .` |
 | Find a commit by message | `glog` to search and preview patches |
 | Stage two files and check the diff | `gadd` → **Tab** to mark each file → **Enter** → `gds` |
-| Keep a setting on this Mac | `zshlocal` for local overrides, `zshenv` for shared variables |
+| Keep a setting on this Mac | `zbs local` to create your settings directory and print its path |
 
 [Open the cheatsheet](https://romansalin.github.io/zbs-dotfiles/) or run
 `zbs keys` offline. Press **/**, type a word like `staged` and click a command to copy it.
@@ -69,7 +70,7 @@ The [workflow report](docs/insights.md#ask-an-assistant) gives the assistant cou
 
 > I changed a VS Code setting. Why is my dotfiles repo still clean?
 
-The assistant can compare your local settings with the chezmoi template and show you where to save the change.
+The assistant can help you save the change in `~/.config/zbs/local/vscode.json` and check it with `zbs plan`.
 
 ## Etymology
 

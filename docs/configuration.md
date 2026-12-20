@@ -7,15 +7,161 @@ For software updates, refer to [maintenance](maintenance.md).
 
 ## Local settings
 
-1. Enter `zshlocal` to open `~/.config/zsh/local.zsh`.
-2. Add the settings for this Mac.
-3. Save the file.
-4. Open a new terminal tab.
+Keep preferences for this Mac in `~/.config/zbs/local/`. You can use the
+public zbs repository without a fork. All five files are optional.
 
-Zsh reads `local.zsh` after the shared settings.
-zbs does not manage `local.zsh` or the Git author data in `~/.gitconfig`.
-The shortcuts use VS Code if the `code` command is available.
-Otherwise they open files in `$EDITOR` and change directories with `cd`.
+1. Enter `zbs local` to create the directory and print its path. Before the
+   first installation, use `./install.sh local` in the checkout.
+2. Create only the files you need. For example, enter
+   `cd "$(zbs local)"` and open `vscode.json` in your editor.
+3. Save the files. Close VS Code before you apply settings.
+4. For a preview only, enter `zbs plan`. To review and install with the
+   saved selection, enter `zbs apply`. To change components, enter
+   `zbs setup`. For the first installation, run `./install.sh`.
+5. Check the preview before you confirm. If you edit a local file during
+   the preview, start again.
+6. Open a new tab and enter `zbs doctor`. Use `zbs doctor --deep` for
+   additional checks of the selected tools.
+
+| File | When it takes effect |
+| --- | --- |
+| [vscode.json](#personal-vs-code-settings) | When you apply the VS Code component |
+| [git.config](#personal-git-settings) | On the next Git command with the zbs Git configuration |
+| [shell.zsh](#personal-shell-settings) | In the next interactive Zsh session |
+| [packages.txt](#personal-homebrew-packages) | After you confirm installation with any selection |
+| [extensions.txt](#personal-vs-code-extensions) | After you confirm installation with VS Code selected |
+
+### Personal VS Code settings
+
+Put only the keys you want to change in `vscode.json`. This example keeps
+the Python formatter and disables two kinds of hints if you use
+[ty](https://github.com/astral-sh/ty-vscode/blob/main/package.json).
+
+```json
+{
+  "ty.inlayHints.variableTypes": false,
+  "ty.inlayHints.callArgumentNames": false,
+  "[python]": {
+    "editor.formatOnSave": true
+  },
+  "files.exclude": {
+    "**/.ruff_cache": false
+  }
+}
+```
+
+The [shared template](../scripts/vscode.json.tmpl) selects formatters first.
+The [chezmoi target](../private_Library/Application%20Support/private_Code/User/settings.json.tmpl)
+then merges matching objects recursively, including language sections.
+Dots in a key are literal. Personal values replace other values, including
+arrays. An empty array clears a list. `null` is a value. To return to a
+shared value, remove the key or file and apply again. VS Code workspace
+settings can still take precedence.
+
+Use a UTF-8 JSON object with unique keys. Omit comments and trailing commas.
+Invalid JSON stops rendering and leaves the working settings file in place.
+To migrate changes from the VS Code settings editor, copy the keys you need
+to `vscode.json` before you apply. Never copy the generated file to the source.
+
+### Personal Git settings
+
+Add standard Git sections to `git.config`.
+
+```gitconfig
+[alias]
+    shortlog-me = shortlog -sn
+[core]
+    editor = code --wait
+[fetch]
+    prune = false
+```
+
+The shared `~/.config/git/config` loads the shared aliases and defaults,
+then includes your file. Git reads `~/.gitconfig` later. Keep your identity
+and existing `includeIf` rules there. Repository settings can take precedence.
+Git applies its usual rules for options with multiple values. The installer
+preserves an existing `~/.config/git/ignore`. To undo an override, remove it
+and run Git again.
+
+### Personal shell settings
+
+Add your environment, shortcuts and version manager setup to `shell.zsh`.
+
+```zsh
+export EDITOR=vi
+path=("$HOME/bin" $path)
+alias pyt='uv run pytest'
+project_root() { git rev-parse --show-toplevel; }
+if (( $+commands[mise] )); then
+  eval "$(mise activate zsh)"
+fi
+```
+
+Zsh reads the shared environment and aliases, then `~/.config/zsh/local.zsh`
+if present. It initializes interactive tools and reads `shell.zsh` last.
+To remove a setting, delete its definition and start a fresh session.
+
+You can continue to use `zshlocal` for the previous file. To migrate, save
+a private copy of that file, move the definitions you need to `shell.zsh`
+and comment out the originals. Check a new tab before you remove anything.
+Run each manager setup only once. zbs leaves both files in place.
+
+### Personal Homebrew packages
+
+Use `packages.txt` for additional formulae and casks.
+
+```text
+# Local databases
+brew postgresql@17
+brew redis
+
+cask raycast
+```
+
+Use one `brew NAME` or `cask NAME` per line. Start the name with a lowercase
+ASCII letter or digit. You can also use `@`, `+`, `_`, `.` and `-` after
+the first character. Omit quotes, tap paths, options and Ruby expressions.
+zbs skips duplicates, installed packages and entries that the selected
+catalog already covers. The catalog retains its SDK checks.
+
+### Personal VS Code extensions
+
+Use one `publisher.extension` ID per line in `extensions.txt`.
+
+```text
+# Python tools
+astral-sh.ty
+editorconfig.editorconfig
+```
+
+Both lists accept blank lines and comments. Use `#` at the start of a line
+or after a space.
+Extension IDs are case-insensitive. zbs skips installed IDs and duplicates
+in the selected components. Enter `zbs extensions` to install only missing
+extensions. Select VS Code first. Removing a line from either list leaves
+the software installed.
+
+### Privacy, updates and recovery
+
+- Use readable regular UTF-8 files. zbs rejects symbolic links in the local
+  path and checks all five files before installation. It checks shell syntax
+  without sourcing the file and Git syntax without following includes.
+  Git itself follows includes and links. Only use settings and code you trust.
+- The standard preview and both doctor commands use counts for personal
+  software. Review the lists privately before you confirm. `--diff` and
+  `chezmoi diff` can show personal values. Keep secrets out of settings.
+- The shared [catalog](../scripts/components.json) and exported lists stay
+  unchanged. Never add the local directory to chezmoi or Git. Back it up
+  separately. zbs backups can contain the generated VS Code settings.
+- To check applied files and links, enter `chezmoi verify --include=files,symlinks`.
+  A full `chezmoi diff` can also report pre-existing directory permissions.
+  zbs preserves the permissions of existing directories.
+- Apply pending changes before `zbs update`. The update keeps your local
+  files and renders the selected settings with the new defaults. Use
+  `zbs apply` for new software. Changing the selection keeps local files too.
+- Restore and undo recover the exact saved targets and selection. They leave
+  the local directory alone. To use current overrides after recovery, review
+  `zbs plan` and apply again. If zbs is inactive, use `zbs setup`.
 
 ## Shared settings
 
@@ -113,13 +259,13 @@ LazyVim also supports Lua for its own configuration.
 ### VS Code settings
 
 zbs uses a template for VS Code. The template selects formatters for
-the active languages. Edit the template in the source.
+the active languages. Use [vscode.json](#personal-vs-code-settings) for this Mac.
 Do not replace it with the generated file from your Mac.
 
 zbs puts the
-[shared settings](../private_Library/Application%20Support/private_Code/User/settings.json.tmpl)
+[merged settings](../private_Library/Application%20Support/private_Code/User/settings.json.tmpl)
 in `~/Library/Application Support/Code/User/settings.json`.
-Workspace settings can override the shared settings.
+Workspace settings can override these user settings.
 
 | Directory | In Explorer | In standard search results |
 | --- | --- | --- |

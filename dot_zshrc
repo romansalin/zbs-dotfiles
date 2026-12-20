@@ -53,4 +53,11 @@ if [[ -o interactive ]]; then
     [[ -r "$plugin_dir/$plugin/$plugin.zsh" ]] && source "$plugin_dir/$plugin/$plugin.zsh"
   done
   unset plugin plugin_dir
+
+  # Personal overrides run last, only in interactive shells.
+  if [[ ! -L "$HOME/.config" && ! -L "$HOME/.config/zbs" &&
+        ! -L "$HOME/.config/zbs/local" && ! -L "$HOME/.config/zbs/local/shell.zsh" &&
+        -f "$HOME/.config/zbs/local/shell.zsh" && -r "$HOME/.config/zbs/local/shell.zsh" ]]; then
+    source "$HOME/.config/zbs/local/shell.zsh"
+  fi
 fi

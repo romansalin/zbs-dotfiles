@@ -1,0 +1,97 @@
+{{- $file := joinPath .chezmoi.homeDir ".config/zbs/components" -}}
+{{- $groups := include "scripts/components.json" | fromJson -}}
+{{- $order := list "web" "python" "go" "rust" -}}
+{{- $langs := $order -}}
+{{- if stat $file }}{{ $langs = include $file | trim | splitList "," }}{{ end -}}
+{
+  "editor.fontFamily": "'JetBrainsMono Nerd Font', Menlo, monospace",
+  "terminal.integrated.fontFamily": "'JetBrainsMono Nerd Font', Menlo, monospace",
+  "editor.fontSize": 14,
+  "terminal.integrated.fontSize": 14,
+  "editor.fontLigatures": true,
+  "editor.lineHeight": 24,
+  "editor.cursorBlinking": "smooth",
+  "editor.cursorSmoothCaretAnimation": "on",
+  "editor.smoothScrolling": true,
+  "editor.minimap.enabled": false,
+  "editor.bracketPairColorization.enabled": true,
+  "editor.guides.bracketPairs": "active",
+  "editor.padding.top": 12,
+  "terminal.integrated.defaultProfile.osx": "zsh",
+  "workbench.startupEditor": "none",
+  "workbench.tree.indent": 16,
+  "breadcrumbs.enabled": true,
+  "explorer.compactFolders": false,
+  "git.blame.editorDecoration.enabled": false,
+  "gitlens.currentLine.enabled": false,
+  "gitlens.codeLens.authors.enabled": false,
+  "gitlens.codeLens.recentChange.enabled": false,
+  "window.commandCenter": false,
+  "workbench.colorTheme": "Catppuccin Mocha",
+  "workbench.iconTheme": "material-icon-theme",
+  "editor.unicodeHighlight.nonBasicASCII": false,
+  "json.schemaDownload.trustedDomains": {
+    "https://raw.githubusercontent.com/catppuccin/vscode/catppuccin-vsc-v3.19.0/packages/catppuccin-vsc/schemas/colorOverrides.schema.json": true,
+    "https://raw.githubusercontent.com/catppuccin/vscode/catppuccin-vsc-v3.19.0/packages/catppuccin-vsc/schemas/customUIColors.schema.json": true
+  },
+  "files.exclude": {
+    "**/.ruff_cache": true,
+    "**/.pytest_cache": true,
+    "**/.mypy_cache": true,
+    "**/.pytype": true,
+    "**/__pycache__": true,
+    "**/*.pyc": true,
+    "**/.eslintcache": true,
+    "**/*.tsbuildinfo": true,
+    "**/.parcel-cache": true,
+    "**/.vite": true,
+    "**/.turbo": true,
+    "**/.next/cache": true,
+    "**/.nuxt/cache": true,
+    "**/.svelte-kit": true,
+    "**/.gocache": true,
+    "**/.gomodcache": true,
+    "**/.cache/go-build": true,
+    "**/target/.rustc_info.json": true,
+    "**/target/debug/incremental": true,
+    "**/target/release/incremental": true,
+    "**/CMakeFiles": true,
+    "**/CMakeCache.txt": true,
+    "**/cmake-build-*": true,
+    "**/.cache/clangd": true
+  },
+  "search.exclude": {
+    "**/.venv": true,
+    "**/.tox": true,
+    "**/.nox": true,
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/.nuxt": true,
+    "**/.output": true,
+    "**/.yarn/cache": true,
+    "**/coverage": true,
+    "**/dist": true,
+    "**/target/debug": true,
+    "**/target/release": true,
+    "**/target/doc": true,
+    "**/target/*/debug": true,
+    "**/target/*/release": true,
+    "**/Testing/Temporary": true
+  },
+  "files.watcherExclude": {
+    "**/.ruff_cache/**": true,
+    "**/.pytest_cache/**": true,
+    "**/.mypy_cache/**": true,
+    "**/__pycache__/**": true,
+    "**/.next/cache/**": true,
+    "**/.turbo/**": true,
+    "**/target/debug/incremental/**": true,
+    "**/target/release/incremental/**": true,
+    "**/CMakeFiles/**": true,
+    "**/.cache/clangd/**": true
+  }{{ range $group := $order }}{{ if has $group $langs }}{{ $formatter := (get $groups $group).formatter }}{{ range $formatter.languages }},
+  "[{{ . }}]": {
+    "editor.defaultFormatter": "{{ $formatter.id }}"
+  }{{ end }}{{ end }}{{ end }}{{ if has "python" $langs }},
+  "python.analysis.typeCheckingMode": "basic"{{ end }}
+}

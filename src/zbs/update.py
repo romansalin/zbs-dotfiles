@@ -7,6 +7,7 @@ from pathlib import Path
 from . import recovery
 from .components import selected, targets
 from .installer import apply_files, render, source_check
+from .local import Local
 from .snapshots import PROFILE, backup, last, state
 from .wizard import confirm
 from .workspace import Workspace, git_environment, output, run
@@ -18,6 +19,7 @@ def git(ws: Workspace, *args):
 
 def update(ws: Workspace, detail):
     """Fetch only the configured upstream. Do not run incoming code before consent."""
+    local = Local.load(ws.home)
     ws.require_repository()
     source_check(ws)
     groups = selected(ws)
@@ -94,16 +96,18 @@ def update(ws: Workspace, detail):
     )
     if not confirm("Trust this revision and apply it?", "Update"):
         return
+    local.verify(ws.home)
     clean()
     ident = backup(ws.home, before, "before update " + head)
     with recovery.guidance(ws.home, ident):
         run("git", "merge", "--ff-only", "--no-overwrite-ignore", tip)
         with tempfile.TemporaryDirectory(prefix="zbs-update-") as tmp:
-            desired = render(ws, Path(tmp), groups, names)
+            local.verify(ws.home)
+            desired = render(ws, Path(tmp), groups, names, local)
             recovery.stage(
                 ws.home, ident, Path(tmp), desired, last(ws.home).get("origins", {})
             )
-        apply_files(ws, groups, names, before)
+        apply_files(ws, groups, names, before, local)
         recovery.finish(ws.home, ws.paths + [PROFILE], "resume", initial=True)
     print(
         "Updated. Open a new terminal tab. Use ./install.sh --plan for new dependencies."
