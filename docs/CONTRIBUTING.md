@@ -31,6 +31,13 @@ One uses Apple silicon (`arm64`). The other uses Intel (`x86_64`).
 Each job verifies the architecture and runs the same tests.
 If one job fails, the other job continues.
 
+The Apple silicon job uses Homebrew. The Intel job uses
+[upstream archives](../scripts/intel-tools.txt) for the test tools.
+[The setup script](../scripts/ci-intel.sh) checks each SHA-256 digest
+before extraction. Review the release and digest together for each update.
+The Intel job tests ZBS on Intel. Use the separate installation workflow
+to check Homebrew package availability.
+
 Use the root directory of the ZBS repository for these tests.
 
 1. Install the test tools with the command below.

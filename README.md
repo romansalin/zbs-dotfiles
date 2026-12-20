@@ -29,6 +29,8 @@ Just here for the shortcuts? Browse [70 commands](https://romansalin.github.io/z
 
 You'll need [Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation). Close VS Code before you start.
 
+On Intel Macs, [Homebrew no longer builds new binary packages](https://docs.brew.sh/Support-Tiers). Some tools may need to compile from source or fail to install.
+
 Already using chezmoi? [Keep your current setup](docs/install.md#test-a-different-copy-of-zbs) and try ZBS in a separate directory.
 
 ```sh

@@ -9,6 +9,11 @@ directory.
 
 ## Before installation
 
+Use Apple silicon for a full installation.
+[Homebrew](https://docs.brew.sh/Support-Tiers) no longer builds new
+binary packages for Intel Macs. Some packages can take a long time to
+build from source or fail to install.
+
 1. If Apple Command Line Tools are missing, enter `xcode-select --install`.
 2. Install [Homebrew](https://brew.sh/) if necessary.
 3. Use the shell instructions that Homebrew shows after installation.
