@@ -574,3 +574,53 @@ def test_git_parent_link_allows_reselection(onboarding_mac, mac_env):
     assert b"Ownership conflict" in screen
     assert link.is_symlink()
     assert not (home / zbs.PROFILE).exists()
+
+
+def test_partial_import_is_repeatable_and_reversible(onboarding_mac, mac_env):
+    cmd, home, repo, command = onboarding_mac
+    local = home / ".config/zbs/local"
+    settings = "Library/Application Support/Code/User/settings.json"
+    paths = [
+        settings,
+        ".zshrc",
+        ".gitconfig",
+        *(
+            f".config/zbs/local/{name}"
+            for name in ("vscode.json", "extensions.txt", "packages.txt")
+        ),
+    ]
+    original = zbs.state(home, paths)
+
+    for attempt in range(2):
+        with terminal_session(repo, mac_env, "onboard", command=command) as (
+            wait_for,
+            send,
+        ):
+            wait_for(b"Continue")
+            send(b"\r")
+            wait_for(b"Esc Cancel")
+            send(b"mjj \r")
+            wait_for(b"Skip migration")
+            send(b"\r")
+            choices = wait_for(b"Esc Cancel")
+            if attempt == 0:
+                assert b"editor.tabSize" in choices
+                send(b" \r")
+            else:
+                assert b"editor.tabSize" not in choices
+                send(b"\r")
+            wait_for(b"Review changes")
+            send(b"kk\r")
+            wait_for(b"zbs doctor")
+        assert json.loads((local / "vscode.json").read_bytes()) == {
+            "editor.fontSize": 19,
+            "editor.tabSize": 3,
+        }
+        assert (local / "packages.txt").read_text() == "# keep"
+        assert not (local / "extensions.txt").exists()
+        assert not (home / "executed").exists()
+        assert not cmd("chezmoi", "diff", "--include=files,symlinks")
+
+    cmd("./install.sh", "undo", answer="y\n")
+    assert zbs.state(home, paths) == original
+    assert "Verified 3/3" in cmd("./install.sh", "backups", "--verify")
