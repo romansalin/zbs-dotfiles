@@ -1,6 +1,6 @@
 .config/zsh/local.zsh
 README*.md
-TODO.md
+ROADMAP.md
 LICENSE
 install.sh
 scripts

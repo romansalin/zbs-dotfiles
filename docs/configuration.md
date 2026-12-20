@@ -70,13 +70,18 @@ The project settings control automatic formatting when you save a file.
 
 | Project | Tools |
 | --- | --- |
-| Web | Node.js, ESLint, Prettier, Tailwind CSS |
-| Python | uv, Pylance, Black, Ruff, Python Debugger |
-| Go | Go, gopls, Delve |
-| C++ | Apple Clang, CMake Tools, Ninja |
-| Rust | Rust stable, rust-analyzer, Clippy, rustfmt, CodeLLDB |
+| [Web](stacks.md#web) | Node.js, ESLint, Prettier, Tailwind CSS |
+| [Python](stacks.md#python) | uv, Pylance, Black, Ruff, Python Debugger |
+| [Go](stacks.md#go) | Go, gopls, Delve |
+| [C++](stacks.md#c-with-cmake) | Apple Clang, CMake Tools, Ninja |
+| [Rust](stacks.md#rust) | Rust stable, rust-analyzer, Clippy, rustfmt, CodeLLDB |
+| [Ruby](stacks.md#ruby) | Ruby LSP, project Bundler and RuboCop |
+| [iOS](stacks.md#ios) | Swift, SwiftFormat, xcbeautify and SwiftLint with Xcode |
+| [Android](stacks.md#android) | Android Studio, SDK Platform Tools and project Kotlin |
+| [JVM](stacks.md#jvm) | Java, Kotlin builds and Extension Pack for Java |
+| [Flutter](stacks.md#flutter) | Flutter and Dart extensions, SDK DevTools |
 | SQL | SQLTools and drivers for SQLite, MySQL and PostgreSQL |
-| Containers | Docker CLI, Compose and Container Tools with VS Code |
+| [Containers](stacks.md#containers) | Docker CLI, Compose and Container Tools with VS Code |
 | Infrastructure | GitHub Actions, ShellCheck, YAML |
 
 - For a web project, install the dependencies from the project lockfile.
@@ -87,6 +92,11 @@ The project settings control automatic formatting when you save a file.
 - For SQL, configure each connection locally.
   zbs supplies no database servers or passwords.
 - If you use containers, install a container runtime.
+
+With `nvim`, `~/.config/nvim/init.lua` reads your saved component selection.
+For the selected stacks, LazyVim uses existing Ruby LSP, SourceKit-LSP
+(Swift files) and Dart language server commands on PATH. Start Neovim
+from the project environment. These servers use no additional Mason packages.
 
 ### VS Code settings
 

@@ -4,6 +4,7 @@ import re
 
 from . import terminal, wizard
 from .snapshots import INACTIVE, PROFILE, safe
+from .stacks import STACKS
 from .workspace import Workspace
 
 GIT_IGNORE = ".config/git/ignore"
@@ -37,7 +38,10 @@ def selected(ws: Workspace, value=None, menu=False):
     if value is None:
         if saved == INACTIVE:
             return []
-        value = saved if saved is not None else "all"
+        if saved is None:
+            # Keep the legacy CLI default without opting into new SDK downloads.
+            return [name for name in ws.components if name not in STACKS]
+        value = saved
     if value == "all":
         return list(ws.components)
     requested = {item.strip() for item in value.split(",")}
@@ -67,23 +71,31 @@ def targets(ws: Workspace, groups):
     ]
 
 
-def packages(ws: Workspace, groups):
-    """Build Homebrew declarations from reviewed data, never evaluate input Ruby."""
+def packages(ws: Workspace, groups, *, skip=()):
+    """Keep guarded entries invisible to older CLIs and validate before filtering."""
     for group in groups:
         spec = ws.components[group]
-        for kind, entries in (
-            ("brew", ((item, None) for item in spec.get("packages", []))),
-            ("cask", spec.get("casks", {}).items()),
-        ):
-            for name, app in entries:
-                if not re.fullmatch(r"[a-z0-9][a-z0-9@+_.-]*", name):
-                    raise ValueError("Invalid Homebrew package name.")
-                line = f'{kind} "{name}"'
-                if app is not None:
-                    if not re.fullmatch(r"/Applications/[\w .+-]+\.app", app):
-                        raise ValueError("Invalid macOS application path.")
-                    line += f' unless File.directory?("{app}")'
-                yield kind, name, app, line
+        for section in (spec, spec.get("conditional", {})):
+            for entry in declarations(section):
+                if entry[1] not in skip:
+                    yield entry
+
+
+def declarations(spec):
+    """Build Homebrew declarations from reviewed data, never evaluate input Ruby."""
+    for kind, entries in (
+        ("brew", ((item, None) for item in spec.get("packages", []))),
+        ("cask", spec.get("casks", {}).items()),
+    ):
+        for name, app in entries:
+            if not re.fullmatch(r"[a-z0-9][a-z0-9@+_.-]*", name):
+                raise ValueError("Invalid Homebrew package name.")
+            line = f'{kind} "{name}"'
+            if app is not None:
+                if not re.fullmatch(r"/Applications/[\w .+-]+\.app", app):
+                    raise ValueError("Invalid macOS application path.")
+                line += f' unless File.directory?("{app}")'
+            yield kind, name, app, line
 
 
 def extensions(ws: Workspace, groups):

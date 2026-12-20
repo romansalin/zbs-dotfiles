@@ -562,3 +562,115 @@ def test_install_verifies_original_pins_before_mason(mac, fault):
     assert message in report
     assert "--restore zbs." in report
     assert "MasonInstall" not in (home / "tools.log").read_text()
+
+
+def test_stack_reinstall_and_undo(mac, mac_env):
+    cmd, home, _, _ = mac
+    tools = home.parent / "bin"
+    for tool in ("adb", "ruby", "java", "javac", "flutter", "dart", "gem", "gradlew"):
+        path = tools / tool
+        path.write_text('#!/bin/sh\necho invoked >> "$HOME/unexpected"\nexit 1\n')
+        path.chmod(0o755)
+    mac_env["JAVA_HOME"] = str(tools.parent)
+    local = home / ".config/zsh/local.zsh"
+    local.parent.mkdir(parents=True)
+    local.write_text("# personal\n")
+    choice = "ruby,ios,android,jvm,flutter"
+    flags = ("--components", choice)
+
+    cmd("./install.sh", "--apply", *flags, answer="y\n")
+    cmd("./install.sh", "--apply", answer="y\n")
+
+    bundle = (home / "bundle").read_text()
+    assert 'brew "swiftformat"' in bundle
+    for package in (
+        "openjdk",
+        "rbenv",
+        "ruby-build",
+        "android-platform-tools",
+        "flutter",
+    ):
+        assert package not in bundle
+    assert (home / zbs.PROFILE).read_text().strip() == "shell," + choice
+    assert not (home / "unexpected").exists()
+    assert "code --install-extension" not in (home / "tools.log").read_text()
+    assert local.read_text() == "# personal\n"
+
+    cmd("./install.sh", "--undo", answer="y\n")
+
+    assert (home / zbs.PROFILE).read_text().strip() == "inactive"
+    assert local.read_text() == "# personal\n"
+    assert (home / ".zshrc").read_text() == "# initial\n"
+
+
+@pytest.mark.parametrize("personal", [True, False])
+def test_existing_neovim_profile_restores_without_claiming_extra_files(mac, personal):
+    cmd, home, _, _ = mac
+    config = home / ".config/nvim"
+    extra = config / "lua/plugins/languages.lua"
+    extra.parent.mkdir(parents=True)
+    if personal:
+        extra.write_text("-- personal")
+    init = config / "init.lua"
+    init.write_text("-- original")
+    cmd("./install.sh", "--apply", "--components", "nvim", answer="y\n")
+
+    cmd("./install.sh", "--apply", "--components", "nvim,ruby", answer="y\n")
+    assert extra.exists() == personal
+    cmd(
+        "./install.sh",
+        "--apply",
+        "--components",
+        "shell",
+        "--restore-removed",
+        "nvim",
+        answer="y\n",
+    )
+
+    assert init.read_text() == "-- original"
+    assert extra.exists() == personal
+    if personal:
+        assert extra.read_text() == "-- personal"
+
+
+@pytest.mark.parametrize(
+    "startup", [".zshrc", ".zprofile", ".config/zsh/env.zsh", ".config/zsh/aliases.zsh"]
+)
+def test_shell_replacement_requires_separate_sdk_consent(mac, mac_env, startup):
+    cmd, home, _, _ = mac
+    sdk = home / "custom tools/bin"
+    sdk.mkdir(parents=True)
+    for name in ("flutter", "dart"):
+        tool = sdk / name
+        tool.write_text('#!/bin/sh\ntouch "$HOME/unexpected"\n')
+        tool.chmod(0o755)
+    original = 'export PATH="$HOME/custom tools/bin:$PATH"\n'
+    path = home / startup
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(original + 'touch "$HOME/unexpected"\n')
+    clean_path = mac_env["PATH"]
+    mac_env["PATH"] = f"{sdk}:{clean_path}"
+    flags = ("--components", "flutter")
+
+    plan = cmd("./install.sh", "--plan", *flags)
+    result = cmd("./install.sh", "--apply", *flags, answer="y\n")
+
+    assert "At risk" in plan and "local.zsh" in plan and startup in plan
+    assert "Cancelled" in result and "SDK settings" in result
+    assert path.read_text().startswith(original)
+    assert not (home / zbs.PROFILE).exists()
+    assert not (home / zbs.BASE).exists()
+    assert not (home / "bundle").exists()
+    assert not (home / "unexpected").exists()
+
+    local = home / ".config/zsh/local.zsh"
+    local.parent.mkdir(parents=True, exist_ok=True)
+    local.write_text(original)
+    cmd("./install.sh", "--apply", *flags, answer="y\ny\n")
+    assert local.read_text() == original
+    assert 'cask "flutter"' not in (home / "bundle").read_text()
+    mac_env["PATH"] = clean_path
+    result = cmd("zsh", "-ic", "command -v flutter && ./install.sh --plan")
+    assert str(sdk / "flutter") in result
+    assert "Skip flutter" in result and "At risk" not in result
+    assert not (home / "unexpected").exists()

@@ -4,7 +4,7 @@ from itertools import product
 
 import pytest
 
-from zbs.components import extensions, packages, selected, targets
+from zbs.components import check_exports, extensions, packages, selected, targets
 from zbs.snapshots import PROFILE
 from zbs.workspace import Workspace
 
@@ -46,8 +46,12 @@ def test_every_component_combination(ws):
                 assert any(p == path or p.startswith(path + "/") for p in files) == (
                     name in wanted
                 )
-            for package in spec.get("packages", []):
-                assert (package in tools) == (name in wanted)
+            for section in (spec, spec.get("conditional", {})):
+                for package in [
+                    *section.get("packages", []),
+                    *section.get("casks", {}),
+                ]:
+                    assert (package in tools) == (name in wanted)
             for ext in spec.get("extensions", []):
                 assert (ext in ids) == ("vscode" in wanted and name in wanted)
 
@@ -65,6 +69,11 @@ def test_every_component_combination(ws):
         "go",
         "rust",
         "cpp",
+        "ruby",
+        "ios",
+        "android",
+        "jvm",
+        "flutter",
         "ai",
     ],
 )
@@ -81,7 +90,9 @@ def test_shell_excludes_optional_components(ws, name):
     )
 
 
-@pytest.mark.parametrize("name", ["web", "go", "python", "rust", "cpp"])
+@pytest.mark.parametrize(
+    "name", ["web", "go", "python", "rust", "cpp", "ruby", "ios", "jvm", "flutter"]
+)
 def test_extensions_follow_language_selection(ws, name):
     groups = selected(ws, f"vscode,{name}")
 
@@ -106,3 +117,25 @@ def test_invalid_component_fails_before_installation(ws):
         selected(ws, "shell,unknown")
 
     assert not (ws.home / PROFILE).exists()
+
+
+def test_legacy_cli_cannot_install_conditional_packages(ws):
+    # v0.2.0 reads only top-level packages and casks. Its full Brewfile
+    # comparison runs before inventory and must reject this catalog.
+    guarded = {
+        "rbenv",
+        "ruby-build",
+        "swiftlint",
+        "android-studio",
+        "android-platform-tools",
+        "openjdk@21",
+        "flutter",
+    }
+    check_exports(ws)
+    for spec in ws.components.values():
+        spec.pop("conditional", None)
+
+    visible = {name for _, name, *_ in packages(ws, ws.components)}
+    assert not visible.intersection(guarded)
+    with pytest.raises(ValueError, match="Brewfile differs"):
+        check_exports(ws)

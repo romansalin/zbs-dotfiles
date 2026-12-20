@@ -37,6 +37,23 @@ To select a directory that you used before, enter `zi`.
 For a known path, enter `z` and part of its name, for example `z zbs`.
 Enter `cd -` to return to the previous directory.
 
+## Set up a development stack
+
+Choose a preview for your project. Each preview includes the shell.
+
+| Project | Preview |
+| --- | --- |
+| Web app with a Python service | `zbs plan --components web,python,containers` |
+| Go service | `zbs plan --components go,containers` |
+| Rust and C++ | `zbs plan --components rust,cpp` |
+| Ruby and JVM services | `zbs plan --components ruby,jvm` |
+| Mobile app | `zbs plan --components ios,android,flutter` |
+
+Use `zbs setup` to select the tools you want to keep.
+If the preview lists tools **At risk**, [preserve their shell settings](stacks.md#keep-existing-sdks-available).
+Read the [stack instructions](stacks.md) for project versions, SDKs and
+licenses. Run `zbs doctor --deep` to check the selected tools.
+
 ## Find a shortcut
 
 The cheatsheet lists all zbs shell aliases, public functions, Git aliases and

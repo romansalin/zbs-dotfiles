@@ -104,7 +104,9 @@ def check(ws):
     require(not snapshots.backups(ws.home), "Unexpected backup after cancellation.")
 
     print("Install all components")
-    run("./install.sh", "--apply", *args, input=b"y\n")
+    # Only on this disposable runner, allow replacement of preconfigured
+    # shell files if the SDK preservation prompt appears.
+    run("./install.sh", "--apply", *args, input=b"y\ny\n")
     ident = snapshots.last(ws.home)["backup"]
     try:
         installed = snapshots.state(ws.home, paths)

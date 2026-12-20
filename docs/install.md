@@ -55,10 +55,14 @@ If you have a previous copy of the `mac-dotfiles` skill,
 5. Press **Enter** to see the preview.
 6. If chezmoi is missing, zbs asks for approval to install it.
    To see the full preview, approve this separate installation.
-7. Examine the software list and the changes to your files.
+7. Examine the software list and the changes to your files. If you see
+   **At risk**, [preserve your SDK settings](stacks.md#keep-existing-sdks-available)
+   before you continue.
 8. Select one of the two options.
    - To cancel, keep **Cancel** selected. Press **Enter**.
    - To install, press **→** to select **Install**. Press **Enter**.
+9. If zbs asks whether you have preserved the SDK settings, select
+   **Replace** only after you check them. The default is **Cancel**.
 
 The installer saves a backup before it installs the selected packages.
 Homebrew uses `--no-upgrade`. The installer verifies the targets after
@@ -86,12 +90,17 @@ After installation, the wizard starts with your saved selection.
 | `security` | Gitleaks and OSV-Scanner |
 | `vscode` | VS Code, settings and a base set of extensions |
 | `nvim` | Neovim, LazyVim and Mason |
-| `containers` | [Docker CLI and Compose](#containers) |
-| `web` | Node.js and web tools |
-| `python` | Python, uv and Ruff |
-| `go` | Go, gopls and Delve |
-| `rust` | Rust stable and components |
-| `cpp` | CMake and Ninja |
+| `containers` | [Docker CLI and Compose](stacks.md#containers) |
+| `web` | [Node.js and web tools](stacks.md#web) |
+| `python` | [Python, uv and Ruff](stacks.md#python) |
+| `go` | [Go, gopls and Delve](stacks.md#go) |
+| `rust` | [Rust stable and components](stacks.md#rust) |
+| `cpp` | [CMake and Ninja](stacks.md#c-with-cmake) |
+| `ruby` | [rbenv and ruby-build](stacks.md#ruby) or your current manager |
+| `ios` | [Swift tools and Xcode checks](stacks.md#ios) |
+| `android` | [Android Studio and Platform Tools](stacks.md#android) |
+| `jvm` | [JDK discovery and OpenJDK fallback](stacks.md#jvm) for Java and Kotlin |
+| `flutter` | [Flutter SDK with Dart and DevTools](stacks.md#flutter) |
 | `ai` | Shared skill for Codex and Claude Code |
 
 If you select VS Code, the installer includes extensions for the selected
@@ -110,7 +119,8 @@ You can [change the selection](maintenance.md#change-the-selection) later.
 3. In the options for `btop`, select **Mocha**.
 4. If you selected Git, [set the Git author](#set-the-git-author).
 5. Enter `zbs doctor`.
-6. Make sure that the last line shows `All checks passed.`
+6. Complete the [manual platform steps](stacks.md) for the selected tools.
+7. Repeat `zbs doctor`. Check for `All checks passed.` and read any **INFO** rows.
 
 ## Check installed tools
 
@@ -203,11 +213,16 @@ Use a comma between component names. Use `all` for all components.
 You can use `--apply` without a previous preview.
 Without `--components` or `--select`, both commands use the saved selection.
 This also applies to `zbs plan` in Zsh.
-If there is no saved selection, these commands use **all components**.
+Without a saved selection, these commands use the v0.2.0 components.
+Select `ruby`, `ios`, `android`, `jvm` and `flutter` explicitly or use `all`.
 The wizard starts with the shell, Git and security checks in this case.
 
 ## Installation problems
 
+- If an older standalone Python CLI reports `Brewfile differs from scripts/components.json`,
+  run `./install.sh --check` in the updated checkout. If it passes, use
+  `./install.sh --plan --select` and `./install.sh` from that checkout.
+  Older CLIs cannot interpret conditional packages. Keep the full Brewfile intact.
 - If a download stops, connect the Mac to the network again.
   In the source, repeat the command with the same components.
 - If you see boxes for icons, open Font Book.

@@ -196,6 +196,24 @@ class InstallationPlan:
             raise ValueError("Source changed after preview. Preview again.")
 
 
+def startup_replacements(home, changes, before):
+    """Never evaluate startup files to guess which statements set up an SDK."""
+    for name in changes:
+        if name not in (".zprofile", ".zshrc") and not name.startswith(".config/zsh/"):
+            continue
+        if not before.get(name):
+            continue
+        path = safe(home, name)
+        if path.is_symlink():
+            yield name
+            continue
+        with path.open("rb") as stream:
+            if any(
+                line.strip() and not line.lstrip().startswith(b"#") for line in stream
+            ):
+                yield name
+
+
 def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=False):
     check_layout(ws)
     if "nvim" in groups and os.getenv("NVIM_APPNAME", "nvim") != "nvim":
@@ -254,6 +272,17 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
     )
     if plan.edits:
         terminal.row("Personal changes", ", ".join(plan.edits), "!", "peach")
+    startup = software.shell_tools and list(
+        startup_replacements(ws.home, changes, before)
+    )
+    if startup:
+        terminal.row("Startup files", ", ".join(startup), "!", "peach")
+        terminal.row("At risk", ", ".join(software.shell_tools), "!", "peach")
+        print(
+            "  Replacing these files can hide tools found in this shell.\n"
+            "  Keep PATH, SDK variables and manager setup in ~/.config/zsh/local.zsh.\n"
+            "  Cancel and migrate those settings first if needed."
+        )
     new = sum(before[n] is None for n in changes)
     removed = sum(after[n] is None for n in changes)
     terminal.row(
@@ -277,6 +306,11 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
         "Close VS Code. Restore covers files and links only, not packages or editor data."
     )
     if not wizard.confirm("Install selected tools and apply these changes?"):
+        print("  Cancelled. No target files changed.")
+        return
+    if startup and not wizard.confirm(
+        "Have you preserved the SDK settings outside the listed files?", "Replace"
+    ):
         print("  Cancelled. No target files changed.")
         return
     if plan.edits and not wizard.confirm(

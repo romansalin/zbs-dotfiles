@@ -9,6 +9,7 @@ when you're ready. See what changes before you install.
 ![Two terminal panes show the project tree with lt and a color-coded Git diff with gd](docs/images/terminal.png)
 
 - 🎛️ **Pick your tools.** Choose [VS Code and Go](docs/install.md#choose-components) and skip the other language extensions.
+- 🧰 **Choose a [development stack](docs/stacks.md).** Combine Web, Python, Go, Rust, C++, Ruby, iOS, Android, JVM or Flutter with optional Docker tools.
 - ⚡ **Type less.** [`zbs insights`](docs/insights.md) checks your current shortcuts against local Atuin history and highlights up to three ways to save typing.
 - ↩️ **Undo a change.** Run `zbs undo` or [restore a backup](docs/install.md#restore-a-backup). Installed software stays in place.
 - 🔍 **Check for secrets.** With the [security tools](docs/security.md), `zbs audit --secrets` scans zbs files and Git history offline.
@@ -27,6 +28,8 @@ git clone https://github.com/romansalin/zbs-dotfiles.git "$HOME/.local/share/che
 
 Press **Space** to select tools and **Enter** to preview changes. **Cancel is the default.**
 The wizard asks separately if it needs to install chezmoi.
+If it flags tools **At risk**, [keep your SDK settings](docs/stacks.md#keep-existing-sdks-available)
+before replacing shell files.
 For a [preview only](docs/install.md#preview-only), run `./install.sh --plan --select` instead.
 
 After installation, select **Mocha** in iTerm2 and open a new tab.
@@ -74,4 +77,4 @@ The assistant can compare your local settings with the chezmoi template and show
 
 ---
 
-[Installation](docs/install.md) · [Git guide](docs/git.md) · [Updates](docs/maintenance.md) · [Contributing](docs/CONTRIBUTING.md) · [Release notes](docs/release.md) · [MIT License](LICENSE)
+[Installation](docs/install.md) · [Git guide](docs/git.md) · [Updates](docs/maintenance.md) · [Roadmap](ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Release notes](docs/release.md) · [MIT License](LICENSE)

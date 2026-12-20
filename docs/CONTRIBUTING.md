@@ -26,6 +26,10 @@ for the user procedures. Use a conversational style for the README.
 Edit [components.json](../scripts/components.json) for package names, casks,
 commands, paths, formatter IDs and extension selection.
 The installer uses this file to build the installation plan.
+Put packages that require SDK discovery under the component's `conditional`
+key. Keep the detection rules in [stacks.py](../src/zbs/stacks.py).
+Older CLIs ignore this key and stop at the full Brewfile comparison before
+they can install additional SDKs.
 Keep the full Brewfile and extension list in agreement with the catalog.
 Use `./install.sh --check` to verify both lists.
 Do not export the installed software inventory from a personal Mac.

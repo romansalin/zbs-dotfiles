@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 from .components import packages
+from .stacks import Tools
 from .workspace import git_environment, restricted_host
 
 
@@ -38,7 +39,8 @@ def probe(*args, cwd=None, timeout=15):
 
 def homebrew(ws, groups):
     # Generate only validated declarations. Never evaluate a user's Brewfile.
-    lines = [line for _, _, _, line in packages(ws, groups)]
+    skip = Tools(ws.home).exclusions(groups)
+    lines = [line for _, _, _, line in packages(ws, groups, skip=skip)]
     with tempfile.TemporaryDirectory(prefix="zbs-brew-check-") as tmp:
         path = Path(tmp) / "Brewfile"
         path.write_text("\n".join(lines) + "\n")

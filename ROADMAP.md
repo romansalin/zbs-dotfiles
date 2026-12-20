@@ -1,6 +1,31 @@
 # zbs roadmap
 
-## Workflow insights (deferred)
+The priorities below can change. See [releases](https://github.com/romansalin/zbs-dotfiles/releases)
+for features you can use today.
+
+## In progress
+
+### More development stacks
+
+Add optional components for **Ruby**, **iOS**, **Android**, **JVM** and
+**Flutter**. Detect existing SDKs and show which tools require a separate
+installation. Let developers select multiple stacks without installing
+shared dependencies twice.
+
+## Planned
+
+1. **Personal settings.** Keep local preferences, packages and extensions
+   outside the shared repository. Preserve them when zbs updates managed files.
+2. **Configuration status and sync.** Show which files differ, preview the
+   changes and choose which version to keep for each file.
+3. **Updates and migrations.** Preview changes to the component catalog,
+   keep the current selection and offer a way back if an update fails.
+4. **Onboarding.** Detect installed tools on request, suggest a starting
+   selection and help users bring existing settings into zbs.
+
+## Future
+
+### Workflow insights
 
 - [ ] Distinguish repeated workflows from commands that happen to run together.
       Rank sequences by support, confidence, lift and the number of active days.
@@ -12,12 +37,7 @@
 Keep analysis local and deterministic. Use the Python standard library and
 the existing command catalog. Keep arguments out of reports.
 
-## Mobile development (deferred)
-
-- [ ] Add an optional iOS component for Swift, Xcode and simulator checks.
-- [ ] Add an optional Android component for Kotlin, Android Studio and SDK checks.
-
-## Ubuntu support (deferred)
+### Ubuntu support
 
 Keep the current release focused on macOS. Start Ubuntu work after the
 installation and recovery tests pass on a clean Mac.
@@ -36,3 +56,10 @@ installation and recovery tests pass on a clean Mac.
 
 Wait for tested requirements on both systems before adding a shared platform
 abstraction.
+
+## Released
+
+- [v0.2.0](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.2.0)
+  added local workflow insights, the main menu and optional container tools.
+- [v0.1.0](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.1.0)
+  introduced component selection, security checks, backups and recovery on macOS.

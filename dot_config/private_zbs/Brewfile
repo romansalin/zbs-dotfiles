@@ -45,3 +45,14 @@ brew "actionlint"
 cask "font-jetbrains-mono-nerd-font"
 cask "iterm2" unless File.directory?("/Applications/iTerm.app")
 cask "visual-studio-code" unless File.directory?("/Applications/Visual Studio Code.app")
+
+# Development stacks. Use zbs setup to skip existing SDKs and managers.
+brew "rbenv"
+brew "ruby-build"
+brew "swiftformat"
+brew "xcbeautify"
+brew "swiftlint"
+brew "openjdk@21"
+cask "android-studio" unless File.directory?("/Applications/Android Studio.app")
+cask "android-platform-tools"
+cask "flutter"
