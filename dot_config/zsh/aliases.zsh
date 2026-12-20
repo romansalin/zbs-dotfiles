@@ -115,7 +115,11 @@ _zbs_insights_shell() {
 
 zbs() {
   local root
-  root=$(chezmoi source-path) || return
+  if [[ ${1:-} == onboard ]]; then
+    root=${XDG_DATA_HOME:-$HOME/.local/share}/chezmoi
+  else
+    root=$(chezmoi source-path) || return
+  fi
   (( $# )) || set -- menu
   if (( ${@[(I)insights]} || ${@[(I)menu]} )); then
     local -x ZBS_INSIGHTS_SHELL=''

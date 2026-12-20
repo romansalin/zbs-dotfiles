@@ -8,6 +8,7 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TYPE_CHECKING
 
 from . import recovery, terminal, wizard
 from .components import GIT_IGNORE, check_exports, targets
@@ -23,9 +24,12 @@ from .snapshots import (
     safe,
     state,
 )
-from .software import Software, install_extensions, inventory
+from .software import Software, brew_environment, install_extensions, inventory
 from .toolchains import mason_tools, missing_mason
 from .workspace import Workspace, git_environment, output, run
+
+if TYPE_CHECKING:
+    from .preferences import Changes
 
 
 def render(ws: Workspace, folder, groups, names, local):
@@ -69,9 +73,9 @@ def render(ws: Workspace, folder, groups, names, local):
     return state(folder, [*names, PROFILE])
 
 
-def render_again(ws, folder, groups, names, local):
+def render_again(ws, folder, groups, names, local, *, original=None):
     """Re-read the approved source and profile inputs before a write."""
-    local.verify(ws.home)
+    (original or local).verify(ws.home)
     current = Workspace(ws.root, ws.home)
     if current.components != ws.components or current.paths != ws.paths:
         raise ValueError("Source changed after preview. Preview again.")
@@ -212,9 +216,19 @@ class InstallationPlan:
     after: tuple[tuple[str, str | None], ...]
     originals: tuple[tuple[str, tuple[Path, str | None]], ...]
     edits: tuple[str, ...]
+    startup: tuple[str, ...]
+    preferences: Changes | None = None
+
+    @property
+    def original(self):
+        return self.preferences.original if self.preferences else self.local
 
     def verify(self, ws, folder):
-        render_again(ws, folder, self.groups, self.names, self.local)
+        render_again(
+            ws, folder, self.groups, self.names, self.local, original=self.original
+        )
+        if self.preferences:
+            self.preferences.stage(folder)
         recovery.add_originals(folder, dict(self.originals))
         if state(folder, dict(self.before)) != dict(self.after):
             raise ValueError("Source changed after preview. Preview again.")
@@ -238,8 +252,18 @@ def startup_replacements(home, changes, before):
                 yield name
 
 
-def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=False):
-    local = Local.load(ws.home)
+def prepare_plan(
+    ws: Workspace,
+    groups,
+    apply,
+    detail,
+    restore_removed=None,
+    menu=False,
+    *,
+    preferences=None,
+    detected=None,
+) -> InstallationPlan | None:
+    local = preferences.desired if preferences else Local.load(ws.home)
     check_layout(ws)
     if "nvim" in groups and os.getenv("NVIM_APPNAME", "nvim") != "nvim":
         raise ValueError("Unset NVIM_APPNAME or omit the Neovim component.")
@@ -247,16 +271,19 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
         check_git_config(ws)
     check_exports(ws)
     names = targets(ws, groups)
-    software = inventory(ws, groups, names, local)
+    software = inventory(ws, groups, names, local, detected=detected)
     sources = recovery.removed_files(
         ws, groups, restore_removed, apply and menu and wizard.interactive()
     )
-    before = state(ws.home, names + list(sources) + [PROFILE])
+    personal = preferences.paths if preferences else []
+    before = state(ws.home, names + list(sources) + [PROFILE] + personal)
     terminal.section("Configuration")
     terminal.row("Managed targets", f"{len(names)} files and links + local selection")
     if sources:
         terminal.row("Original settings", f"{len(sources)} paths")
     if not shutil.which("chezmoi"):
+        if preferences:
+            raise ValueError("The onboarding preview requires chezmoi.")
         print(
             f"New: {list(before.values()).count(None)}. Install chezmoi for an exact comparison."
         )
@@ -271,14 +298,16 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
         ):
             return
         local.verify(ws.home)
-        run("brew", "install", "chezmoi")
+        run("brew", "install", "chezmoi", env=brew_environment())
     if apply:
         source_check(ws)
     with tempfile.TemporaryDirectory(prefix="zbs-plan-") as tmp:
         folder = Path(tmp)
         after = render(ws, folder, groups, names, local)
         recovery.add_originals(folder, sources)
-        after.update(state(folder, sources))
+        if preferences:
+            preferences.stage(folder)
+        after.update(state(folder, [*sources, *personal]))
         changes = preview(ws.home, folder, before, after, detail)
     previous = last(ws.home).get("files", {})
     edits = [
@@ -286,6 +315,11 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
         for k in sources
         if k in changes and (k not in previous or previous[k] != before[k])
     ]
+    startup = (
+        tuple(startup_replacements(ws.home, changes, before))
+        if software.shell_tools
+        else ()
+    )
     plan = InstallationPlan(
         tuple(groups),
         tuple(names),
@@ -295,12 +329,11 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
         tuple(after.items()),
         tuple(sources.items()),
         tuple(edits),
+        startup,
+        preferences,
     )
     if plan.edits:
         terminal.row("Personal changes", ", ".join(plan.edits), "!", "peach")
-    startup = software.shell_tools and list(
-        startup_replacements(ws.home, changes, before)
-    )
     if startup:
         terminal.row("Startup files", ", ".join(startup), "!", "peach")
         terminal.row("At risk", ", ".join(software.shell_tools), "!", "peach")
@@ -319,6 +352,13 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
     terminal.row("Local backup", f"~/{BASE}/")
     terminal.row("Scope", "Files, links and component selection")
     print()
+    return plan
+
+
+def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=False):
+    plan = prepare_plan(ws, groups, apply, detail, restore_removed, menu)
+    if plan is None:
+        return
     if not apply:
         print(
             terminal.paint(
@@ -334,7 +374,7 @@ def install(ws: Workspace, groups, apply, detail, restore_removed=None, menu=Fal
     if not wizard.confirm("Install selected tools and apply these changes?"):
         print("  Cancelled. No target files changed.")
         return
-    if startup and not wizard.confirm(
+    if plan.startup and not wizard.confirm(
         "Have you preserved the SDK settings outside the listed files?", "Replace"
     ):
         print("  Cancelled. No target files changed.")
@@ -357,7 +397,7 @@ def apply_plan(ws, plan):
         origins = recovery.origins_after_install(
             ws, plan.groups, ident, {name for name, _ in plan.originals}
         )
-        plan.local.verify(ws.home)
+        plan.original.verify(ws.home)
         install_packages(plan)
         with tempfile.TemporaryDirectory(prefix="zbs-recheck-") as tmp:
             plan.verify(ws, Path(tmp))
@@ -369,8 +409,17 @@ def apply_plan(ws, plan):
                 origins,
                 applied={n: v for n, v in plan.after if n in plan.names},
             )
+        if plan.preferences:
+            if state(ws.home, before) != before:
+                raise ValueError(
+                    "Targets changed during installation. Review recovery."
+                )
+            plan.original.verify(ws.home)
+            recovery.apply_preferences(
+                ws.home, plan.preferences.paths, before, dict(plan.after)
+            )
         apply_files(ws, plan.groups, plan.names, before, plan.local)
-        recovery.finish(ws.home, ws.paths + [PROFILE], "resume", initial=True)
+        recovery.finish(ws.home, recovery.allowed_paths(ws), "resume", initial=True)
         finish_install(ws, plan)
 
 
@@ -387,12 +436,20 @@ def install_packages(plan):
                 "--no-upgrade",
                 f"--file={brewfile}",
                 cwd=tmp,
+                env=brew_environment(),
                 stdout=quiet,
                 stderr=quiet,
             )
     if "rust" in plan.groups:
         os.environ["PATH"] = (
-            output("brew", "--prefix", "rustup") + "/bin:" + os.environ["PATH"]
+            output(
+                "brew",
+                "--prefix",
+                "rustup",
+                env=brew_environment(),
+            )
+            + "/bin:"
+            + os.environ["PATH"]
         )
         run(
             "rustup",

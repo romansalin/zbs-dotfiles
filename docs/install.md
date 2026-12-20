@@ -50,7 +50,9 @@ If you have a previous copy of the `mac-dotfiles` skill,
      ./install.sh
    ```
 
-3. Use **↑** and **↓** to move through the [components](#choose-components).
+3. Select [**Discover my environment**](onboarding.md) for the guided
+   preview. It requires chezmoi. For the steps below, select
+   **Choose components manually**. Move with **↑** and **↓**.
 4. If necessary, press **Space** to change the selection.
 5. Press **Enter** to see the preview.
 6. If chezmoi is missing, zbs asks for approval to install it.
@@ -71,7 +73,7 @@ it applies the changes. It also makes project directories in `~/Developer`.
 ## Choose components
 
 The shell is the base of each installation.
-On a new Mac, the wizard selects `shell`, `git` and `security`.
+On a new Mac, manual setup selects `shell`, `git` and `security`.
 After installation, the wizard starts with your saved selection.
 
 | Key | Function |

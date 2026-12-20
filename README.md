@@ -8,6 +8,7 @@ when you're ready. See what changes before you install.
 
 ![Two terminal panes show the project tree with lt and a color-coded Git diff with gd](docs/images/terminal.png)
 
+- 🧭 **[Bring your existing setup to zbs](docs/onboarding.md).** Discover installed tools, keep the preferences you choose and preview every change. Try `zbs onboard --scan` for local suggestions.
 - 🛟 **[Update with a way back](docs/maintenance.md#update-the-configuration).** Preview a stable release or follow main. Keep your component choices, review conflicts and roll back with `zbs update --rollback`.
 - 🔎 **See what changed.** Run `zbs status`, then [compare, save or undo your edits](docs/configuration.md#review-changes) with `zbs diff` and `zbs sync`. No chezmoi commands to remember.
 - 🎛️ **Pick your tools.** Choose [VS Code and Go](docs/install.md#choose-components) and skip the other language extensions.
@@ -29,8 +30,10 @@ git clone https://github.com/romansalin/zbs-dotfiles.git "$HOME/.local/share/che
   ./install.sh
 ```
 
-Press **Space** to select tools and **Enter** to preview changes. **Cancel is the default.**
-The wizard asks separately if it needs to install chezmoi.
+Choose **Discover my environment** or **Choose components manually**.
+Press **Space** to select tools. **Cancel is the default at installation.**
+Discovery works before setup with `./install.sh onboard --scan`. For the full
+guided preview, have chezmoi ready. Manual setup can install it with your approval.
 If it flags tools **At risk**, [keep your SDK settings](docs/stacks.md#keep-existing-sdks-available)
 before replacing shell files.
 For a [preview only](docs/install.md#preview-only), run `./install.sh --plan --select` instead.

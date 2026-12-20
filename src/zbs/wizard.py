@@ -76,20 +76,34 @@ class Menu:
             self.enabled.symmetric_difference_update([self.names[self.cursor]])
 
 
-def screen(menu: Menu, components: dict, size: os.terminal_size, *, files=False) -> str:
+def screen(
+    menu: Menu,
+    components: dict,
+    size: os.terminal_size,
+    *,
+    files=False,
+    heading=None,
+    instructions=None,
+) -> str:
     width = min(size.columns - 4, 82)
     if width < 44 or size.lines < 14:
         return "  Enlarge the terminal or press Esc."
     bar = paint("─" * width, "mauve")
     tags = f"{len(menu.enabled)} / {len(menu.names)} selected"
     title = "~ zbs  /  Select files" if files else "~ zbs  /  Choose components"
+    if heading:
+        title = "~ zbs  /  " + heading
+        if len(title) + len(tags) >= width:
+            tags = ""
     lines = [
         paint(title, "mauve")
         + " " * (width - len(tags) - len(title))
         + paint(tags, "teal"),
         bar,
     ]
-    if size.lines >= 22:
+    if instructions:
+        lines.extend(instructions)
+    elif size.lines >= 22:
         lines += [
             "",
             "Select the files to sync."
@@ -97,6 +111,13 @@ def screen(menu: Menu, components: dict, size: os.terminal_size, *, files=False)
             else "Start with the shell. Add the tools you use.",
             "",
         ]
+    if heading:
+        name = menu.names[menu.cursor]
+        if len(name) + 6 > width:
+            # Keep a long preference distinguishable even on a narrow screen.
+            room = max(1, size.lines - len(lines) - 7)
+            chunks = [name[i : i + width] for i in range(0, len(name), width)]
+            lines.extend(chunks[-room:])
     visible = max(1, size.lines - len(lines) - 6)
     start = max(0, min(menu.cursor - visible // 2, len(menu.names) - visible))
     for i, name in enumerate(menu.names[start : start + visible], start):
@@ -117,9 +138,36 @@ def screen(menu: Menu, components: dict, size: os.terminal_size, *, files=False)
     lines += [
         bar,
         "↑↓ Move   Space Toggle   A All   M Minimal",
-        paint("Enter Preview   Esc Cancel", "teal"),
+        paint(
+            "Enter Continue   ← Back   Esc Cancel"
+            if heading
+            else "Enter Preview   Esc Cancel",
+            "teal",
+        ),
     ]
     return "\n".join("  " + line for line in lines)
+
+
+class Back(Exception):
+    """Return to the preceding step without losing the selection."""
+
+
+def checklist(title, menu, labels, instructions):
+    items = {name: {"label": labels.get(name, "")} for name in menu.names}
+
+    def move(event):
+        if event in ("left", "h"):
+            raise Back
+        menu.move(event)
+
+    _navigate(
+        lambda size: screen(
+            menu, items, size, heading=title, instructions=instructions
+        ),
+        move,
+        48,
+        14,
+    )
 
 
 def _navigate(render, move, min_columns, min_lines):
@@ -227,9 +275,11 @@ def approve(question="Install the selected components?", label="Install") -> boo
                 return event == "enter" and yes
 
 
-def action(title, options, default=None):
+def action(title, options, default=None, *, back=False):
     """Choose a file operation. Esc always leaves the current files alone."""
     items = [*options, (None, "Cancel")]
+    if back:
+        items.insert(-1, ("back", "Back"))
     cursor = next(i for i, (k, _) in enumerate(items) if k == default)
     print("\n  " + paint(title, "mauve"))
     if not interactive():
@@ -246,7 +296,17 @@ def action(title, options, default=None):
     with keyboard() as fd:
         last = None
         while True:
-            if cursor != last:
+            size = shutil.get_terminal_size()
+            if size.lines < len(items) + 4 or size.columns < 36:
+                if last != "small":
+                    print("  Enlarge the terminal or press Esc.")
+                    last = "small"
+                if key(fd) in ("cancel", "q"):
+                    raise Cancelled
+                continue
+            if last == "small":
+                last = None
+            if (cursor, size) != last:
                 if last is not None:
                     sys.stdout.write(f"\033[{len(items)}A")
                 for i, (_, label) in enumerate(items):
@@ -254,8 +314,10 @@ def action(title, options, default=None):
                     line = line[: max(12, shutil.get_terminal_size().columns - 4)]
                     print("\r\033[2K  " + (highlight(line) if cursor == i else line))
                 sys.stdout.flush()
-                last = cursor
+                last = (cursor, size)
             event = key(fd)
+            if back and event in ("left", "h"):
+                raise Back
             if event in ("up", "k"):
                 cursor = (cursor - 1) % len(items)
             if event in ("down", "j"):
@@ -265,6 +327,8 @@ def action(title, options, default=None):
             ):
                 raise Cancelled
             if event == "enter":
+                if back and items[cursor][0] == "back":
+                    raise Back
                 return items[cursor][0]
 
 

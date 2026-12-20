@@ -111,6 +111,9 @@ class Tools:
     def apps(self):
         return self.home / "Applications", APPLICATIONS
 
+    def has_app(self, app):
+        return any((folder / Path(app).name).is_dir() for folder in self.apps)
+
     @cached_property
     def studio(self):
         for folder in self.apps:

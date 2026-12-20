@@ -49,6 +49,14 @@ DOTNET_ROOTS = ("DOTNET_ROOT", "DOTNET_ROOT_ARM64", "DOTNET_ROOT_X64")
 DOTNET_SYSTEM = Path("/usr/local/share/dotnet")
 
 
+def dotnet_sdks(root):
+    return (
+        sorted(path for path in root.glob("sdk/*/dotnet.dll") if path.is_file())
+        if root
+        else []
+    )
+
+
 def executable(path):
     return path.is_file() and os.access(path, os.X_OK)
 
@@ -113,18 +121,21 @@ class Toolchains:
             return root.parent / "libexec"
         return root
 
-    def manager(self, name):
-        for manager in MANAGERS.get(name, ()):
-            if command(manager):
-                return manager
+    def managed_versions(self, name):
         data = setting("XDG_DATA_HOME") or self.home / ".local/share"
         for root in (
             setting("ASDF_DATA_DIR") or self.home / ".asdf",
             setting("MISE_DATA_DIR") or data / "mise",
         ):
             installs = root / "installs" / name
-            if any(path.is_dir() for path in installs.glob("*")):
-                return installs
+            yield from sorted(path for path in installs.glob("*") if path.is_dir())
+
+    def manager(self, name):
+        for manager in MANAGERS.get(name, ()):
+            if command(manager):
+                return manager
+        for version in self.managed_versions(name):
+            return version.parent
         return None
 
     def provider(self, package, names):

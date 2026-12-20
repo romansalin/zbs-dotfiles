@@ -223,9 +223,13 @@ the software installed.
 - Review pending changes before [an update](maintenance.md#update-the-configuration). The update keeps your local
   files and renders the selected settings with the new defaults. Use
   `zbs apply` for new software. Changing the selection keeps local files too.
-- Restore and undo recover the exact saved targets and selection. They leave
-  the local directory alone. To use current overrides after recovery, review
-  `zbs plan` and apply again. If zbs is inactive, use `zbs setup`.
+- Restore and undo recover the saved targets and selection. For an
+  [onboarding import](onboarding.md#repeat-or-cancel), they also recover
+  the local files that the import changed. These can include `vscode.json`,
+  `packages.txt` and `extensions.txt`. If the import created a file, restore
+  removes it after confirmation and a new backup. Other overrides stay in
+  place. Review `zbs plan` before you apply again. If zbs is inactive, use
+  `zbs setup`.
 
 ## Shared settings
 

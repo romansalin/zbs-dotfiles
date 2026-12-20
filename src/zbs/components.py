@@ -8,6 +8,7 @@ from .stacks import STACKS
 from .toolchains import TERRAFORM
 from .workspace import Workspace
 
+VSCODE = "Library/Application Support/Code/User/settings.json"
 GIT_IGNORE = ".config/git/ignore"
 
 

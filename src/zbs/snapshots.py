@@ -16,6 +16,7 @@ from pathlib import Path
 from typing import overload
 
 from . import terminal
+from .local import DIRECTORY
 
 PROFILE = ".config/zbs/components"
 BASE = ".local/state/zbs/backups"
@@ -190,7 +191,7 @@ def preview(home, folder, before, after, detail=False):
         action = "remove" if new is None else "create" if old is None else "replace"
         color = {"create": "green", "replace": "peach", "remove": "red"}[action]
         print("    " + terminal.paint(f"{action:8}", color) + " " + name)
-        if detail:
+        if detail and DIRECTORY not in Path(name).parents:
 
             def lines(root, value, name=name):
                 if value is None:

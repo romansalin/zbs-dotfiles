@@ -9,7 +9,19 @@ from pathlib import Path
 from . import snapshots as s
 from . import terminal, wizard
 from .components import selected
+from .local import DIRECTORY, ensure_directory
 from .workspace import Workspace
+
+
+def allowed_paths(ws):
+    # Imported preferences are recoverable, never chezmoi-managed.
+    return ws.paths + [
+        s.PROFILE,
+        *(
+            str(DIRECTORY / name)
+            for name in ("vscode.json", "packages.txt", "extensions.txt")
+        ),
+    ]
 
 
 @contextmanager
@@ -76,13 +88,26 @@ def _write(home, source, name, old, new):
     if new is None:
         target.unlink()
         return
-    target.parent.mkdir(parents=True, exist_ok=True)
+    if Path(name).parent == DIRECTORY:
+        ensure_directory(home)
+    else:
+        # Resume can write a zbs manifest before the profile or local files.
+        mode = 0o700 if Path(name).parent == DIRECTORY.parent else 0o755
+        target.parent.mkdir(mode=mode, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / "entry"
         s.copy_entry(s.safe(source, name), staged)
         if s.fingerprint(staged) != new or s.fingerprint(s.safe(home, name)) != old:
             raise ValueError(f"File changed during recovery: {name}")
         os.replace(staged, target)
+
+
+def apply_preferences(home, paths, before, after):
+    """Write from the verified journal so an interruption can resume or roll back."""
+    folder = s.safe(home, s.PENDING + "/operation.json").parent
+    for name in paths:
+        _write(home, folder, name, before[name], after[name])
+        before[name] = after[name]
 
 
 def finish(home, allowed, mode=None, *, initial=False):
@@ -284,7 +309,7 @@ def removed_files(ws, groups, requested, menu):
             continue
         try:
             folder = s.select(ws.home, ident)
-            saved, _ = s.load(folder, ws.paths + [s.PROFILE])
+            saved, _ = s.load(folder, allowed_paths(ws))
             owned = [p for p in paths if p in saved]
             if not owned:
                 raise ValueError("No verified originals.")

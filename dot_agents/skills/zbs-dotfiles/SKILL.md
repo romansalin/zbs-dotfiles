@@ -9,6 +9,14 @@ Reply in the user's language. Preserve familiar shortcuts and keep the layout si
 For questions about a setting, show the live path, how to open it and its effective value.
 Inspect the configuration without changing it unless the user requests a change.
 
+## Explain onboarding
+
+For setup questions, read `docs/onboarding.md` in the trusted checkout.
+Explain `./install.sh onboard --scan` or `zbs onboard`. Never start discovery
+or read personal configuration for onboarding without an explicit request.
+Keep the inventory private. Do not ask for raw files or scan output.
+Let the user choose imports and confirm the installation in the terminal.
+
 ## Answer everyday questions
 
 For a how-to question, explain the steps. Leave the working tree, Git index

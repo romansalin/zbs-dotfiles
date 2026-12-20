@@ -6,7 +6,7 @@ import re
 from . import stacks
 from .snapshots import read_json
 from .stacks import Tools, android_sdk, command, executable, jdk, setting, user_tool
-from .toolchains import COMMANDS, DOTNET_ROOTS, MASON_SERVERS, mason_bin
+from .toolchains import COMMANDS, DOTNET_ROOTS, MASON_SERVERS, dotnet_sdks, mason_bin
 
 
 def optional(label, value, hint):
@@ -284,11 +284,7 @@ def dotnet_checks(tools, launcher, deep):
                 "Check dotnet nuget --help with the selected SDK.",
             )
         return
-    sdks = (
-        sorted(path for path in root.glob("sdk/*/dotnet.dll") if path.is_file())
-        if root
-        else []
-    )
+    sdks = dotnet_sdks(root)
     yield required(
         ".NET SDK",
         ", ".join(path.parent.name for path in sdks),

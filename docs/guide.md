@@ -19,6 +19,13 @@ restore files or continue an interrupted restore.
 
 Without an interactive terminal, `zbs` prints help.
 
+## Bring your existing tools
+
+On first installation, select **Discover my environment** for suggestions
+or **Choose components manually**. Use `zbs onboard --scan` for a local
+inventory. Use [`zbs onboard`](onboarding.md) to review the suggestions
+and select personal preferences. An existing setup keeps its selection.
+
 ## Manage settings
 
 Select **Settings** in the main menu. Use **Status** for an overview and

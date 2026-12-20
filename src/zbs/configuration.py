@@ -15,14 +15,15 @@ from pathlib import Path
 
 from . import recovery, terminal
 from . import snapshots as s
+from .components import VSCODE as VSCODE
 from .components import packages, selected, targets
+from .discovery import extension_ids
 from .installer import render, render_again
 from .local import Local, settings
 from .software import extension_lists, personal_packages
 from .stacks import Tools
 from .workspace import Workspace, output
 
-VSCODE = "Library/Application Support/Code/User/settings.json"
 LABELS = {
     "shell": "Shell",
     "git": "Git",
@@ -199,7 +200,7 @@ def software(p):
         if kind == "brew":
             return name.rsplit("/", 1)[-1] not in have
         return not (
-            (app and Path(app).is_dir())
+            (app and tools.has_app(app))
             or (prefix and (prefix / "Caskroom" / name).is_dir())
         )
 
@@ -207,24 +208,7 @@ def software(p):
     absent = [name for kind, name, app, _ in catalog if missing(kind, name, app)]
     extras = personal_packages(p.ws, p.groups, p.local)
     shared, personal = extension_lists(p.ws, p.groups, p.local)
-    installed = set()
-    if shared or personal:
-        directory = p.ws.home / ".vscode/extensions"
-        index = directory / "extensions.json"
-        if index.is_file():
-            try:
-                installed = {
-                    row["identifier"]["id"].lower()
-                    for row in json.loads(index.read_text())
-                }
-            except (ValueError, KeyError, TypeError, AttributeError):
-                raise ValueError("Cannot read the VS Code extension index.") from None
-        else:
-            installed = {
-                re.split(r"-\d+\.", path.name.lower())[0]
-                for path in directory.glob("*")
-                if path.is_dir()
-            }
+    installed = extension_ids(p.ws.home) if shared or personal else set()
     return {
         "missing_packages": absent,
         "missing_extensions": sorted(set(shared) - installed),

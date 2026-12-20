@@ -178,7 +178,10 @@ class Local:
 
     @classmethod
     def load(cls, home):
-        files = inputs(home)
+        return cls.parse(inputs(home))
+
+    @classmethod
+    def parse(cls, files):
         texts = {}
         for name, data in files.items():
             if data is None:
@@ -209,7 +212,7 @@ class Local:
             r"([A-Za-z0-9][A-Za-z0-9_-]*\.[A-Za-z0-9][A-Za-z0-9_-]*)",
         )
         return cls(
-            tuple(map(digest, files.values())),
+            tuple(digest(files[name]) for name in FILES),
             files["vscode.json"],
             tuple(dict.fromkeys(packages)),
             tuple(dict.fromkeys(ext.lower() for (ext,) in extensions)),

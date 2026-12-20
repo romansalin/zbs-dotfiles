@@ -46,7 +46,11 @@ def homebrew(ws, groups):
     # The local path checks cover DevOps. Do not resolve taps or clients here.
     if "devops" in groups:
         skip.update(COMMANDS["devops"])
-    lines = [line for _, _, _, line in packages(ws, groups, skip=skip)]
+    lines = [
+        line
+        for _, _, app, line in packages(ws, groups, skip=skip)
+        if not app or not (ws.home / "Applications" / Path(app).name).is_dir()
+    ]
     with tempfile.TemporaryDirectory(prefix="zbs-brew-check-") as tmp:
         path = Path(tmp) / "Brewfile"
         path.write_text("\n".join(lines) + "\n")
