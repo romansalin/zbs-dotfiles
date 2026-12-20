@@ -389,6 +389,7 @@ def test_edits_during_confirmation_require_new_preview(
         stderr=subprocess.STDOUT,
     ) as child:
         try:
+            assert child.stdout is not None
             preview = b""
             while b"[y/N]" not in preview:
                 assert select.select([child.stdout], [], [], 12)[0], preview

@@ -214,7 +214,7 @@ class Local:
         return cls(
             tuple(digest(files[name]) for name in FILES),
             files["vscode.json"],
-            tuple(dict.fromkeys(packages)),
+            tuple(dict.fromkeys((kind, name) for kind, name in packages)),
             tuple(dict.fromkeys(ext.lower() for (ext,) in extensions)),
         )
 

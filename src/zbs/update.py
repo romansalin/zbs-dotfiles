@@ -19,8 +19,8 @@ from .revisions import (
     local_version,
     materialize,
     paths,
+    release_version,
     resolve,
-    semver,
 )
 from .workspace import Workspace, output
 
@@ -219,7 +219,7 @@ def update(ws, detail=False, *, check=False, channel=None):
         if not ancestor(ws, head, tip):
             raise ValueError("Not a fast-forward. Resolve local commits manually.")
         release = local_version(ws, metadata(ws, head)) if channel == "stable" else None
-        if release and release > semver(label):
+        if release and release > release_version(label):
             print("Local version is newer. No downgrade.")
             return
         checkout.collisions(head, tip)

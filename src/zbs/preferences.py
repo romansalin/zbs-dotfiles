@@ -97,11 +97,12 @@ def compatible(path, value):
 def jsonc(data):
     """Replace comments with whitespace. Preserve strings and reject incomplete tokens."""
     text = data.decode("utf-8-sig")
+    decoder = json.JSONDecoder()
     result = []
     i = 0
     while i < len(text):
         if text[i] == '"':
-            _, end = json.decoder.scanstring(text, i + 1)
+            _, end = decoder.raw_decode(text, i)
             result.append(text[i:end])
             i = end
         elif text.startswith("//", i):

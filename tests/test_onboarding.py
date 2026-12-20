@@ -299,6 +299,7 @@ def test_jsonc_and_preservation(ws):
     changes = options.select(ws.home, local, set(options.labels[:-1]))
 
     assert len(pairs) == 3
+    assert changes.desired.vscode is not None
     assert json.loads(changes.desired.vscode) == {
         **original,
         "editor.quickSuggestions": {"other": False, "strings": "inline"},

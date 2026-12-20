@@ -8,7 +8,7 @@ import pytest
 
 from zbs import snapshots as s
 from zbs import transaction
-from zbs.revisions import semver
+from zbs.revisions import release_version, semver
 from zbs.workspace import Workspace
 
 macos = pytest.mark.skipif(sys.platform != "darwin", reason="macOS installation")
@@ -33,7 +33,7 @@ def test_skip_non_release(tag):
 def test_release_sort_order():
     tags = ["v1.10.0", "v1.2.10", "1.2.9", "v1.2.10+build.2"]
 
-    ordered = sorted(tags, key=semver)
+    ordered = sorted(tags, key=release_version)
 
     assert ordered == ["1.2.9", "v1.2.10", "v1.2.10+build.2", "v1.10.0"]
 
@@ -210,6 +210,7 @@ def test_rollback_refuses_later_changes_or_damage(incoming, change):
     cmd("./install.sh", "update", answer="y\ny\n")
     head = cmd("git", "rev-parse", "HEAD")
     folder = s.select(home, s.last(home)["backup"])
+    assert folder is not None
     path = {
         "target": home / ".zshrc",
         "source": repo / "dot_zshrc",
