@@ -24,6 +24,7 @@ operation. The backup remains available. Otherwise follow the
 
 ## First transition to the new updater
 
+For v0.1.0 and v0.2.0, start here. The component catalog changed in v0.3.0.
 Run `zbs update --help`. If it lists `--rollback`, go to
 [Update the configuration](#update-the-configuration).
 
@@ -33,8 +34,11 @@ Before the first transition, make a separate copy of the source revision,
 the selection, the local settings directory and the managed files.
 
 1. Check `git status` in the source and `chezmoi status`. Save any edits.
-2. Fetch the trusted upstream with `git fetch --no-tags`. Use
-   `git rev-parse '@{upstream}'` to get the full commit ID.
+2. For the published v0.3.0 release, check that `origin` points to the
+   trusted repository. Enter `git fetch --no-tags origin refs/tags/v0.3.0`,
+   then `git rev-parse --verify 'FETCH_HEAD^{commit}'`. Stop if the tag is
+   unavailable. To follow your upstream branch instead, use
+   `git fetch --no-tags` and `git rev-parse '@{upstream}'`.
 3. Replace COMMIT with that ID. Examine `git diff HEAD COMMIT`.
    Check the component names and paths. Select a revision that still
    accepts your current component names. Use the first revision with
@@ -43,8 +47,11 @@ the selection, the local settings directory and the managed files.
    `git merge --ff-only --no-overwrite-ignore COMMIT`. This step advances
    the source only. Stop if Git reports a collision.
 5. Enter `./install.sh status`. Review `./install.sh diff` and use
-   `./install.sh sync` for the required files. Use `zbs setup` to save
-   an explicit selection if you have no selection file.
+   `./install.sh sync` for the required files. Choose **Apply shared
+   configuration to this Mac** for files you want to replace. If you have
+   no selection file, run `./install.sh setup` first to save your selection.
+6. Open a new terminal tab. Run `zbs plan` and `zbs doctor`. Use `zbs apply`
+   if you want to install missing software.
 
 Use the new command for subsequent updates. It can then follow the
 migration steps that start at your installed revision.
@@ -91,7 +98,9 @@ A newer checkout stays in place. Divergent histories require manual review.
 
 zbs compares the current files with the old and new rendered settings.
 It checks the recorded fingerprints when available. It preserves local-only
-edits and can combine independent text changes. Review the combined result.
+edits and can combine independent text changes. For a combined diff, run
+`zbs update --diff` and select **Show** when prompted. Use a private terminal.
+The diff can contain local values.
 When zbs cannot determine a safe result, select one of these actions.
 
 - **Keep local** preserves the local version. You can still see the difference
@@ -129,35 +138,6 @@ Do not move the source while an update or recovery is pending.
 If the checkout itself is damaged, preserve a copy before manual recovery.
 The local settings directory stays in place. Installed packages, extensions
 and plugins stay installed. Use their own tools to change them.
-
-## Migration format
-
-The [migration history](../scripts/migrations.json) uses format 1.
-Append steps with consecutive integer versions. Keep published steps
-unchanged. The new updater checks the existing prefix and applies the
-remaining steps in order. A single update can cross several versions.
-
-```json
-{
-  "format": 1,
-  "steps": [
-    {"version": 1, "rename": {"oldtools": "tools"}},
-    {"version": 2, "move": {".oldrc": ".newrc"}, "remove": ["legacy"]},
-    {"version": 3, "vscode": {"old.option": ["[python]", "new.option"]}}
-  ]
-}
-```
-
-Each map uses old names as keys and new names as values. Use the catalog
-and managed list for additions. Update the corresponding source files and
-templates for changes to file structure. Use **move** to associate a new
-path with its old file. A move keeps the old path. Review edits at both
-paths. Use **remove** to retire a name before you reuse it. The optional **vscode** map moves a literal
-top-level key to a list of nested keys in memory. The personal file stays
-unchanged during updates. The next personal sync saves the new structure.
-If two keys conflict, review `vscode.json` manually before you continue.
-A backup that contains retired paths can fail the current path check.
-Use update rollback for the latest transition. Review older copies manually.
 
 ## Move an old selection
 

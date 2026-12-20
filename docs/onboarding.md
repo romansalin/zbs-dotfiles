@@ -7,7 +7,8 @@
 1. Complete the [installation prerequisites](install.md#before-installation).
    For an exact preview, install chezmoi with `brew install chezmoi` if necessary.
    The discovery wizard cannot install it before you approve the plan.
-   The manual installer has a separate prompt for this prerequisite.
+   If chezmoi is missing, the menu selects manual setup. It has
+   a separate prompt for this prerequisite.
 2. [Clone the repository](install.md#first-installation) into the empty
    default source directory. Enter `./install.sh`.
 3. Select **Discover my environment**. To skip discovery, select
@@ -59,6 +60,8 @@ Do not clone over your source. [Test another checkout](install.md#test-a-differe
 Use `./install.sh onboard --scan` there. For a custom source path,
 run the installer directly in that checkout. The shell shortcut for
 onboarding uses the default source so it can skip chezmoi during discovery.
+If the shortcut cannot identify that source, run `./install.sh onboard --scan`
+in your trusted checkout. This also applies if you have a chezmoi configuration directory.
 Installation requires the active source and a destination equal to HOME.
 
 Check Stow, yadm and symbolic links before you continue. The wizard
@@ -77,7 +80,7 @@ manually. For required shell files, cancel until the conflict is resolved.
    Review Powerlevel10k, Prezto and Zinit in the same way.
 4. Start the wizard again. Test your shortcuts in a new terminal tab.
 
-The wizard does not execute or import your shell files. It cannot infer
+Discovery does not run your startup files. The wizard does not import them. It cannot infer
 which plugins, environment variables or SDK paths you need.
 
 ### Keep Git settings

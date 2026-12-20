@@ -68,13 +68,16 @@ If you have a previous copy of the `mac-dotfiles` skill,
 
 The installer saves a backup before it installs the selected packages.
 Homebrew uses `--no-upgrade`. The installer verifies the targets after
-it applies the changes. It also makes project directories in `~/Developer`.
+it applies the changes. It creates project directories in `~/Developer`
+unless `Developer` is a symbolic link.
 
 ## Choose components
 
 The shell is the base of each installation.
 On a new Mac, manual setup selects `shell`, `git` and `security`.
 After installation, the wizard starts with your saved selection.
+
+![Component picker with the shell, Git, security tools and VS Code selected](images/installer.png)
 
 | Key | Function |
 | --- | --- |

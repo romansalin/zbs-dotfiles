@@ -227,7 +227,7 @@ from the JDK in your terminal.
 
 Select `jvm` for Java and Kotlin projects. zbs looks for `java` and `javac`
 together in JAVA_HOME, SDKMAN, the compiler installation on PATH, macOS JDK
-directories, Homebrew and Android Studio. The Apple launchers in `/usr/bin`
+directories, Homebrew, mise, asdf and Android Studio. The Apple launchers in `/usr/bin`
 alone do not qualify. If you also install Studio, zbs expects its bundled JDK.
 
 Without a JDK, zbs offers [OpenJDK 21](https://formulae.brew.sh/formula/openjdk@21).
@@ -267,7 +267,7 @@ with Dart and [DevTools](https://docs.flutter.dev/tools/devtools).
 Choose `ios` or `android` separately for native platform tools.
 
 zbs checks FLUTTER_ROOT, FLUTTER_HOME, the FVM default SDK, common home
-directories and PATH. If it finds FVM without an active SDK, select the
+directories and PATH. It also checks the FVM cache and mise and asdf installations. If it finds FVM without an active SDK, select the
 project SDK with FVM. If a separate `dart` command prevents installation,
 use the [manual SDK setup](https://docs.flutter.dev/install/manual).
 If zbs finds an SDK outside PATH, it skips the download and reports

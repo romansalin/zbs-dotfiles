@@ -50,7 +50,9 @@ part. Keep identity, credentials and machine paths out of shared files.
 Edit the VS Code template directly. Never copy the rendered file over it.
 
 For personal shell and Git settings, sync can extract appended shell lines
-and complete Git sections. Check the result before you remove duplicate
+and complete Git sections. Move identity, includes and global exclusion
+settings manually. Relative includes can point to different files after
+a move. Check the result before you remove duplicate
 lines from the managed files. Use `zbs edit shell` or `zbs edit git` for
 other changes. The editor order is VISUAL, EDITOR, Neovim, Vim, vi and nano.
 Use a blocking command such as `code --wait`.
@@ -212,7 +214,7 @@ the software installed.
   without sourcing the file and Git syntax without following includes.
   Git itself follows includes and links. Only use settings and code you trust.
 - The standard preview and both doctor commands use counts for personal
-  software. Review the lists privately before you confirm. `--diff` and
+  software. Onboarding shows the names of items you can import. Review the lists privately before you confirm. `--diff` and
   `chezmoi diff` can show personal values. Keep secrets out of settings.
 - The shared [catalog](../scripts/components.json) and exported lists stay
   unchanged. Never add the local directory to chezmoi or Git. Back it up

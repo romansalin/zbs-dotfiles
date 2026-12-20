@@ -12,7 +12,8 @@ Inspect the configuration without changing it unless the user requests a change.
 ## Explain onboarding
 
 For setup questions, read `docs/onboarding.md` in the trusted checkout.
-Explain `./install.sh onboard --scan` or `zbs onboard`. Never start discovery
+Explain `./install.sh onboard --scan` or `zbs onboard`. For a custom source,
+use the script in the trusted checkout. Never start discovery
 or read personal configuration for onboarding without an explicit request.
 Keep the inventory private. Do not ask for raw files or scan output.
 Let the user choose imports and confirm the installation in the terminal.

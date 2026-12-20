@@ -1,50 +1,49 @@
 # zbs [![zbs checks](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml) [![MIT](https://img.shields.io/badge/license-MIT-cba6f7)](LICENSE)
 
-**macOS dotfiles you can try before you commit.**\
-Start with Zsh, Starship and iTerm2. Add Git shortcuts, VS Code, LazyVim or [Docker tools](docs/install.md#containers)
-when you're ready. See what changes before you install.
+**macOS dotfiles for a new Mac or one you already use.**
+Start with Zsh, Starship and iTerm2. Add only the tools you need. zbs can
+find existing SDKs, keep your personal settings outside Git and show you
+which files it would replace.
 
 [**Quick start**](#quick-start) · [**Interactive cheatsheet ↗**](https://romansalin.github.io/zbs-dotfiles/) · [User guide](docs/guide.md) · [Security](docs/security.md)
 
-![Two terminal panes show the project tree with lt and a color-coded Git diff with gd](docs/images/terminal.png)
-
-- 🧭 **[Bring your existing setup to zbs](docs/onboarding.md).** Discover installed tools, keep the preferences you choose and preview every change. Try `zbs onboard --scan` for local suggestions.
-- 🛟 **[Update with a way back](docs/maintenance.md#update-the-configuration).** Preview a stable release or follow main. Keep your component choices, review conflicts and roll back with `zbs update --rollback`.
-- 🔎 **See what changed.** Run `zbs status`, then [compare, save or undo your edits](docs/configuration.md#review-changes) with `zbs diff` and `zbs sync`. No chezmoi commands to remember.
-- 🎛️ **Pick your tools.** Choose [VS Code and Go](docs/install.md#choose-components) and skip the other language extensions.
-- 🏠 **Keep your [personal settings](docs/configuration.md#local-settings).** Customize Zsh, Git, VS Code, packages and extensions on each Mac. Pull updates without a fork.
-- 🧰 **Choose a [development stack](docs/stacks.md).** Select Web, Python, Go, Rust, C++, Ruby, iOS, Android, JVM, Flutter, .NET, PHP, Elixir, Lua or Zig. Add DevOps and Docker tools separately.
-- ⚡ **Type less.** [`zbs insights`](docs/insights.md) checks your current shortcuts against local Atuin history and highlights up to three ways to save typing.
-- ↩️ **Undo a change.** Run `zbs undo` or [restore a backup](docs/install.md#restore-a-backup). Installed software stays in place.
-- 🔍 **Check for secrets.** With the [security tools](docs/security.md), `zbs audit --secrets` scans zbs files and Git history offline.
-- 💬 **Ask about a shortcut.** [Codex and Claude Code](#coding-assistants) can check your local aliases and tools.
+![The lt shortcut shows a project tree beside a Git diff from gd](docs/images/terminal.png)
 
 ## Quick start
 
-You'll need [Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation).
-Close VS Code before setup. Already using chezmoi? [Try zbs in a separate directory](docs/install.md#test-a-different-copy-of-zbs).
+You need [Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation).
+Already using chezmoi? [Try a separate checkout](docs/install.md#test-a-different-copy-of-zbs)
+and keep your current source.
+
+For a new setup, clone into an empty source directory. Start with a local scan.
+It reads tool and installation metadata, skips shell history and makes no changes.
 
 ```sh
 git clone https://github.com/romansalin/zbs-dotfiles.git "$HOME/.local/share/chezmoi" &&
   cd "$HOME/.local/share/chezmoi" &&
-  ./install.sh
+  ./install.sh onboard --scan
 ```
 
-Choose **Discover my environment** or **Choose components manually**.
-Press **Space** to select tools. **Cancel is the default at installation.**
-Discovery works before setup with `./install.sh onboard --scan`. For the full
-guided preview, have chezmoi ready. Manual setup can install it with your approval.
-If it flags tools **At risk**, [keep your SDK settings](docs/stacks.md#keep-existing-sdks-available)
-before replacing shell files.
-For a [preview only](docs/install.md#preview-only), run `./install.sh --plan --select` instead.
+- **Preview only.** Run `./install.sh --plan --select`. Press **Space** to toggle a component and **Enter** to see the plan. For an exact file comparison you need chezmoi.
+- **Keep existing settings.** Close VS Code. Run `./install.sh` and choose [**Discover my environment**](docs/onboarding.md). This path requires chezmoi. Choose which preferences to import. If you see **At risk**, [save your SDK startup commands](docs/stacks.md#keep-existing-sdks-available) first.
+- **Choose components manually.** Run `./install.sh` and select the manual option. If needed, approve a separate installation of chezmoi. Try [VS Code and Go](docs/install.md#choose-components) or [pick another stack](docs/stacks.md).
 
-After installation, select **Mocha** in iTerm2 and open a new tab.
-Run `zbs` for the [main menu](docs/guide.md#main-menu), `zbs doctor` to check the setup
-or `zbs setup` to change components.
+**Cancel is the default on the installation screen.** Review replacements
+before you select **Install**. Afterwards, select **Mocha** in iTerm2,
+open a new tab and run `zbs doctor`. Use `zbs` for the menu and `zbs setup`
+to change components.
 
-> CI runs on Apple Silicon and Intel. Full installation and restore are verified
-> on Apple Silicon. [Some Homebrew packages](docs/install.md#before-installation)
-> may build from source or fail to install on Intel.
+> Use Apple silicon for a full installation. CI tests the CLI on both Apple
+> silicon and Intel. [Homebrew packages on Intel](docs/install.md#before-installation)
+> can require a source build or fail to install.
+
+## Keep your setup working
+
+- 🔎 **Review an edit.** Run `zbs status` and `zbs diff`. Use [`zbs sync`](docs/configuration.md#review-changes) to keep a change on this Mac or share a portable edit.
+- 🏠 **Keep different settings on each Mac.** Use [personal overrides](docs/configuration.md#local-settings) for Zsh, Git, VS Code, Homebrew packages and extensions. No fork required.
+- 🛟 **Review an update.** [Check stable or main](docs/maintenance.md#update-the-configuration) with `zbs update --check`. Use `zbs update --rollback` for the latest update or [restore a file backup](docs/install.md#restore-a-backup). Installed software stays in place.
+- **Check for secrets.** Select the security tools and use `zbs audit --secrets` to scan zbs files and Git history offline.
+- **Find useful shortcuts.** [`zbs insights`](docs/insights.md) checks local Atuin history on request and suggests up to three verified shortcuts. The [shared Codex and Claude Code skill](#coding-assistants) can help you use them.
 
 ## Everyday shortcuts
 
