@@ -1,58 +1,100 @@
-# zbs v0.2.0
+# zbs v0.3.0
 
-## Workflow insights
+Use zbs on a Mac you already work on. Start with a local scan, choose the
+tools to keep and review each replacement. After installation you can
+separate personal edits from shared settings and preview the next update.
 
-Run `zbs insights` in a project to see which shortcuts could save you the
-most typing. The report checks the current Zsh and Git definitions. It ranks
-up to three verified shortcuts and shows how often you used each one.
-It also lists repeated command sequences and new alias ideas.
+## Highlights
 
-- Use `zbs insights --days 7` for a week of local Atuin history.
-- Use `zbs insights --json` for the [versioned report](insights-json.md).
-- Ask [Codex or Claude Code](insights.md#ask-an-assistant) to explain the report.
-  The assistant can see usage counts and known command patterns.
-  The report excludes raw history, paths and argument values.
+- Run `./install.sh onboard --scan` in a trusted checkout for suggestions
+  without installing anything. Use `zbs onboard` for the guided setup.
+- Choose from 23 components. Eleven new stacks cover mobile, server and
+  infrastructure work.
+- Use `zbs status`, `zbs diff`, `zbs sync` and `zbs edit` to review a change
+  and decide where to save it.
+- Check a stable release or the main branch before you trust its templates.
+  Keep a rollback point for the latest update.
 
-The analysis runs on request. It does not change your aliases or upload history.
-See [Workflow insights](insights.md) for examples and limits.
+## New development stacks
 
-## Other changes
+The [stack guide](stacks.md) covers Ruby, iOS, Android, JVM, Flutter,
+.NET, PHP, DevOps, Elixir, Lua and Zig. Select editors separately.
+Check **Skip** and **At risk** in the plan. If a startup file provides
+access to an SDK, preserve the required commands before you replace it.
+Some stacks need separate tools, licenses or SDK setup.
 
-- Enter `zbs` to open the [main menu](guide.md#main-menu).
-  Use `zbs setup` to change the component selection.
-- The shell includes jq for JSON and yq for YAML.
-- Select [containers](install.md#containers) for Docker CLI and Compose.
-  Select VS Code as well to install Container Tools.
-  Supply your own engine. Use `zbs doctor --deep` to check a local one.
-- The [cheatsheet](keys.html) includes the new commands and examples.
+## Onboarding and migration
 
-## Upgrade from v0.1.0
+[Discovery](onboarding.md) checks local tools, installation records and
+configuration paths. You can change the suggestions. Select individual
+VS Code preferences, extensions and Homebrew items to keep. Import starts
+with an empty selection. Skipping import still permits file replacement.
+Review the plan before you select **Install**.
 
-The component list changed. `zbs update` stops before it changes the checkout.
+Keep shell framework setup and Git identity under your control. The wizard
+does not execute your startup files or migrate their contents. Resolve
+conflicting file owners and links before you continue.
 
-1. Close VS Code. Run `zbs update --diff` and review the changes.
-2. If the only stop reason is the new component list, follow the
-   [manual update procedure](maintenance.md#if-the-update-stops).
-   Resolve any local file changes before you continue.
-3. In the updated checkout, run `./install.sh`. Check the selected components
-   and the software preview. Confirm the installation to update the files
-   and install missing packages.
-4. Open a new Zsh tab to load the shortcut checks. Run `zbs doctor`.
+## Configuration management
 
-The installer backs up managed files. Restoring a backup does not remove
-installed software or change the Git revision.
+Use `zbs local` to create the [personal settings directory](configuration.md#local-settings).
+Keep shell commands in `shell.zsh`, Git options in `git.config`, VS Code
+settings in `vscode.json` and software lists in `packages.txt` and
+`extensions.txt`. These files stay outside the shared source.
 
-## Dependency advisories
+Try `zbs sync vscode` after you change a setting in the editor. Review the
+keys to save. If both copies changed the same key, use `zbs edit vscode`
+to resolve the conflict. Check `zbs diff` afterwards.
 
-- [yq through 4.55.1](https://www.tenable.com/cve/CVE-2026-155915) can generate
-  unsafe Lua from untrusted input. Do not execute Lua generated from untrusted
-  files. The examples in this release read YAML without generating Lua.
-- [Gitleaks through 8.30.1](https://osv.dev/vulnerability/CVE-2026-124039) can
-  create report files with overly broad permissions. The zbs scan requests
-  redaction and reads the report from standard output.
+## Updates and recovery
 
-Homebrew versions vary by machine. Review the [audit coverage](security.md)
-and run `zbs audit` to check installed formulae.
+Use `zbs update --check --diff` to inspect the source. With the new updater,
+choose `--channel stable` or `--channel main`. Confirm the source revision
+before rendering and the file plan before applying it. New optional
+components stay off. This release requires no component renames or file moves.
 
-[Installation](install.md) · [Recovery](install.md#restore-a-backup) ·
-[Previous release](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.1.0)
+Use `zbs recover` after an interruption. Use `zbs update --rollback` to
+reverse the last eligible update. A [file restore](install.md#restore-a-backup)
+does not switch revisions. Neither operation removes installed software.
+
+## Security and privacy
+
+The discovery scan does not read command history. [Workflow insights](insights.md)
+still uses local Atuin history only on request. The [shared assistant skill](configuration.md#coding-assistants)
+can explain the report. Review counts and command patterns before sharing
+them. Use a private terminal for detailed diffs.
+
+## Improvements and fixes
+
+- Reuse more SDKs managed by mise, asdf and FVM. Warn about startup files
+  that can affect existing tools.
+- Check the approved inputs again before applying changes. Keep local
+  edits visible when you remove components.
+- Preserve private directory permissions, Git exclusions and the rollback
+  point across repeat operations. Keep relative Git includes in place.
+- Find setup, stack and recovery commands in the [offline cheatsheet](keys.html).
+
+## Upgrade from v0.1.0 or v0.2.0
+
+The old updater stops when it detects the changed component catalog.
+
+1. Close VS Code. Back up your source, selection, managed files and personal
+   settings. Review local changes.
+2. Follow the [first transition procedure](maintenance.md#first-transition-to-the-new-updater).
+   Verify the revision and fast-forward the trusted checkout.
+3. Review `./install.sh status` and `./install.sh diff`. Use `./install.sh sync`
+   to apply the files you choose. The manual transition has no automatic
+   source rollback.
+4. Open a new tab. Run `zbs plan` and `zbs doctor`. Use `zbs apply` separately
+   to install missing software.
+
+## Compatibility and known limitations
+
+- macOS with Python 3.9 or later. Use Apple silicon for a full installation.
+  Some Homebrew packages on Intel require source builds or can fail.
+  See [prerequisites](install.md#before-installation).
+- Guided setup needs chezmoi. Use the manual installer to review its
+  installation separately. Detection of custom editor profiles and SDK
+  layouts is limited.
+
+[Previous release](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.2.0)

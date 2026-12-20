@@ -96,3 +96,28 @@ def test_colors_obey_terminal_and_no_color(monkeypatch, tty, opt_out, expected):
 
     assert ("\033[" in result) == expected
     assert "zbs" in result
+
+
+def test_checkout_version_matches_project():
+    from pathlib import Path
+
+    import tomllib
+
+    root = Path(__file__).resolve().parents[1]
+    version = tomllib.loads((root / "pyproject.toml").read_text())["project"]["version"]
+
+    result = subprocess.check_output([root / "install.sh", "--version"], text=True)
+
+    assert result.strip() == f"zbs {version}"
+
+
+def test_recovery_help_explains_interrupted_operations(capsys):
+    parser = cli.parser()
+    assert "interrupted operation" in " ".join(parser.format_help().split())
+    with pytest.raises(SystemExit) as result:
+        parser.parse_args(["recover", "--help"])
+
+    assert result.value.code == 0
+    help_text = " ".join(capsys.readouterr().out.split())
+    assert "Finish the approved operation" in help_text
+    assert "Keep current files" in help_text
