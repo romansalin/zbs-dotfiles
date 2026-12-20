@@ -31,6 +31,8 @@ def probe(*args, cwd=None, timeout=15):
         ),
     )
     if result.returncode:
+        if args[0] == "git":
+            raise ValueError("Git check failed. Review your Git configuration.")
         reason = result.stdout.strip() or result.stderr.strip()
         raise ValueError(
             reason.splitlines()[0][:180] if reason else f"Exit {result.returncode}"

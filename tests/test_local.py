@@ -459,3 +459,31 @@ def test_personal_terraform_respects_devops_selection(mac, local, monkeypatch, p
     assert [line for line in plan.brewfile if "terraform" in line] == (
         [] if present else ['brew "hashicorp/tap/terraform", trusted: true']
     )
+
+
+@macos
+@pytest.mark.parametrize("option", ["core.abbrev", "color.ui"])
+def test_git_errors_do_not_expose_values(mac, local, option):
+    cmd, _, _, _ = mac
+    cmd("./install.sh", "apply", "--components", "git", answer="y\n")
+    section, key = option.split(".")
+    (local / "git.config").write_text(f"[{section}]\n {key} = private-message\n")
+
+    report = cmd("./install.sh", "update", success=False)
+
+    assert "private-message" not in report
+
+
+@macos
+def test_update_preview_skips_git_monitor(mac, local):
+    cmd, home, _, upstream = mac
+    cmd("./install.sh", "apply", "--components", "git", answer="y\n")
+    cmd("git", "commit", "--allow-empty", "-qm", "next", cwd=upstream)
+    monitor = home / "monitor"
+    monitor.write_text('#!/bin/sh\ntouch "$HOME/invoked"\nexit 1\n')
+    monitor.chmod(0o755)
+    (local / "git.config").write_text(f"[core]\n fsmonitor = {monitor}\n")
+
+    cmd("./install.sh", "update", answer="n\n")
+
+    assert not (home / "invoked").exists()

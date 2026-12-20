@@ -65,7 +65,14 @@ class Workspace:
     def require_repository(self):
         if (
             Path(
-                output("git", "-C", self.root, "rev-parse", "--show-toplevel")
+                output(
+                    "git",
+                    "-C",
+                    self.root,
+                    "rev-parse",
+                    "--show-toplevel",
+                    stderr=subprocess.DEVNULL,
+                )
             ).resolve()
             != self.root
         ):

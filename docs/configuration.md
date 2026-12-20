@@ -9,6 +9,7 @@ For software updates, refer to [maintenance](maintenance.md).
 
 Keep preferences for this Mac in `~/.config/zbs/local/`. You can use the
 public zbs repository without a fork. All five files are optional.
+If your version has no `zbs local` command, [update first](maintenance.md#first-update-with-personal-settings).
 
 1. Enter `zbs local` to create the directory and print its path. Before the
    first installation, use `./install.sh local` in the checkout.
