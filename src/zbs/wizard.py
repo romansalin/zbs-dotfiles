@@ -116,13 +116,14 @@ def screen(menu: Menu, components: dict, size: os.terminal_size) -> str:
     return "\n".join("  " + line for line in lines)
 
 
-def choose(components: dict, initial: list[str]) -> list[str]:
-    menu = Menu(list(components), set(initial) | {"shell"})
+def _navigate(render, move, min_columns, min_lines):
+    """Redraw on selection or resize. Never accept a hidden choice."""
     with keyboard(fullscreen=True) as fd:
         last = ""
         while True:
             size = shutil.get_terminal_size()
-            display = screen(menu, components, size)
+            small = size.columns < min_columns or size.lines < min_lines
+            display = "  Enlarge the terminal or press Esc." if small else render(size)
             if last != display:
                 sys.stdout.write("\033[H\033[2J" + display)
                 sys.stdout.flush()
@@ -130,11 +131,51 @@ def choose(components: dict, initial: list[str]) -> list[str]:
             event = key(fd)
             if event in ("q", "cancel"):
                 raise Cancelled
-            if size.columns < 48 or size.lines < 14:
+            if small:
                 continue
             if event == "enter":
-                return [name for name in menu.names if name in menu.enabled]
-            menu.move(event)
+                return
+            move(event)
+
+
+def choose(components: dict, initial: list[str]) -> list[str]:
+    menu = Menu(list(components), set(initial) | {"shell"})
+    _navigate(lambda size: screen(menu, components, size), menu.move, 48, 14)
+    return [name for name in menu.names if name in menu.enabled]
+
+
+def pick(
+    title: str, entries: list[tuple[str, str, str]], cursor=0, *, back=False
+) -> int:
+    """Show the command for the highlighted action without running it."""
+
+    def move(event):
+        nonlocal cursor
+        if event in ("up", "k"):
+            cursor = (cursor - 1) % len(entries)
+        elif event in ("down", "j"):
+            cursor = (cursor + 1) % len(entries)
+
+    def render(size):
+        width = min(size.columns - 4, 72)
+        bar = paint("─" * width, "mauve")
+        header = f"~ zbs  /  {title}"
+        command = entries[cursor][2]
+        hint = f"zbs {command}" if command else "More options"
+        lines = [
+            paint(header, "mauve") + paint(hint.rjust(width - len(header)), "teal"),
+            bar,
+        ]
+        for i, (label, description, _) in enumerate(entries):
+            prefix = "❯ " if i == cursor else "  "
+            row = f"{prefix}{label:<12} {description}".ljust(width)
+            lines.append(highlight(row) if i == cursor else row)
+        exit_label = "Back" if back else "Exit"
+        lines += [bar, paint(f"↑↓ Move   Enter Open   Esc {exit_label}", "teal")]
+        return "\n".join("  " + line for line in lines)
+
+    _navigate(render, move, 52, len(entries) + 5)
+    return cursor
 
 
 class Cancelled(Exception):

@@ -92,5 +92,6 @@
   }{{ range $group := $order }}{{ if has $group $langs }}{{ $formatter := (get $groups $group).formatter }}{{ range $formatter.languages }},
   "[{{ . }}]": {
     "editor.defaultFormatter": "{{ $formatter.id }}"
-  }{{ end }}{{ end }}{{ end }}
+  }{{ end }}{{ end }}{{ end }}{{ if has "python" $langs }},
+  "python.analysis.typeCheckingMode": "basic"{{ end }}
 }

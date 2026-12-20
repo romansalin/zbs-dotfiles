@@ -51,6 +51,34 @@ def test_unknown_source_returns_error(tmp_path, capsys):
     assert "No zbs source" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("argv", [[], ["menu"]])
+def test_menu_without_terminal_prints_help(monkeypatch, tmp_path, capsys, argv):
+    monkeypatch.setattr(cli.wizard, "interactive", lambda: False)
+
+    status = cli.main(["--source", str(tmp_path), *argv])
+
+    assert status == 0
+    assert "zbs setup" in capsys.readouterr().out
+
+
+def test_setup_uses_interactive_apply():
+    parser = cli.parser()
+
+    args = parser.parse_args(["setup", "--diff"])
+
+    assert args == parser.parse_args(["apply", "--select", "--diff"])
+
+
+def test_menu_keeps_explicit_source(monkeypatch, tmp_path, capsys):
+    monkeypatch.setattr(cli.wizard, "interactive", lambda: True)
+    monkeypatch.setattr(cli, "menu_command", lambda: ["setup"])
+
+    status = cli.main(["--source", str(tmp_path)])
+
+    assert status == 1
+    assert "No zbs source" in capsys.readouterr().err
+
+
 @pytest.mark.parametrize(
     "tty, opt_out, expected",
     [(True, False, True), (True, True, False), (False, False, False)],

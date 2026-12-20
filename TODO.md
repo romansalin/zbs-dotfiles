@@ -1,5 +1,22 @@
 # zbs roadmap
 
+## Workflow insights (deferred)
+
+- [ ] Distinguish repeated workflows from commands that happen to run together.
+      Rank sequences by support, confidence, lift and the number of active days.
+- [ ] Measure gaps from the end of each command to the start of the next.
+      Count independent occurrences and suppress overlapping or cyclic duplicates.
+- [ ] Explain results in plain language with counts, active days and typical gaps.
+      Test with synthetic histories that include unrelated tasks and one-off bursts.
+
+Keep analysis local and deterministic. Use the Python standard library and
+the existing command catalog. Keep arguments out of reports.
+
+## Mobile development (deferred)
+
+- [ ] Add an optional iOS component for Swift, Xcode and simulator checks.
+- [ ] Add an optional Android component for Kotlin, Android Studio and SDK checks.
+
 ## Ubuntu support (deferred)
 
 Keep the current release focused on macOS. Start Ubuntu work after the

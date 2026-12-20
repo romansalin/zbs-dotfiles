@@ -10,6 +10,8 @@
       "zoxide",
       "eza",
       "bat",
+      "jq",
+      "yq",
       "python3",
       "shellcheck",
       "actionlint"
@@ -24,6 +26,8 @@
       "zoxide",
       "eza",
       "bat",
+      "jq",
+      "yq",
       "fd",
       "ripgrep",
       "btop",
@@ -94,7 +98,6 @@
       "davidanson.vscode-markdownlint",
       "editorconfig.editorconfig",
       "github.vscode-github-actions",
-      "ms-azuretools.vscode-containers",
       "mtxr.sqltools",
       "mtxr.sqltools-driver-mysql",
       "mtxr.sqltools-driver-pg",
@@ -125,6 +128,12 @@
       "shfmt",
       "lua-language-server"
     ]
+  },
+  "containers": {
+    "label": "Docker CLI and Compose (bring your own engine)",
+    "packages": ["docker", "docker-compose"],
+    "tools": ["docker"],
+    "extensions": ["ms-azuretools.vscode-containers"]
   },
   "web": {
     "label": "Web / Node.js",

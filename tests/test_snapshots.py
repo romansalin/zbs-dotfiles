@@ -67,6 +67,18 @@ def test_cancel_changes_nothing(saved, monkeypatch):
     assert store.backups(home) == [folder]
 
 
+def test_only_interactive_backup_selection_can_be_cancelled(saved, monkeypatch):
+    home, folder, _ = saved
+    monkeypatch.setattr(store.os, "isatty", lambda _: False)
+    monkeypatch.setattr("builtins.input", lambda _: "")
+
+    cancelled = store.select(home)
+    selected = store.select(home, folder.name)
+
+    assert cancelled is None
+    assert selected == folder
+
+
 def test_unverified_backup_requires_manual_recovery(saved):
     home, folder, names = saved
     folder = folder.rename(folder.parent / "ZBS.legacy")

@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "zbs-dotfiles"
-version = "0.1.0"
+version = "0.2.0"
 description = "Installation and recovery tools for zbs macOS dotfiles"
 requires-python = ">=3.9"
 readme = "README.md"
@@ -35,6 +35,14 @@ module-name = "zbs"
 testpaths = ["tests"]
 pythonpath = ["src", "scripts"]
 addopts = "-ra --strict-config --strict-markers"
+
+[tool.pyright]
+extraPaths = ["src", "scripts"]
+
+[tool.ty.environment]
+# Tests and CI scripts use the development interpreter.
+python-version = "3.11"
+extra-paths = ["scripts"]
 
 [tool.ruff]
 target-version = "py39"

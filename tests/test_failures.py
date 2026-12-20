@@ -14,7 +14,9 @@ pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="macOS installa
 
 def fail_chezmoi(directory):
     """Fail after one real file write, without affecting temporary render jobs."""
-    real = shlex.quote(shutil.which("chezmoi"))
+    binary = shutil.which("chezmoi")
+    assert binary is not None, "This test requires chezmoi on PATH"
+    real = shlex.quote(binary)
     exe = directory / "chezmoi"
     exe.write_text(f"""#!/bin/sh
 set -eu

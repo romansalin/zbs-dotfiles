@@ -81,11 +81,12 @@ After installation, the wizard starts with your saved selection.
 
 | Name | Contents |
 | --- | --- |
-| `shell` | Zsh, Starship, iTerm2, font and terminal tools |
+| `shell` | Zsh, Starship, iTerm2, font and terminal tools including jq and yq |
 | `git` | Git, GitHub CLI, Delta, LazyGit and shortcuts |
 | `security` | Gitleaks and OSV-Scanner |
 | `vscode` | VS Code, settings and a base set of extensions |
 | `nvim` | Neovim, LazyVim and Mason |
+| `containers` | [Docker CLI and Compose](#containers) |
 | `web` | Node.js and web tools |
 | `python` | Python, uv and Ruff |
 | `go` | Go, gopls and Delve |
@@ -94,7 +95,7 @@ After installation, the wizard starts with your saved selection.
 | `ai` | Shared skill for Codex and Claude Code |
 
 If you select VS Code, the installer includes extensions for the selected
-languages. The full installation includes 33 extensions.
+components. See the [full extension list](../dot_config/private_zbs/extensions.txt).
 Check the extension IDs in the preview before you confirm.
 zbs creates initial Git exclusions only if `~/.config/git/ignore` is absent.
 Existing exclusions stay local.
@@ -123,6 +124,23 @@ For Rust, it compares the commands on `PATH` with the active rustup toolchain.
 A restricted process can get incorrect results from system services.
 If the report shows `INCOMPLETE`, repeat the check in a regular terminal.
 The command does not install missing tools or start an editor window.
+
+## Containers
+
+Select `containers` to install Docker CLI and Compose. Select `vscode` as
+well to add Container Tools. Keep your existing Docker runtime or install
+one separately. zbs does not install Docker Desktop or start an engine.
+If you have no saved selection, `zbs doctor` skips the container checks.
+
+1. Enter `docker context show` to check the active context.
+2. Enter `zbs doctor --deep`. Check the **Compose** and **Docker engine** rows.
+3. Use the Compose command shown in the report. If only `docker-compose`
+   works, see the [Homebrew instructions](https://formulae.brew.sh/formula/docker-compose)
+   to enable `docker compose`. zbs leaves your Docker configuration unchanged.
+
+The engine check requests the server version through the local Unix socket.
+If the engine does not respond, check your runtime and the active context.
+For a remote endpoint, the check returns `INCOMPLETE` without contacting it.
 
 ## Set the Git author
 

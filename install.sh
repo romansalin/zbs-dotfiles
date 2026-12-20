@@ -17,7 +17,7 @@ esac
 cd "$root/src"
 if [[ $# -eq 0 ]]; then
   if [[ -t 0 && -t 1 && ${TERM:-dumb} != dumb ]]; then
-    set -- apply --select
+    set -- setup
   else
     set -- --help
   fi

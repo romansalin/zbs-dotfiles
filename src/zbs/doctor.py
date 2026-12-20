@@ -7,6 +7,7 @@ from pathlib import Path
 
 from . import diagnostics
 from .components import extensions, selected
+from .snapshots import PROFILE, safe
 from .software import code_cli, existing_extensions
 from .workspace import Workspace, git_environment, output
 
@@ -75,6 +76,9 @@ def problems(ws: Workspace, groups: list[str]):
 
 def doctor(ws: Workspace, deep=False) -> int:
     groups = selected(ws)
+    # Legacy installations predate the explicit opt-in to local engine checks.
+    if not safe(ws.home, PROFILE).exists():
+        groups = [group for group in groups if group != "containers"]
     if not groups:
         print("zbs is inactive. Run ./install.sh to choose components.")
         return 0

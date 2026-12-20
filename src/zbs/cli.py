@@ -3,13 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import io
 import os
 import subprocess
 import sys
+from contextlib import redirect_stderr
 from importlib import metadata
 from pathlib import Path
 
-from . import recovery
+from . import insights, recovery, wizard
 from .audit import Result, audit, report
 from .check import check
 from .components import selected
@@ -22,6 +24,9 @@ from .wizard import Cancelled
 from .workspace import Workspace, run
 
 COMMANDS = {
+    "menu": "Open the main menu",
+    "insights": "Find shortcuts and workflows in local Atuin history",
+    "setup": "Choose components and preview installation",
     "plan": "Preview software and file changes, then exit",
     "apply": "Preview changes and ask for confirmation before installation",
     "extensions": "Preview missing VS Code extensions and confirm installation",
@@ -47,12 +52,12 @@ def version() -> str:
 def parser() -> argparse.ArgumentParser:
     cli = argparse.ArgumentParser(
         prog="zbs",
-        description="Run ./install.sh in the zbs source directory to open the macOS setup wizard.",
+        description="Run zbs for the main menu or zbs setup to choose components.",
         allow_abbrev=False,
     )
     cli.add_argument("--version", action="version", version=f"zbs {version()}")
     cli.add_argument("--source", type=Path, help="Path to a trusted zbs checkout")
-    commands = cli.add_subparsers(dest="command", required=True)
+    commands = cli.add_subparsers(dest="command")
     for name, text in COMMANDS.items():
         cmd = commands.add_parser(name, help=text, description=text, allow_abbrev=False)
         if name in ("plan", "apply", "extensions"):
@@ -63,7 +68,7 @@ def parser() -> argparse.ArgumentParser:
             choice.add_argument(
                 "--select", action="store_true", help="Choose components interactively"
             )
-        if name in ("plan", "apply", "restore", "update", "undo"):
+        if name in ("plan", "apply", "setup", "restore", "update", "undo"):
             cmd.add_argument(
                 "--diff",
                 action="store_true",
@@ -83,7 +88,9 @@ def parser() -> argparse.ArgumentParser:
                 mode.add_argument(
                     "--" + option, dest="mode", action="store_const", const=option
                 )
-        if name in ("plan", "apply"):
+        if name == "setup":
+            cmd.set_defaults(command="apply", select=True, components=None)
+        if name in ("plan", "apply", "setup"):
             cmd.add_argument(
                 "--restore-removed",
                 metavar="NAMES",
@@ -101,6 +108,16 @@ def parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Check selected dependencies, fonts and tool versions",
             )
+        if name == "insights":
+            cmd.add_argument(
+                "--days",
+                type=insights.days,
+                default=30,
+                help="Look back 1–365 days (default 30)",
+            )
+            cmd.add_argument(
+                "--json", action="store_true", help="Print aggregate statistics as JSON"
+            )
         if name == "audit":
             cmd.add_argument(
                 "--json", action="store_true", help="Write a single JSON report"
@@ -113,8 +130,47 @@ def parser() -> argparse.ArgumentParser:
     return cli
 
 
+def menu_command() -> list[str]:
+    """Return the same arguments a user would type at the shell prompt."""
+    sections = {
+        "Security": [
+            ("Offline", "Scan zbs files and history", "audit --secrets"),
+            ("Online", "Send package data and plugin IDs", "audit"),
+        ],
+        "Recovery": [
+            ("Backups", "List and verify backups", "backups --verify"),
+            ("Undo", "Review the last file change", "undo"),
+            ("Restore", "Choose a backup to restore", "restore"),
+            ("Recover", "Resume or roll back a restore", "recover"),
+        ],
+    }
+    entries = [
+        ("Cheatsheet", "Find and copy shortcuts", "keys"),
+        ("Insights", "Analyze 30 days of local history", "insights"),
+        ("Doctor", "Check this Mac", "doctor"),
+        ("Update", "Fetch and preview changes", "update"),
+        ("Components", "Choose tools and preview setup", "setup"),
+        ("Security", "Offline scan or online audit", ""),
+        ("Recovery", "Backups, undo and restore", ""),
+    ]
+    cursor = 0
+    while True:
+        cursor = wizard.pick("Main menu", entries, cursor)
+        label, _, command = entries[cursor]
+        if command:
+            return command.split()
+        options = sections[label]
+        try:
+            index = wizard.pick(label, options, 0, back=True)
+        except Cancelled:
+            continue
+        return options[index][2].split()
+
+
 def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
     action = args.command
+    if action == "insights":
+        return insights.run(ws, args.days, args.json)
     allowed = ws.paths + [PROFILE]
     if action == "recover":
         recovery.finish(ws.home, allowed, args.mode)
@@ -179,8 +235,28 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     cli = parser()
-    args = cli.parse_args(argv if argv is not None else sys.argv[1:] or ["--help"])
+    argv = sys.argv[1:] if argv is None else argv
+    if "insights" in argv and "--json" in argv:
+        # argparse includes the original argument in errors. Keep it local.
+        with redirect_stderr(io.StringIO()):
+            try:
+                args = cli.parse_args(argv)
+            except SystemExit as exc:
+                if not exc.code:
+                    return 0
+                return insights.error("arguments", True, 2)
+    else:
+        args = cli.parse_args(argv)
     try:
+        if args.command in (None, "menu"):
+            if not wizard.interactive():
+                cli.print_help()
+                return 0
+            try:
+                choice = menu_command()
+            except Cancelled:
+                return 0
+            args = cli.parse_args(choice, namespace=args)
         ws = Workspace.locate(args.source)
         previous = Path.cwd()
         try:
@@ -198,6 +274,11 @@ def main(argv: list[str] | None = None) -> int:
         EOFError,
         KeyboardInterrupt,
     ) as exc:
+        if args.command == "insights":
+            return insights.error(
+                "cancelled" if isinstance(exc, KeyboardInterrupt) else "source",
+                args.json,
+            )
         if args.command == "audit" and args.json:
             return report(
                 [Result("zbs", "ERROR", str(exc) or "Cancelled.")], args.secrets, True

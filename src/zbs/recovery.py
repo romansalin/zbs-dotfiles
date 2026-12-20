@@ -95,16 +95,17 @@ def finish(home, allowed, mode=None, *, initial=False):
             clear(folder)
         return
     op = s.read_json(journal)
+    backup_id = op.get("backup")
     if (
         op.get("version") != 1
-        or not isinstance(op.get("backup"), str)
+        or not isinstance(backup_id, str)
         or not isinstance(op.get("files"), dict)
         or not isinstance(op.get("origins"), dict)
         or not isinstance(op.get("done"), list)
         or not isinstance(op.get("previous"), dict)
     ):
         raise ValueError("Invalid recovery journal.")
-    original = s.select(home, op["backup"])
+    original = s.select(home, backup_id)
     before, _ = s.load(original, allowed)
     after = op["files"]
     if before.keys() != after.keys() or s.state(folder, after) != after:

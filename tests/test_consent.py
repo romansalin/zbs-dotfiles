@@ -17,11 +17,11 @@ pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="macOS installa
 
 
 @contextmanager
-def terminal_session(repo, env, *args):
+def terminal_session(repo, env, *args, command=("./install.sh",)):
     master, slave = pty.openpty()
     try:
         child = subprocess.Popen(
-            ["./install.sh", *args],
+            [*command, *args],
             cwd=repo,
             env=dict(
                 env, TERM="xterm-256color", NO_COLOR="1", COLUMNS="96", LINES="30"
@@ -57,6 +57,35 @@ def terminal_session(repo, env, *args):
     finally:
         os.close(slave)
         os.close(master)
+
+
+def test_zsh_menu_opens_components_without_installing(mac, mac_env):
+    _, home, repo, _ = mac
+    shell = ("zsh", "-dfc", "source ./dot_config/zsh/aliases.zsh; zbs")
+
+    with terminal_session(repo, mac_env, command=shell) as (wait_for, send):
+        menu = wait_for(b"Esc Exit")
+        send(b"jjjj\r")
+        setup = wait_for(b"Enter Preview")
+        send(b"\x1b")
+
+    assert b"Main menu" in menu and b"zbs keys" in menu
+    assert b"Choose components" in setup
+    assert not (home / zbs.PROFILE).exists()
+    assert not (home / "tools.log").exists()
+
+
+@pytest.mark.parametrize("args", [(), ("setup",)])
+def test_installer_opens_components_directly(mac, mac_env, args):
+    _, home, repo, _ = mac
+
+    with terminal_session(repo, mac_env, *args) as (wait_for, send):
+        screen = wait_for(b"Enter Preview")
+        send(b"q")
+
+    assert b"Choose components" in screen and b"Main menu" not in screen
+    assert not (home / zbs.PROFILE).exists()
+    assert not (home / "tools.log").exists()
 
 
 @pytest.mark.parametrize("approve", [False, True])
@@ -106,6 +135,7 @@ def test_changed_software_stops_before_install(mac, mac_env, filename):
     ) as child:
         try:
             data = b""
+            assert child.stdout is not None
             while b"[y/N]" not in data:
                 assert select.select([child.stdout], [], [], 10)[0], data
                 chunk = os.read(child.stdout.fileno(), 8192)

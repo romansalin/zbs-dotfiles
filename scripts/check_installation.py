@@ -5,6 +5,7 @@ import os
 import platform
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from zbs import snapshots
@@ -63,6 +64,34 @@ def audit():
         print("::warning::Review findings or incomplete coverage on this runner.")
 
 
+def check_doctor(home):
+    # The containers component installs clients only. Test an absent engine
+    # explicitly, even when the runner happens to have a working runtime.
+    run("zsh", "-lic", "zbs doctor", cwd=home)
+    with tempfile.TemporaryDirectory(dir="/tmp", prefix="zbs-check-") as folder:
+        result = subprocess.run(
+            ["zsh", "-lic", "zbs doctor --deep"],
+            cwd=home,
+            env=dict(
+                os.environ,
+                DOCKER_CONTEXT="",
+                DOCKER_HOST=f"unix://{folder}/absent.sock",
+            ),
+            text=True,
+            stdout=subprocess.PIPE,
+        )
+    print(result.stdout, end="")
+    rows = [" ".join(line.split()) for line in result.stdout.splitlines()]
+    require(
+        result.returncode == 1
+        and any(row.startswith("PASS Compose ") for row in rows)
+        and "REVIEW Docker engine Local Docker engine unavailable. Check your runtime and context."
+        in rows
+        and rows[-1] == "1 item(s) to review.",
+        "Expected only the deliberately unavailable Docker engine.",
+    )
+
+
 def check(ws):
     paths = [*ws.paths, snapshots.PROFILE]
     before = snapshots.state(ws.home, paths)
@@ -94,7 +123,7 @@ def check(ws):
             snapshots.state(ws.home, paths) == installed, "Reinstall changed files."
         )
         require(snapshots.last(ws.home)["backup"] == ident, "Lost the undo point.")
-        run("zsh", "-lic", "zbs doctor --deep", cwd=ws.home)
+        check_doctor(ws.home)
         audit()
     finally:
         print("Verify backups and restore the original files")
