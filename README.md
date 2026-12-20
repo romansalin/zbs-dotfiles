@@ -6,7 +6,7 @@
 **A better way to work on macOS.**\
 ZBS brings your terminal, Git and editors together into a consistent development environment. Less friction, fewer interruptions, more time to focus on your code.
 
-[Interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) · [Installation](docs/install.md) · [User guide](docs/guide.md) · [Security](docs/security.md) · [Contributing](docs/CONTRIBUTING.md)
+[Interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) · [Included tools](#included-tools) · [Installation](docs/install.md) · [User guide](docs/guide.md) · [Security](docs/security.md) · [Contributing](docs/CONTRIBUTING.md)
 
 ## Try it first
 
@@ -24,6 +24,104 @@ Run `./install.sh` to open the wizard. Start with the shell and choose from ten 
 Want Go in VS Code without the Python or Rust extensions? Pick **VS Code** and **Go**. The [selection tests](tests/test_components.py) check the file, package and extension choices for all 1,024 combinations.
 
 Just here for the shortcuts? Browse [80 commands](https://romansalin.github.io/zbs-dotfiles/) or open the [Git guide](docs/git.md).
+
+## Included tools
+
+Every setup starts with **Zsh, iTerm2 and Starship**. On the first run, the wizard also selects **Git** and **security checks**. You can turn either off and [pick your editors and languages](docs/install.md#choose-components) independently.
+
+<!-- markdownlint-configure-file { "MD033": { "allowed_elements": ["details", "summary"] } } -->
+
+<details>
+<summary>Terminal, Git and security checks</summary>
+
+| Component | Tools | What they do |
+| --- | --- | --- |
+| `shell` | chezmoi | Apply and compare dotfiles. |
+| `shell` | iTerm2, JetBrains Mono Nerd Font | Run Zsh with the Mocha profile and file icons. |
+| `shell` | Starship, zsh-autosuggestions, zsh-syntax-highlighting | Show Git status in the prompt, suggest commands and highlight syntax as you type. |
+| `shell` | Atuin, fzf, zoxide | Search command history, pick files and jump to familiar directories. |
+| `shell` | eza, bat | List files with icons and preview code with syntax highlighting. |
+| `shell` | fd, ripgrep (`rg`) | Find files by name or search their contents. |
+| `shell` | btop, fastfetch, dust | Monitor processes, see system details and find large directories. |
+| `shell` | tealdeer (`tldr`) | Look up command examples. |
+| `shell` | ShellCheck, actionlint | Check shell scripts and GitHub Actions workflows. |
+| `git` | Git, GitHub CLI (`gh`) | Manage branches and pull requests from the terminal. |
+| `git` | LazyGit, Delta (`git-delta`) | Stage changes interactively and read highlighted diffs. |
+| `security` | Gitleaks, OSV-Scanner | Find exposed secrets and check dependencies for known vulnerabilities. |
+
+</details>
+
+<details>
+<summary>Developer tools for web, Python, Go, Rust and C++</summary>
+
+| Component | Tools | What they do |
+| --- | --- | --- |
+| `web` | Node.js | Run JavaScript and project build scripts. |
+| `python` | Python, uv, Ruff | Run Python, manage environments and dependencies, and lint code. |
+| `go` | Go, gopls, Delve | Build Go programs, navigate code and debug with breakpoints. |
+| `rust` | rustup, stable Rust, Cargo, Clippy, rustfmt, rust-src, rust-analyzer | Build, lint and format Rust projects. Navigate into the standard library. |
+| `cpp` | CMake, Ninja | Configure and build C++ projects with Apple Clang from Command Line Tools. |
+
+</details>
+
+<details>
+<summary>VS Code and its 33 extensions</summary>
+
+Select `vscode` for Visual Studio Code and 17 core extensions. Git and language choices add up to 16 more. Without `vscode`, ZBS skips all VS Code extensions.
+
+| Selection | Extensions | What they do |
+| --- | --- | --- |
+| Core | Catppuccin, Material Icon Theme | Apply the Mocha theme and file icons. |
+| Core | Project Manager, EditorConfig, Error Lens | Switch projects, follow repository style rules and see errors inline. |
+| Core | Markdown All in One, markdownlint | Edit Markdown and check its structure. |
+| Core | YAML, XML, Even Better TOML | Complete and validate configuration files. |
+| Core | GitHub Actions, ShellCheck, Container Tools | Edit workflows, check scripts and manage containers. |
+| Core | SQLTools and its MySQL, PostgreSQL and SQLite drivers | Connect to databases and run queries. |
+| `git` | GitLens, GitHub Pull Requests | Explore file history and review pull requests. Inline blame stays off. |
+| `web` | ESLint, Prettier, Tailwind CSS IntelliSense | Check code, format files and suggest Tailwind classes. |
+| `python` | Python, Python Environments, Pylance, Python Debugger | Select interpreters, navigate Python code and debug it. |
+| `python` | Ruff, Black Formatter | Check Python code with Ruff and format it with Black. |
+| `go` | Go | Navigate, test and debug Go code. |
+| `rust` | rust-analyzer | Get Rust completions and diagnostics. |
+| `cpp` | C/C++, CMake Tools | Navigate C++ code and configure CMake builds. |
+| `rust` or `cpp` | CodeLLDB | Debug either language with LLDB. |
+
+Configure database connections locally. Install a container runtime separately if you need one.
+
+</details>
+
+<details>
+<summary>Neovim, LazyVim plugins and Mason tools</summary>
+
+Select `nvim` for Neovim with LazyVim, the Catppuccin Mocha theme and the Tree-sitter CLI.
+
+| Tools | What they do |
+| --- | --- |
+| lazy.nvim, mason.nvim, mason-lspconfig.nvim | Restore pinned plugins and manage language servers and formatters. |
+| StyLua, shfmt, Lua Language Server | Format Lua and shell scripts and provide Lua completions. |
+| blink.cmp, friendly-snippets, nvim-lspconfig, lazydev.nvim | Complete code, insert snippets and connect language servers. |
+| nvim-treesitter, nvim-treesitter-textobjects | Highlight syntax and select code by structure. |
+| mini.ai, mini.pairs, nvim-ts-autotag, ts-comments.nvim | Edit text objects, close brackets and tags, and toggle comments. |
+| snacks.nvim, flash.nvim, which-key.nvim | Find files, jump to text and discover key bindings. |
+| gitsigns.nvim, grug-far.nvim, todo-comments.nvim | Review changes, replace text across files and find TODOs. |
+| conform.nvim, nvim-lint, trouble.nvim | Format code, run linters and browse diagnostics. |
+| bufferline.nvim, lualine.nvim, mini.icons, noice.nvim | Show open files, status, icons and messages. |
+| persistence.nvim | Save and restore editing sessions. |
+| Catppuccin, tokyonight.nvim | Provide the default Mocha theme and the Tokyo Night alternative. |
+| nui.nvim, plenary.nvim | Provide interface components and utilities for other plugins. |
+
+</details>
+
+<details>
+<summary>Codex and Claude Code</summary>
+
+Select `ai` to share the [mac-dotfiles skill](dot_agents/skills/mac-dotfiles/SKILL.md) between both assistants. It helps them locate settings and compare local files with the repository. Install and sign in to each assistant separately.
+
+</details>
+
+ZBS uses a [curated catalog](scripts/components.json). Your personal Homebrew inventory stays out of the repository.
+
+[Homebrew packages and apps](dot_config/private_mac-setup/Brewfile) · [VS Code extension IDs](dot_config/private_mac-setup/extensions.txt) · [Neovim plugin versions](dot_config/nvim/lazy-lock.json)
 
 ## Set up a new Mac
 
@@ -44,8 +142,6 @@ git clone https://github.com/romansalin/zbs-dotfiles.git "$HOME/.local/share/che
 3. **Install or cancel.** The wizard selects **Cancel** by default. Press **Enter** to exit. To install, press **→** to select **Install**, then **Enter**.
 
 After installation, select **Mocha** in iTerm2, open a new tab and run `zbs doctor`. For a closer look, `zbs doctor --deep` checks the selected Homebrew dependencies, font glyphs, Neovim commits, Mason tools and Rust toolchain.
-
-ZBS uses a [curated package list](scripts/components.json). The shell includes iTerm2 and JetBrains Mono Nerd Font. VS Code is optional. Your personal Homebrew inventory stays out of the repository.
 
 Changed your mind? Run `zbs undo` to preview a reversal of the last file change, or `zbs restore` to pick an older backup. If the restore stops halfway through, `zbs recover` can finish it or put the previous files back. Restoring your first installation backup leaves ZBS inactive. Installed software and Git history stay in place.
 
