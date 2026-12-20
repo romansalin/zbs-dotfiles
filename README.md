@@ -69,7 +69,7 @@ Find a branch by typing part of its name. Stage two files without touching the r
 | `zbs` | [Reopen the setup wizard](docs/maintenance.md#change-the-selection) in Zsh. |
 | `zbs update` | [Preview an upstream update](docs/maintenance.md). Keep the selected components. |
 
-[![Open the interactive ZBS cheat sheet](docs/images/commands.png)](https://romansalin.github.io/zbs-dotfiles/)
+[![Open the interactive ZBS cheatsheet](docs/images/commands.png)](https://romansalin.github.io/zbs-dotfiles/)
 
 ## Security checks
 

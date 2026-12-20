@@ -1,6 +1,6 @@
 # Git in ZBS
 
-[User guide](guide.md) · [Command finder](keys.html)
+[User guide](guide.md) · [Cheatsheet](keys.html)
 
 ## Make a small change
 

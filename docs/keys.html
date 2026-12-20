@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ZBS · Commands</title>
+<title>ZBS · Cheatsheet</title>
 <style>
 :root{color-scheme:dark;--bg:#141421;--pane:#1e1e2e;--edge:#33334a;--ink:#cdd6f4;--soft:#a6adc8;--mauve:#cba6f7;--cyan:#94e2d5}
 *{box-sizing:border-box}
@@ -49,7 +49,7 @@ code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;
   </svg>
   ZBS
 </div>
-<header><h1></h1><output></output></header>
+<header><h1>Cheatsheet</h1><output></output></header>
 <label class="search"><span aria-hidden="true">❯</span><input type="search" id="query"><kbd>/</kbd></label>
 <div class="tags"></div>
 <main></main>
@@ -145,7 +145,7 @@ zbs doctor|Check the setup. Add --deep for tools.
 zbs audit|Audit the Mac and ZBS
 zbs audit --secrets|Scan ZBS files and Git history
 zbs audit --json|Get the full audit as JSON
-zbs keys|Open the command finder
+zbs keys|Open the cheatsheet
 chezmoi status|Find changes to targets
 chezmoi diff|Show proposed changes
 brew outdated|Show available updates
@@ -164,7 +164,6 @@ function toggle(parent,text,pressed,act){
 }
 function controls(){
   $('.tags').replaceChildren();
-  $('h1').textContent='Command finder';
   input.placeholder='Find a command or a task';
   input.setAttribute('aria-label',input.placeholder);
   ['All',...groups.map(g=>g[0][0].replace('#',''))].forEach((name,i)=>{

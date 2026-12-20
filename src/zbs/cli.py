@@ -48,7 +48,7 @@ def parser() -> argparse.ArgumentParser:
         "update": "Preview an upstream configuration update",
         "doctor": "Test the local installation",
         "audit": "Check ZBS and macOS security",
-        "keys": "Open the offline command finder",
+        "keys": "Open the offline cheatsheet",
         "check": "Test the source in a temporary home",
     }.items():
         cmd = commands.add_parser(name, help=text, description=text, allow_abbrev=False)
