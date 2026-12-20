@@ -81,6 +81,19 @@ def clear(folder):
         folder.rename(Path(tmp) / "finished")
 
 
+def ensure_parents(home, target):
+    """Use the same private directory modes for installation, sync and recovery."""
+    if target.parent == home / DIRECTORY:
+        ensure_directory(home)
+        return
+    private = {"Library", "Library/Application Support/Code", ".config/zbs"}
+    for parent in reversed(target.relative_to(home).parents):
+        if parent.parts:
+            (home / parent).mkdir(
+                mode=0o700 if str(parent) in private else 0o755, exist_ok=True
+            )
+
+
 def _write(home, source, name, old, new):
     target = s.safe(home, name)
     if s.fingerprint(target) != old:
@@ -88,12 +101,7 @@ def _write(home, source, name, old, new):
     if new is None:
         target.unlink()
         return
-    if Path(name).parent == DIRECTORY:
-        ensure_directory(home)
-    else:
-        # Resume can write a zbs manifest before the profile or local files.
-        mode = 0o700 if Path(name).parent == DIRECTORY.parent else 0o755
-        target.parent.mkdir(mode=mode, parents=True, exist_ok=True)
+    ensure_parents(home, target)
     with tempfile.TemporaryDirectory(dir=target.parent) as tmp:
         staged = Path(tmp) / "entry"
         s.copy_entry(s.safe(source, name), staged)

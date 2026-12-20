@@ -142,13 +142,8 @@ def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
         if not names:
             return
     paths = [safe(ws.home, name) for name in names]
-    private = {"Library", "Library/Application Support/Code", ".config/zbs"}
     for path in paths:
-        for parent in reversed(path.relative_to(ws.home).parents):
-            if parent.parts:
-                (ws.home / parent).mkdir(
-                    mode=0o700 if str(parent) in private else 0o755, exist_ok=True
-                )
+        recovery.ensure_parents(ws.home, path)
     local.verify(ws.home)
     if state(ws.home, names) != {n: before[n] for n in names}:
         raise ValueError("Targets changed. Preview again.")
@@ -468,8 +463,12 @@ def install_packages(plan):
 
 
 def finish_install(ws, plan):
-    for sub in ("personal", "work", "experiments", "opensource", "scripts"):
-        (ws.home / "Developer" / sub).mkdir(parents=True, exist_ok=True)
+    projects = ws.home / "Developer"
+    if projects.is_symlink():
+        print("Keeping the Developer link. Skipping project directories.")
+    else:
+        for sub in ("personal", "work", "experiments", "opensource", "scripts"):
+            (projects / sub).mkdir(parents=True, exist_ok=True)
     plan.local.verify(ws.home)
     install_extensions(plan.software.missing_extensions, plan.local.extensions)
     if "nvim" in plan.groups:

@@ -221,9 +221,14 @@ def confirm(plan):
         for name, _ in changes:
             terminal.row("Replace" if before[name] else "Create", name)
         for line in plan.software.brewfile:
-            terminal.row("Install", line.split('"')[1])
+            name = line.split('"')[1]
+            if (line.split()[0], name) not in plan.local.packages:
+                terminal.row("Install", name)
         for ext in plan.software.missing_extensions:
-            terminal.row("Install extension", ext)
+            if ext not in plan.local.extensions:
+                terminal.row("Install extension", ext)
+        if plan.local.packages or plan.local.extensions:
+            terminal.row("Review personal lists", "~/.config/zbs/local/")
 
 
 def verify_inventory(ws, found, plan):

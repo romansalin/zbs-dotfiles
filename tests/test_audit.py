@@ -233,6 +233,10 @@ def test_merge_only_secret_and_session_paths(mac):
     cmd, _, repo, _ = mac
     private = [
         "dot_local/share/atuin/history.db",
+        ".local/share/atuin/history.db",
+        ".atuin/data/history.db",
+        "dot_atuin/data/history.db",
+        "private_dot_atuin/private_data/private_history.db-wal",
         "private_dot_local/private_share/private_atuin/private_history.db-wal",
         "private_Library/Application Support/private_Code/User/workspaceStorage/id/state.vscdb",
         "Library/Application Support/Code/private_User/private_globalStorage/storage.json",

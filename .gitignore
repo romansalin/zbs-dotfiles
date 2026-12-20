@@ -15,6 +15,9 @@
 *dot_zsh_sessions/
 *dot_viminfo*
 *dot_local/*share/*atuin/
+*dot_atuin/
+.atuin/
+.local/share/atuin/
 # Only the reviewed settings template belongs in the VS Code profile.
 *Library/*Application Support/*Code/*
 !private_Library/Application Support/private_Code/User/

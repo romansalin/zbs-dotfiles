@@ -525,3 +525,55 @@ def test_damaged_extension_index_cannot_confirm_stale_install(ws, capsys):
     assert "Cannot verify" in screen and "private-unreadable" not in screen
     with pytest.raises(ValueError, match="extension index"):
         discovery.extension_ids(ws.home)
+
+
+@pytest.mark.parametrize("custom", ["source", "relative"])
+def test_shell_scan_rejects_ambiguous_source(mac, mac_env, custom):
+    cmd, home, repo, _ = mac
+    if custom == "relative":
+        mac_env["XDG_DATA_HOME"] = "../"
+    else:
+        write(home / ".config/chezmoi/chezmoi.toml", 'sourceDir = "/other"')
+    binary(repo / "install.sh")
+
+    result = cmd(
+        "zsh",
+        "-dfc",
+        "source ./dot_config/zsh/aliases.zsh; zbs onboard --scan",
+        success=False,
+    )
+
+    assert "trusted zbs checkout" in result
+    assert not (home / "executed").exists()
+
+
+def test_onboard_review_hides_existing_personal_software(ws, monkeypatch, capsys):
+    from types import SimpleNamespace
+
+    from zbs import onboarding, wizard
+    from zbs.software import Software
+
+    write(ws.home / DIRECTORY / "packages.txt", "brew personal-pkg")
+    write(ws.home / DIRECTORY / "extensions.txt", "private.tool")
+    plan = SimpleNamespace(
+        before=(),
+        after=(),
+        groups=("shell", "vscode"),
+        startup=(),
+        local=Local.load(ws.home),
+        preferences=SimpleNamespace(counts=(0, 0, 0), labels=()),
+        software=Software(
+            ('brew "personal-pkg"', 'brew "fzf"'),
+            ("private.tool", "redhat.vscode-yaml"),
+            (),
+            (),
+        ),
+    )
+    actions = iter(["review", "install"])
+    monkeypatch.setattr(wizard, "action", lambda *args, **kw: next(actions))
+
+    onboarding.confirm(plan)
+
+    report = capsys.readouterr().out
+    assert "fzf" in report and "redhat.vscode-yaml" in report
+    assert "personal-pkg" not in report and "private.tool" not in report
