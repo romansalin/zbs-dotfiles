@@ -133,13 +133,10 @@ def review(current, incoming, migration, previous, *, detail=False):
                 ),
             )
     profile = incoming.folder / s.PROFILE
-    old = current.ws.home / s.PROFILE
-    if incoming.before[s.PROFILE] is not None:
-        profile.chmod(old.stat().st_mode & 0o777)
     if (
         incoming.groups == current.groups
         and incoming.ws.components == current.ws.components
-        and not old.exists()
+        and incoming.before[s.PROFILE] is None
     ):
         profile.unlink()
     if s.fingerprint(profile) != incoming.before[s.PROFILE]:

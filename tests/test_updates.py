@@ -143,6 +143,7 @@ def test_independent_and_local_only_changes(incoming):
 def test_migrate_selection_paths_and_rollback(mac, skip):
     cmd, home, repo, remote = mac
     cmd("./install.sh", "apply", "--components", "git,security", answer="y\n")
+    (home / s.PROFILE).chmod(0o600)
     catalog = remote / "scripts/components.json"
     steps = remote / "scripts/migrations.json"
     groups = json.loads(catalog.read_text())
@@ -180,6 +181,7 @@ def test_migrate_selection_paths_and_rollback(mac, skip):
     cmd("./install.sh", "update", answer="y\ny\n")
 
     assert (home / s.PROFILE).read_text().strip() == "shell,suite"
+    assert (home / s.PROFILE).stat().st_mode & 0o777 == 0o600
     assert (home / ".newprofile").read_bytes() == (home / ".zprofile").read_bytes()
     assert (home / ".config/git/config").exists() and not (home / ".optional").exists()
     cmd("./install.sh", "update", "--rollback", answer="y\n")
@@ -536,16 +538,39 @@ def test_legacy_selection_matches_reviewed_components(mac, added):
     assert not (home / ".optional").exists()
 
 
-def test_reinstall_after_update_preserves_rollback(incoming):
+@pytest.mark.parametrize("mode", [0o644, 0o600])
+def test_reinstall_after_update_preserves_rollback(incoming, mode):
     cmd, home, _, _ = incoming
+    profile = home / s.PROFILE
+    profile.chmod(mode)
     head = cmd("git", "rev-parse", "HEAD")
     original = s.state(home, [".zshrc", s.PROFILE])
     cmd("./install.sh", "update", answer="y\ny\n")
+    assert s.fingerprint(profile) == original[s.PROFILE]
     record = s.last(home)
 
     cmd("./install.sh", "apply", answer="y\n")
 
+    assert s.fingerprint(profile) == original[s.PROFILE]
     assert s.last(home) == record
     cmd("./install.sh", "update", "--rollback", answer="y\n")
     assert cmd("git", "rev-parse", "HEAD") == head
     assert s.state(home, original) == original
+
+
+def test_unavailable_remote_leaves_source_and_settings_untouched(installed):
+    cmd, home, repo, remote = installed
+    paths = [*Workspace(repo, home).paths, s.PROFILE, s.LAST]
+    before = s.state(home, paths)
+    head = cmd("git", "rev-parse", "HEAD")
+    missing = remote.with_name("offline")
+    cmd("git", "remote", "set-url", "origin", missing.as_uri())
+
+    report = cmd("./install.sh", "update", "--check", success=False)
+
+    assert "ls-remote failed" in report
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert s.state(home, paths) == before
+    assert not transaction.pending(Workspace(repo, home))
+    cmd("git", "remote", "set-url", "origin", remote.as_uri())
+    assert "up to date" in cmd("./install.sh", "update", "--check")

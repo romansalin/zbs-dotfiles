@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import shutil
+import stat
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -32,6 +33,19 @@ if TYPE_CHECKING:
     from .preferences import Changes
 
 
+def stage_profile(home, staged, groups):
+    """Keep existing selection permissions, using the umask for a new file."""
+    current = safe(home, PROFILE)
+    staged.write_text(",".join(groups) + "\n")
+    try:
+        mode = current.lstat().st_mode
+    except FileNotFoundError:
+        return
+    if not stat.S_ISREG(mode):
+        raise ValueError(f"Expected a regular file: {current}")
+    staged.chmod(mode & 0o777)
+
+
 def render(ws: Workspace, folder, groups, names, local):
     """Evaluate the chosen profile without changing the real home or chezmoi state."""
     env = {
@@ -42,7 +56,7 @@ def render(ws: Workspace, folder, groups, names, local):
     env["HOME"] = str(folder)
     profile = folder / PROFILE
     profile.parent.mkdir(parents=True)
-    profile.write_text(",".join(groups) + "\n")
+    stage_profile(ws.home, profile, groups)
     if "vscode" in groups and local.vscode is not None:
         (folder / DIRECTORY).mkdir(mode=0o700)
         (folder / DIRECTORY / "vscode.json").write_bytes(local.vscode)
@@ -129,7 +143,7 @@ def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
     profile.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=profile.parent) as tmp:
         p = Path(tmp) / "components"
-        p.write_text(",".join(groups) + "\n")
+        stage_profile(ws.home, p, groups)
         os.replace(p, profile)
     if set(output("chezmoi", "managed", "-i", "files,symlinks").splitlines()) != set(
         names
@@ -452,7 +466,9 @@ def install_packages(plan):
                     raise
                 raise ValueError(
                     f"Homebrew failed (exit {exc.returncode}). Check brew doctor and "
-                    "packages.txt privately. Run zbs plan to see what is still missing."
+                    "packages.txt privately. Preview missing software with "
+                    f"./install.sh plan --components {','.join(plan.groups)} "
+                    "(or use zbs plan with the same components)."
                 ) from None
     if "rust" in plan.groups:
         os.environ["PATH"] = (

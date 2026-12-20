@@ -131,5 +131,6 @@ def test_private_homebrew_error_is_actionable(mac):
     )
 
     assert "Homebrew failed (exit 37)" in report
+    assert "./install.sh plan --components shell" in report
     assert "zbs plan" in report and "private-tool" not in report
     assert not (home / snapshots.PROFILE).exists()
