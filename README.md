@@ -2,8 +2,8 @@
 
 [![ZBS checks](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-cba6f7)](LICENSE)
-[![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-94e2d5)](docs/install.md)
-[![Intel: CI tested](https://img.shields.io/badge/Intel-CI%20tested-f9e2af)](docs/CONTRIBUTING.md#test-the-repository)
+[![Apple Silicon tested](https://img.shields.io/badge/Apple_Silicon-tested-94e2d5)](docs/CONTRIBUTING.md#test-the-repository)
+[![Intel tested](https://img.shields.io/badge/Intel-tested-94e2d5)](docs/CONTRIBUTING.md#test-the-repository)
 
 ZBS is my macOS setup for Zsh, Git and the editors I use every day.
 Try the shell and Git shortcuts while keeping your editor settings. Add VS Code or LazyVim when you're ready.
