@@ -12,6 +12,8 @@
 
 The `dev` command returns you to `~/Developer`.
 To select a directory that you used before, enter `zi`.
+For a known path, enter `z` and part of its name, for example `z zbs`.
+Enter `cd -` to return to the previous directory.
 
 ## Find a shortcut
 

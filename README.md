@@ -3,12 +3,14 @@
 [![ZBS checks](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-cba6f7)](LICENSE)
 
-ZBS is my macOS setup for Zsh, Git and the editors I use every day.
-Try the shell and Git shortcuts while keeping your editor settings. Add VS Code or LazyVim when you're ready.
+**A better way to work on macOS.**\
+ZBS brings your terminal, Git and editors together into a consistent development environment. Less friction, fewer interruptions, more time to focus on your code.
 
 [Interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/) · [Installation](docs/install.md) · [User guide](docs/guide.md) · [Security](docs/security.md) · [Contributing](docs/CONTRIBUTING.md)
 
 ## Try it first
+
+Try the shell and Git shortcuts while keeping your editor settings. Add VS Code or LazyVim when you're ready.
 
 Run `./install.sh` to open the wizard. Start with the shell and choose from ten optional components. See the files, packages and missing VS Code extensions before you decide. **Cancel is the default.**
 
@@ -21,7 +23,7 @@ Run `./install.sh` to open the wizard. Start with the shell and choose from ten 
 
 Want Go in VS Code without the Python or Rust extensions? Pick **VS Code** and **Go**. The [selection tests](tests/test_components.py) check the file, package and extension choices for all 1,024 combinations.
 
-Just here for the shortcuts? Browse [70 commands](https://romansalin.github.io/zbs-dotfiles/) or open the [Git guide](docs/git.md).
+Just here for the shortcuts? Browse [80 commands](https://romansalin.github.io/zbs-dotfiles/) or open the [Git guide](docs/git.md).
 
 ## Set up a new Mac
 

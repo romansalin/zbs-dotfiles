@@ -67,7 +67,11 @@ Ctrl T|Insert a file path
 →|Accept a suggestion
 ⌥ + drag|Select text in iTerm2
 dev|Go to ~/Developer
+personal|Go to ~/Developer/personal
+work|Go to ~/Developer/work
 zi|Select a previous directory
+z zbs|Jump to a visited path that matches zbs
+cd -|Return to the previous directory
 mkcd demo|Create demo. Go to demo.
 
 #Files
@@ -88,10 +92,16 @@ gds|Show staged changes
 glog|Find a commit by message
 gdiff|Show changes in one file
 gpr|Select an open pull request
+gh pr checks|Check CI for the current pull request
+grb|List recently updated local branches
+git worktree list|Show worktrees and their branches
 lg|Open LazyGit
 
 #Git · work
 gco|Select a local branch
+gco -|Return to the previous branch
+groot|Go to the repository root
+gstash|Select a stash to inspect its changes
 gnb fix/login|Create a branch. Go to it.
 gadd|Stage files with Tab and Enter
 gap|Stage parts of a change
