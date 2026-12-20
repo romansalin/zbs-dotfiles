@@ -3,7 +3,7 @@
 [![ZBS checks](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-cba6f7)](LICENSE)
 [![macOS](https://img.shields.io/badge/macOS-Apple_Silicon-94e2d5)](docs/install.md)
-[![Intel](https://img.shields.io/badge/Intel-untested-a6adc8)](docs/install.md)
+[![Intel: CI tested](https://img.shields.io/badge/Intel-CI%20tested-f9e2af)](docs/CONTRIBUTING.md#test-the-repository)
 
 ZBS is my macOS setup for Zsh, Git and the editors I use every day.
 Try the shell and Git shortcuts while keeping your editor settings. Add VS Code or LazyVim when you're ready.
@@ -28,6 +28,8 @@ Just here for the shortcuts? Browse [70 commands](https://romansalin.github.io/z
 ## Set up a new Mac
 
 You'll need [Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation). Close VS Code before you start.
+
+The test suite passes on Intel Macs. A full installation on Intel is still unverified. [Homebrew no longer builds new binary packages for Intel](https://docs.brew.sh/Support-Tiers), so some tools may need to compile from source or fail to install.
 
 Already using chezmoi? [Keep your current setup](docs/install.md#test-a-different-copy-of-zbs) and try ZBS in a separate directory.
 

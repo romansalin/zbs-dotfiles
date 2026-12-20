@@ -40,6 +40,7 @@ def profile(base, env):
             "update.mode": "none",
             "git.enabled": False,
             "go.toolsManagement.autoUpdate": False,
+            "go.showWelcome": False,
             "python.defaultInterpreterPath": sys.executable,
             "black-formatter.interpreter": [sys.executable],
             "rust-analyzer.checkOnSave": False,

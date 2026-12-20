@@ -7,6 +7,9 @@ on:
     - cron: '17 4 * * 1'
 permissions:
   contents: read
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref != 'refs/heads/main' }}
 jobs:
   privacy:
     name: Publication paths and secrets
@@ -85,8 +88,12 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Install test dependencies
+      - name: Install test dependencies with Homebrew
+        if: matrix.arch == 'arm64'
         run: brew install chezmoi fzf atuin starship git-delta shellcheck actionlint uv neovim gitleaks
+      - name: Verify and install Intel test binaries
+        if: matrix.arch == 'x86_64'
+        run: bash scripts/ci-intel.sh
       - name: Verify lazy.nvim bootstrap in an isolated local repository
         run: uv run --locked pytest -q tests/test_bootstrap.py
       - name: Lint shell scripts and workflow

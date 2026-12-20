@@ -19,7 +19,7 @@ async function check(folder, [language, filename, id, input, expected]) {
   const uri = vscode.Uri.joinPath(folder, filename);
   await vscode.workspace.fs.writeFile(uri, Buffer.from(input));
   const doc = await vscode.workspace.openTextDocument(uri);
-  await vscode.window.showTextDocument(doc, {preview: false});
+  const editor = await vscode.window.showTextDocument(doc, {preview: false});
   assert.equal(doc.languageId, language);
   const config = vscode.workspace.getConfiguration("editor", doc);
   assert.equal(config.get("defaultFormatter"), id, language);
@@ -28,7 +28,8 @@ async function check(folder, [language, filename, id, input, expected]) {
   await extension.activate();
   assert.ok(extension.isActive, "Inactive " + id);
 
-  // Wait for a language server to register its formatting provider.
+  // Extension activation can open a welcome tab or a tool view. A provider
+  // can return edits for the URI even when no text editor has focus.
   const deadline = Date.now() + 45000;
   let lastError;
   while (Date.now() < deadline) {
@@ -36,9 +37,15 @@ async function check(folder, [language, filename, id, input, expected]) {
       const edits = await vscode.commands.executeCommand(
         "vscode.executeFormatDocumentProvider", uri, {tabSize: 4, insertSpaces: true});
       if (edits?.length) {
+        await vscode.window.showTextDocument(doc, {
+          viewColumn: editor.viewColumn,
+          preserveFocus: false,
+          preview: false,
+        });
         assert.equal(vscode.window.activeTextEditor?.document.uri.fsPath, uri.fsPath);
         await vscode.commands.executeCommand("editor.action.formatDocument");
         if (doc.getText() !== input) break;
+        lastError = "Format Document left the source unchanged";
       }
     } catch (error) {
       lastError = error;
@@ -46,7 +53,7 @@ async function check(folder, [language, filename, id, input, expected]) {
     await new Promise(resolve => setTimeout(resolve, 500));
   }
   assert.equal(doc.getText(), expected, id + ": " + (lastError || "unexpected formatted text"));
-  await doc.save();
+  assert.ok(await doc.save(), "Could not save " + filename);
   assert.equal(fs.readFileSync(uri.fsPath, "utf8"), expected);
   return id + "@" + extension.packageJSON.version;
 }
