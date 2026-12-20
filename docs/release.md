@@ -19,7 +19,10 @@ You can test the configuration in a temporary home directory.
 
 ZBS requires Apple Command Line Tools, Homebrew and Python 3.9 or later.
 The installer supports the Homebrew paths for Apple silicon and Intel.
-The local tests used Apple silicon. Intel hardware remains untested.
+The test suite passed on Apple silicon and Intel runners with macOS 26.
+The full installation and restore passed on Apple silicon.
+Full installation on Intel remains unverified. See the
+[Homebrew limitations](install.md#before-installation).
 
 The backup excludes installed software and the source repository.
 The full audit uses network services. The secrets scan works offline.
