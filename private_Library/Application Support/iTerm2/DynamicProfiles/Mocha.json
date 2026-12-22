@@ -11,7 +11,8 @@
         "0xf703-0x280000": { "Action": 10, "Text": "f" },
         "0xf702-0x300000": { "Action": 11, "Text": "0x01" },
         "0xf703-0x300000": { "Action": 11, "Text": "0x05" },
-        "0x7f-0x80000": { "Action": 11, "Text": "0x1b 0x7f" }
+        "0x7f-0x80000": { "Action": 11, "Text": "0x1b 0x7f" },
+        "0x7f-0x100000": { "Action": 11, "Text": "0x15" }
       },
       "Ansi 0 Color": {
         "Color Space": "sRGB",
