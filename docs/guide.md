@@ -83,7 +83,8 @@ Press Esc and then the letter as separate keystrokes.
 | --- | --- | --- |
 | Move by word or path segment | ⌥← / ⌥→ | Esc B / Esc F |
 | Jump to the start or end of the line | ⌘← / ⌘→ | Ctrl A / Ctrl E |
-| Delete the previous word | ⌥Delete (Backspace) | Esc Backspace |
+| Cut the previous word | ⌥Backspace | Ctrl W |
+| Cut the whole line from any cursor position | ⌘Backspace | Ctrl U |
 
 In `cd src/zbs/tests`, press **⌥←** twice to reach the start of `zbs`.
 For a long command, press **Ctrl X** then **Ctrl E**. Save and close your

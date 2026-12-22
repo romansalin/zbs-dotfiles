@@ -13,6 +13,7 @@ set -e
 [[ ${_comps[zbs]} == _zbs ]]
 [[ $(bindkey "^A") == *beginning-of-line && $(bindkey "^E") == *end-of-line ]]
 [[ $(bindkey "^[^?") == *backward-kill-word ]]
+[[ $(bindkey "^U") == *kill-whole-line && $(bindkey "^Y") == *yank ]]
 [[ $PROMPT == *starship* ]]
 whence -w gl gs gco glog gadd gstash gpr gdiff groot
 
