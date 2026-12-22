@@ -30,6 +30,11 @@ def test_git_status_aliases_share_one_row(rows):
     assert aliases <= set(matches[0])
 
 
+def test_clipboard_pipelines_are_single_commands(rows):
+    assert ["pwd | pbcopy"] in rows
+    assert ["git diff | pbcopy"] in rows
+
+
 def test_unique_examples(examples):
     commands = set(examples)
 

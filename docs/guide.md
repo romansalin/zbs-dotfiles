@@ -107,6 +107,24 @@ To reuse the last argument of the previous command, press **Esc** then
 the period key. For example, after running `mkdir demo`, type `cd` and a
 space, then press **Esc** followed by `.` to get `cd demo`.
 
+## Switch tasks in the terminal
+
+Halfway through typing a command, press **Esc** then **Q** to set it aside.
+Run another command such as `git status`. Zsh restores your original line at
+the next prompt. To swap two adjacent words, press **Esc** then **T**.
+
+Press **Ctrl C** to cancel input or interrupt a foreground process.
+To pause a running job, press **Ctrl Z**. Use `jobs` to list jobs in this
+shell, `fg` to return to the current job or `bg` to resume it in the
+background. For a specific job, use its number, as in `fg %2`.
+
+## Use Finder and the macOS clipboard
+
+Run `open .` to open the current folder in Finder or `open -R file.txt` to
+reveal a file. Use `pwd | pbcopy` to copy the current path or
+`git diff | pbcopy` to copy unstaged changes. Run `pbpaste` to print the
+clipboard text. **`pbpaste > file.txt` overwrites the file if it exists.**
+
 ## Find a shortcut
 
 The cheatsheet lists all zbs shell aliases, public functions, Git aliases and
@@ -118,6 +136,9 @@ The cheatsheet lists all zbs shell aliases, public functions, Git aliases and
 4. Click the command or alias you want to copy.
 5. If the browser only selects the text, press **⌘C**.
 6. Press **Esc** to clear the filters.
+
+Select **Terminal** for editing, history, processes and navigation.
+Select **macOS** for Finder and clipboard commands.
 
 Select **Git** to see the Git shortcuts by task. Each row groups commands
 with the same effect. For example, `gs`, `git st` and `git s` show Git status.

@@ -51,6 +51,8 @@ to change components.
 | --- | --- |
 | [Edit a command in iTerm2 Mocha](docs/guide.md#edit-a-command) | **⌥← / ⌥→** by word, **⌘← / ⌘→** to either end, **⌥Delete** to delete the previous word |
 | Recall a command by its first few letters | Type `git ch`, then press **↑** or **↓** to browse matching commands |
+| Run another command without losing what I typed | Press **Esc** then **Q** to set the line aside until the next prompt |
+| Copy the current directory path on macOS | `pwd \| pbcopy` |
 | Reopen a project | `zi` to find the directory, then `code .` or `nvim .` |
 | Find a commit by message | `glog` to search and preview patches |
 | Stage two files and check the diff | `gadd` → **Tab** to mark each file → **Enter** → `gds` |

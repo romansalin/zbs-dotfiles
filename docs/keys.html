@@ -30,7 +30,7 @@ small{margin-right:12px;color:var(--accent)}
 .row{position:relative;width:100%;text-align:left;justify-content:space-between;padding:11px 0;border-top:1px solid var(--edge);border-radius:0}
 code{color:#f5e0dc;white-space:pre-wrap;overflow-wrap:anywhere}
 .row>span{text-align:right;min-width:35%}
-.keys{display:flex;gap:5px;flex-wrap:wrap;align-items:center;min-width:0}
+.keys{display:flex;gap:5px;flex-wrap:wrap;align-items:center;flex-shrink:0;max-width:55%}
 .keys button{padding:4px 7px;border-radius:6px;background:#303047;max-width:100%}
 .keys button:only-child{padding:0;background:transparent}
 .keys button:only-child::after{content:"";position:absolute;inset:0}
@@ -70,7 +70,7 @@ code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;
 <footer>Click a command to copy it. The browser does not execute it. Press Esc to clear the filters.</footer>
 <script>
 const entries = `
-#Terminal
+#Terminal · Editing
 ⌥← / ⌥→|Move the cursor by word in iTerm2 Mocha (Esc B / Esc F)
 ⌘← / ⌘→|Jump to the start or end of the line in iTerm2 Mocha (Ctrl A / Ctrl E)
 ⌥Delete / Ctrl W|Delete the previous word (Option Backspace in iTerm2 Mocha)
@@ -79,13 +79,26 @@ Ctrl U|Cut the entire command line
 Ctrl K|Cut from the cursor to the end of the line
 Ctrl Y|Paste the last cut text
 Ctrl _|Undo the last edit
+Esc then Q|Set the current line aside and restore it after the next command
+Esc then T|Swap two adjacent words
 Ctrl L|Clear the screen and redraw the current command
-↑ / ↓|Browse Zsh history by the prefix before the cursor or leave the line empty for all entries
+⌥ + drag|Select text in iTerm2
+
+#Terminal · History
+↑ / ↓|Browse Zsh history by prefix or leave the line empty for all entries
 Esc then .|Insert the last argument of the previous command
 Ctrl R|Search command history in Atuin
 Tab in Atuin|Edit the selected command before running it
 →|Accept a suggestion
-⌥ + drag|Select text in iTerm2
+
+#Terminal · Processes
+Ctrl C|Cancel the current input or interrupt the foreground process
+Ctrl Z|Suspend the foreground job
+jobs|List running and suspended jobs in this shell
+fg|Bring the current job to the foreground
+bg|Resume the current suspended job in the background
+
+#Terminal · Navigation
 dev|Go to ~/Developer
 personal|Go to ~/Developer/personal
 work|Go to ~/Developer/work
@@ -95,6 +108,14 @@ cd -|Return to the previous directory
 ..|Go up one directory
 ...|Go up two directories
 mkcd demo|Create demo and enter it
+
+#macOS
+open .|Open the current folder in Finder
+open -R file.txt|Reveal a file in Finder
+pwd | pbcopy|Copy the current directory path to the clipboard
+git diff | pbcopy|Copy unstaged changes to the clipboard
+pbpaste|Print the clipboard text
+pbpaste > file.txt|Save clipboard text to file.txt, overwriting it if it exists
 
 #Files
 Ctrl T|Insert a file path
@@ -333,7 +354,8 @@ fastfetch|Show system information`;
 const $=s=>document.querySelector(s);
 const groups=entries.trim().split('\n\n').map(group=>{
   const [title,...lines]=group.slice(1).split('\n');
-  return {title,category:title.split(' · ')[0],rows:lines.map(line=>line.split('|'))};
+  // A pipe followed by a space belongs to a shell command.
+  return {title,category:title.split(' · ')[0],rows:lines.map(line=>line.split(/\|(?! )/))};
 });
 const total=groups.reduce((n,group)=>n+group.rows.length,0);
 let active='All';
