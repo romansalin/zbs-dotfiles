@@ -74,7 +74,68 @@ If the preview lists tools **At risk**, [preserve their shell settings](stacks.m
 Read the [stack instructions](stacks.md) for project versions, SDKs and
 licenses. Run `zbs doctor --deep` to check the selected tools.
 
+## Edit a command
+
+Use the Mocha profile in iTerm2. In other terminals, try the Zsh keys.
+Press Esc and then the letter as separate keystrokes.
+
+| Action | iTerm2 Mocha | Zsh |
+| --- | --- | --- |
+| Move by word or path segment | ⌥← / ⌥→ | Esc B / Esc F |
+| Jump to the start or end of the line | ⌘← / ⌘→ | Ctrl A / Ctrl E |
+| Cut the previous word | ⌥Backspace | Ctrl W |
+| Cut the whole line from any cursor position | ⌘Backspace | Ctrl U |
+
+In `cd src/zbs/tests`, press **⌥←** twice to reach the start of `zbs`.
+For a long command, press **Ctrl X** then **Ctrl E**. Save and close your
+editor to return to the prompt. Zsh uses `$VISUAL` or falls back to `$EDITOR`.
+
+To replace the end of a command, move the cursor to the first character
+you want to remove and press **Ctrl K**. Use **Ctrl U** to cut the entire
+line, **Ctrl W** to cut the previous word or **Esc** then **D** to cut the
+next word. **Ctrl Y** pastes the cut text back. **Ctrl _** undoes an edit.
+**Ctrl L** clears the screen and redraws the current command.
+
+Mocha sends these keys to every terminal application. Its keyboard map
+replaces the map inherited from the Default profile.
+
+## Browse command history
+
+Type `git ch` and press **↑** to recall the most recent Zsh history entry
+that starts with `git ch`. Press **↑** again for older matches or **↓** for
+newer ones. Zsh uses the text before the cursor as the prefix.
+
+On an empty line, **↑** and **↓** browse history without filtering.
+Press **Ctrl R** to search Atuin instead.
+
+To reuse the last argument of the previous command, press **Esc** then
+the period key. For example, after running `mkdir demo`, type `cd` and a
+space, then press **Esc** followed by `.` to get `cd demo`.
+
+## Switch tasks in the terminal
+
+Halfway through typing a command, press **Esc** then **Q** to set it aside.
+Run another command such as `git status`. Zsh restores your original line at
+the next prompt. To swap two adjacent words, press **Esc** then **T**.
+
+Press **Ctrl C** to cancel input or interrupt a foreground process.
+To pause a running job, press **Ctrl Z**. Use `jobs` to list jobs in this
+shell, `fg` to return to the current job or `bg` to resume it in the
+background. For a specific job, use its number, as in `fg %2`.
+
+## Use Finder and the macOS clipboard
+
+Run `open .` to open the current folder in Finder or `open -R file.txt` to
+reveal a file. Use `pwd | pbcopy` to copy the current path or
+`git diff | pbcopy` to copy unstaged changes. Run `pbpaste` to print the
+clipboard text. **`pbpaste > file.txt` overwrites the file if it exists.**
+
 ## Find a shortcut
+
+For completion, type `zbs` followed by a space and press **Tab**.
+Try `zbs sync ` for components, `zbs update --` for options and
+`zbs update --channel ` for channel names. **Shift Tab** cycles backward
+through completion choices.
 
 The cheatsheet lists all zbs shell aliases, public functions, Git aliases and
 `zbs` commands. It also includes selected terminal and editor shortcuts.
@@ -85,6 +146,9 @@ The cheatsheet lists all zbs shell aliases, public functions, Git aliases and
 4. Click the command or alias you want to copy.
 5. If the browser only selects the text, press **⌘C**.
 6. Press **Esc** to clear the filters.
+
+Select **Terminal** for editing, history, processes and navigation.
+Select **macOS** for Finder and clipboard commands.
 
 Select **Git** to see the Git shortcuts by task. Each row groups commands
 with the same effect. For example, `gs`, `git st` and `git s` show Git status.

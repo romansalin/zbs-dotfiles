@@ -119,7 +119,8 @@ def cheatsheet_rows(root: Path) -> list[list[str]]:
     for line in entries.splitlines():
         if not line or line.startswith("#"):
             continue
-        *keys, label = line.split("|")
+        # Keep shell pipelines intact, as in docs/keys.html.
+        *keys, label = re.split(r"\|(?! )", line)
         if not keys or not label.strip() or any(not k or k != k.strip() for k in keys):
             raise ValueError(f"Invalid cheatsheet row: {line}")
         rows.append(keys)

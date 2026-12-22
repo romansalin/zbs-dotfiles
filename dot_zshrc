@@ -26,6 +26,8 @@ if [[ -o interactive ]]; then
     source "$HOME/.config/zsh/git-functions.zsh"
   fi
   unset zbs_profile
+
+  source "$HOME/.config/zsh/interactive.zsh"
   [[ ! -r "$HOME/.config/zsh/local.zsh" ]] || source "$HOME/.config/zsh/local.zsh"
 
   if (( $+commands[fzf] )); then

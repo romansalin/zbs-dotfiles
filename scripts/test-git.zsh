@@ -5,7 +5,15 @@ set -e
 [[ $(git config --get core.pager) == delta ]]
 [[ $(git config --get pull.ff) == only ]]
 [[ $(bindkey "^R") == *atuin-search* && $(bindkey "^T") == *fzf-file-widget* ]]
-[[ $(bindkey "^[[A") != *atuin* ]]
+[[ $(bindkey "^[[A") == *up-line-or-beginning-search && $(bindkey "^[[B") == *down-line-or-beginning-search ]]
+[[ $(bindkey "^[OA") == *up-line-or-beginning-search && $(bindkey "^[OB") == *down-line-or-beginning-search ]]
+[[ $(bindkey "^[[1;3D") == *zbs-backward-word && $(bindkey "^[[1;3C") == *zbs-forward-word ]]
+[[ $(bindkey "^[b") == *zbs-backward-word && $(bindkey "^[f") == *zbs-forward-word ]]
+[[ $(bindkey "^[[Z") == *reverse-menu-complete && $(bindkey "^X^E") == *edit-command-line ]]
+[[ ${_comps[zbs]} == _zbs ]]
+[[ $(bindkey "^A") == *beginning-of-line && $(bindkey "^E") == *end-of-line ]]
+[[ $(bindkey "^[^?") == *backward-kill-word ]]
+[[ $(bindkey "^U") == *kill-whole-line && $(bindkey "^Y") == *yank ]]
 [[ $PROMPT == *starship* ]]
 whence -w gl gs gco glog gadd gstash gpr gdiff groot
 

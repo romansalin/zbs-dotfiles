@@ -18,6 +18,7 @@
 .config/zsh/env.zsh
 .config/zsh/git-aliases.zsh
 .config/zsh/git-functions.zsh
+.config/zsh/interactive.zsh
 .zprofile
 .zshrc
 Library/Application Support/Code/User/settings.json
