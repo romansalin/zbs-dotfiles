@@ -74,6 +74,23 @@ If the preview lists tools **At risk**, [preserve their shell settings](stacks.m
 Read the [stack instructions](stacks.md) for project versions, SDKs and
 licenses. Run `zbs doctor --deep` to check the selected tools.
 
+## Edit a command
+
+Use the Mocha profile in iTerm2. In other terminals, try the Zsh keys.
+Press Esc and then the letter as separate keystrokes.
+
+| Action | iTerm2 Mocha | Zsh |
+| --- | --- | --- |
+| Move back or forward one word | ⌥← / ⌥→ | Esc B / Esc F |
+| Jump to the start or end of the line | ⌘← / ⌘→ | Ctrl A / Ctrl E |
+| Delete the previous word | ⌥Delete (Backspace) | Esc Backspace |
+
+To replace the end of a command, move the cursor to the first character
+you want to remove and press **Ctrl K**. **Ctrl Y** pastes the cut text back.
+
+Mocha sends these keys to every terminal application. Its keyboard map
+replaces the map inherited from the Default profile.
+
 ## Find a shortcut
 
 The cheatsheet lists all zbs shell aliases, public functions, Git aliases and

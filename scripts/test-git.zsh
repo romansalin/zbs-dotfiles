@@ -6,6 +6,10 @@ set -e
 [[ $(git config --get pull.ff) == only ]]
 [[ $(bindkey "^R") == *atuin-search* && $(bindkey "^T") == *fzf-file-widget* ]]
 [[ $(bindkey "^[[A") != *atuin* ]]
+[[ $(bindkey "^[[1;3D") == *backward-word && $(bindkey "^[[1;3C") == *forward-word ]]
+[[ $(bindkey "^[b") == *backward-word && $(bindkey "^[f") == *forward-word ]]
+[[ $(bindkey "^A") == *beginning-of-line && $(bindkey "^E") == *end-of-line ]]
+[[ $(bindkey "^[^?") == *backward-kill-word ]]
 [[ $PROMPT == *starship* ]]
 whence -w gl gs gco glog gadd gstash gpr gdiff groot
 

@@ -26,6 +26,10 @@ if [[ -o interactive ]]; then
     source "$HOME/.config/zsh/git-functions.zsh"
   fi
   unset zbs_profile
+  # Option arrows in terminals that send modified cursor sequences.
+  bindkey '^[[1;3D' backward-word
+  bindkey '^[[1;3C' forward-word
+
   [[ ! -r "$HOME/.config/zsh/local.zsh" ]] || source "$HOME/.config/zsh/local.zsh"
 
   if (( $+commands[fzf] )); then

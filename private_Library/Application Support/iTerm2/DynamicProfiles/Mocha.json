@@ -6,6 +6,13 @@
       "Dynamic Profile Parent Name": "Default",
       "Normal Font": "JetBrainsMonoNF-Regular 14",
       "Option Key Sends": 2,
+      "Keyboard Map": {
+        "0xf702-0x280000": { "Action": 10, "Text": "b" },
+        "0xf703-0x280000": { "Action": 10, "Text": "f" },
+        "0xf702-0x300000": { "Action": 11, "Text": "0x01" },
+        "0xf703-0x300000": { "Action": 11, "Text": "0x05" },
+        "0x7f-0x80000": { "Action": 11, "Text": "0x1b 0x7f" }
+      },
       "Ansi 0 Color": {
         "Color Space": "sRGB",
         "Red Component": 0.27058823529411763,
