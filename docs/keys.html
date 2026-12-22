@@ -73,10 +73,16 @@ const entries = `
 #Terminal
 ⌥← / ⌥→|Move the cursor by word in iTerm2 Mocha (Esc B / Esc F)
 ⌘← / ⌘→|Jump to the start or end of the line in iTerm2 Mocha (Ctrl A / Ctrl E)
-⌥Delete|Delete the previous word in iTerm2 Mocha (Option Backspace)
+⌥Delete / Ctrl W|Delete the previous word (Option Backspace in iTerm2 Mocha)
+Esc then D|Delete the next word
+Ctrl U|Cut the entire command line
 Ctrl K|Cut from the cursor to the end of the line
 Ctrl Y|Paste the last cut text
-Ctrl R|Find a previous command
+Ctrl _|Undo the last edit
+Ctrl L|Clear the screen and redraw the current command
+↑ / ↓|Browse Zsh history by the prefix before the cursor or leave the line empty for all entries
+Esc then .|Insert the last argument of the previous command
+Ctrl R|Search command history in Atuin
 Tab in Atuin|Edit the selected command before running it
 →|Accept a suggestion
 ⌥ + drag|Select text in iTerm2

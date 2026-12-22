@@ -86,10 +86,26 @@ Press Esc and then the letter as separate keystrokes.
 | Delete the previous word | ⌥Delete (Backspace) | Esc Backspace |
 
 To replace the end of a command, move the cursor to the first character
-you want to remove and press **Ctrl K**. **Ctrl Y** pastes the cut text back.
+you want to remove and press **Ctrl K**. Use **Ctrl U** to cut the entire
+line, **Ctrl W** to cut the previous word or **Esc** then **D** to cut the
+next word. **Ctrl Y** pastes the cut text back. **Ctrl _** undoes an edit.
+**Ctrl L** clears the screen and redraws the current command.
 
 Mocha sends these keys to every terminal application. Its keyboard map
 replaces the map inherited from the Default profile.
+
+## Browse command history
+
+Type `git ch` and press **↑** to recall the most recent Zsh history entry
+that starts with `git ch`. Press **↑** again for older matches or **↓** for
+newer ones. Zsh uses the text before the cursor as the prefix.
+
+On an empty line, **↑** and **↓** browse history without filtering.
+Press **Ctrl R** to search Atuin instead.
+
+To reuse the last argument of the previous command, press **Esc** then
+the period key. For example, after running `mkdir demo`, type `cd` and a
+space, then press **Esc** followed by `.` to get `cd demo`.
 
 ## Find a shortcut
 

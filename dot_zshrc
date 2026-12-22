@@ -26,6 +26,16 @@ if [[ -o interactive ]]; then
     source "$HOME/.config/zsh/git-functions.zsh"
   fi
   unset zbs_profile
+
+  # Search by the text before the cursor in both terminal cursor modes.
+  autoload -Uz up-line-or-beginning-search down-line-or-beginning-search
+  zle -N up-line-or-beginning-search
+  zle -N down-line-or-beginning-search
+  bindkey '^[[A' up-line-or-beginning-search
+  bindkey '^[[B' down-line-or-beginning-search
+  bindkey '^[OA' up-line-or-beginning-search
+  bindkey '^[OB' down-line-or-beginning-search
+
   # Option arrows in terminals that send modified cursor sequences.
   bindkey '^[[1;3D' backward-word
   bindkey '^[[1;3C' forward-word

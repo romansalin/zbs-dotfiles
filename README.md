@@ -50,6 +50,7 @@ to change components.
 | I want to… | Try |
 | --- | --- |
 | [Edit a command in iTerm2 Mocha](docs/guide.md#edit-a-command) | **⌥← / ⌥→** by word, **⌘← / ⌘→** to either end, **⌥Delete** to delete the previous word |
+| Recall a command by its first few letters | Type `git ch`, then press **↑** or **↓** to browse matching commands |
 | Reopen a project | `zi` to find the directory, then `code .` or `nvim .` |
 | Find a commit by message | `glog` to search and preview patches |
 | Stage two files and check the diff | `gadd` → **Tab** to mark each file → **Enter** → `gds` |
