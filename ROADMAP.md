@@ -3,19 +3,14 @@
 The priorities below can change. See [releases](https://github.com/romansalin/zbs-dotfiles/releases)
 for features you can use today.
 
-## Implemented for v0.3.0
+## Implemented for v0.4.0
 
-- **Onboarding and migration.** [Discover local tools](docs/onboarding.md),
-  review component suggestions and import selected preferences with
-  `zbs onboard`. Use `zbs onboard --scan` for suggestions only.
-- **Development stacks.** Select [SDKs and developer tools](docs/stacks.md)
-  and check existing installations before setup.
-- **Personal settings.** Keep [personal preferences](docs/configuration.md#local-settings),
-  packages and extensions outside the shared repository.
-- **Configuration management.** Use `zbs status`, `zbs diff`, `zbs sync` and
-  `zbs edit` to review and manage [settings](docs/configuration.md#review-changes).
-- **Updates and migrations.** [Preview an update](docs/maintenance.md#update-the-configuration),
-  resolve conflicts and restore the last revision and settings.
+- **Command editing.** [Move by path segment](docs/guide.md#edit-a-command),
+  cut a word or a line and edit long commands in your editor.
+- **History and completion.** [Browse matching commands](docs/guide.md#browse-command-history)
+  with the arrow keys and complete zbs commands, options and components with Tab.
+- **Cheatsheet.** Find [terminal shortcuts](docs/keys.html), Finder commands
+  and clipboard examples by task.
 
 See the [release notes](docs/release.md) for upgrade instructions and limitations.
 
@@ -55,6 +50,8 @@ abstraction.
 
 ## Released
 
+- [v0.3.0](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.3.0)
+  added guided onboarding, development stacks, personal settings and update rollback.
 - [v0.2.0](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.2.0)
   added local workflow insights, the main menu and optional container tools.
 - [v0.1.0](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.1.0)
