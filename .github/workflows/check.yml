@@ -75,7 +75,7 @@ jobs:
           - runner: macos-26-intel
             arch: x86_64
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: ${{ github.event_name == 'workflow_dispatch' && 45 || 20 }}
     steps:
       - name: Verify runner architecture
         env:
@@ -102,11 +102,18 @@ jobs:
           actionlint
       - name: Render and exercise a disposable home
         run: ./install.sh --check
-      - name: Test installation, updates and recovery in temporary homes
+      - name: Lint and check Python formatting
         run: |
           uv run --locked ruff check src scripts tests
           uv run --locked ruff format --check src scripts tests
-          uv run --locked pytest -q --ignore=tests/test_bootstrap.py
+      - name: Run quick tests
+        if: github.event_name != 'workflow_dispatch'
+        run: |
+          uv run --locked pytest -q tests/test_check.py tests/test_cheatsheet.py \
+            tests/test_cli*.py tests/test_snapshots.py
+      - name: Run the remaining tests, including installation, updates and recovery
+        if: github.event_name == 'workflow_dispatch'
+        run: uv run --locked pytest -q --ignore=tests/test_bootstrap.py
       - name: Build and test the installed CLI
         run: |
           uv build --out-dir "$RUNNER_TEMP/packages"

@@ -73,6 +73,17 @@ One uses Apple silicon (`arm64`). The other uses Intel (`x86_64`).
 Each job verifies the architecture and runs the same tests.
 If one job fails, the other job continues.
 
+Pushes, pull requests and the weekly schedule run quick tests on both
+architectures. These cover the CLI, the cheatsheet, checkout checks and
+backup snapshots. Both jobs also test Neovim startup, lint the checkout,
+exercise a disposable home and build and test the installed CLI.
+
+To run the full test suite, select **Actions → zbs checks → Run workflow**
+and choose a branch. Manual runs allow 45 minutes per architecture for the
+full suite, including installation, updates and recovery. A manual run on
+`main` also [publishes the cheatsheet](#publish-the-cheatsheet) after all
+checks pass.
+
 The Apple silicon job uses Homebrew. The Intel job uses
 [upstream archives](../scripts/intel-tools.txt) for the test tools.
 [The setup script](../scripts/ci-intel.sh) checks each SHA-256 digest
