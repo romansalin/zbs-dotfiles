@@ -49,7 +49,9 @@ to change components.
 
 | I want to… | Try |
 | --- | --- |
-| [Edit a command in iTerm2 Mocha](docs/guide.md#edit-a-command) | **⌥← / ⌥→** by word, **⌘← / ⌘→** to either end, **⌥Delete** to delete the previous word |
+| Complete a zbs command | Type `zbs ` and press **Tab**. Use **Shift+Tab** to cycle back |
+| Edit a long command | **Ctrl+X** then **Ctrl+E** to open your editor |
+| [Edit a command in iTerm2 Mocha](docs/guide.md#edit-a-command) | **⌥← / ⌥→** by word or path segment, **⌘← / ⌘→** to either end, **⌥Delete** to delete the previous word |
 | Recall a command by its first few letters | Type `git ch`, then press **↑** or **↓** to browse matching commands |
 | Run another command without losing what I typed | Press **Esc** then **Q** to set the line aside until the next prompt |
 | Copy the current directory path on macOS | `pwd \| pbcopy` |

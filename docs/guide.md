@@ -81,9 +81,13 @@ Press Esc and then the letter as separate keystrokes.
 
 | Action | iTerm2 Mocha | Zsh |
 | --- | --- | --- |
-| Move back or forward one word | ⌥← / ⌥→ | Esc B / Esc F |
+| Move by word or path segment | ⌥← / ⌥→ | Esc B / Esc F |
 | Jump to the start or end of the line | ⌘← / ⌘→ | Ctrl A / Ctrl E |
 | Delete the previous word | ⌥Delete (Backspace) | Esc Backspace |
+
+In `cd src/zbs/tests`, press **⌥←** twice to reach the start of `zbs`.
+For a long command, press **Ctrl X** then **Ctrl E**. Save and close your
+editor to return to the prompt. Zsh uses `$VISUAL` or falls back to `$EDITOR`.
 
 To replace the end of a command, move the cursor to the first character
 you want to remove and press **Ctrl K**. Use **Ctrl U** to cut the entire
@@ -126,6 +130,11 @@ reveal a file. Use `pwd | pbcopy` to copy the current path or
 clipboard text. **`pbpaste > file.txt` overwrites the file if it exists.**
 
 ## Find a shortcut
+
+For completion, type `zbs` followed by a space and press **Tab**.
+Try `zbs sync ` for components, `zbs update --` for options and
+`zbs update --channel ` for channel names. **Shift Tab** cycles backward
+through completion choices.
 
 The cheatsheet lists all zbs shell aliases, public functions, Git aliases and
 `zbs` commands. It also includes selected terminal and editor shortcuts.
