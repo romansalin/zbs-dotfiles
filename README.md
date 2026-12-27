@@ -42,6 +42,7 @@ to change components.
 - 🔎 **Review an edit.** Run `zbs status` and `zbs diff`. Use [`zbs sync`](docs/configuration.md#review-changes) to keep a change on this Mac or share a portable edit.
 - 🏠 **Keep different settings on each Mac.** Use [personal overrides](docs/configuration.md#local-settings) for Zsh, Git, VS Code, Homebrew packages and extensions. No fork required.
 - 🛟 **Review an update.** [Check stable or main](docs/maintenance.md#update-the-configuration) with `zbs update --check`. Use `zbs update --rollback` for the latest update or [restore a file backup](docs/install.md#restore-a-backup). Installed software stays in place.
+- **Review disk usage.** [`zbs cleanup --scan`](docs/guide.md#review-disk-usage) estimates cache and old backup sizes without removing files.
 - **Check for secrets.** Select the security tools and use `zbs audit --secrets` to scan zbs files and Git history offline.
 - **Find useful shortcuts.** [`zbs insights`](docs/insights.md) checks local Atuin history on request and suggests up to three verified shortcuts. The [shared Codex and Claude Code skill](#coding-assistants) can help you use them.
 

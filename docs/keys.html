@@ -337,6 +337,9 @@ zbs update --channel stable|Select the latest stable release
 zbs update --channel main|Select the main branch
 zbs update --rollback|Restore the previous revision and settings after an update
 zbs update --diff|Review the patch and optionally inspect merged files
+zbs cleanup|Review caches and move selected folders to Trash
+zbs cleanup --scan|Estimate disk usage without moving anything
+zbs cleanup --scan --projects --docker|Include project dependencies and local dangling images
 zbs backups|Show local backups
 zbs backups --verify|Check all backups
 zbs restore|Choose a backup and preview the restore
