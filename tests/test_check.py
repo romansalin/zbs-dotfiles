@@ -18,6 +18,13 @@ def test_check_environment_is_private(tmp_path, monkeypatch):
         "CHEZMOI_SOURCE_DIR": "source",
         "ZDOTDIR": "startup",
         "LC_TERMINAL": "iTerm2",
+        "EDITOR": "vi",
+        "VISUAL": "nvim",
+        "HISTFILE": "external",
+        "ATUIN_HOME": "private",
+        "ZBS_ATUIN_DB": "external",
+        "STARSHIP_CONFIG": "external",
+        "FZF_DEFAULT_OPTS_FILE": "external",
     }
     for name, value in inherited.items():
         monkeypatch.setenv(name, value)
