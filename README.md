@@ -9,6 +9,19 @@ preview file changes and keep personal settings on each Mac.
 
 ![The lt shortcut shows a project tree beside a Git diff from gd](docs/images/terminal.png)
 
+## Typical dotfiles vs. zbs-dotfiles
+
+For this comparison, **typical dotfiles** use Git, symlinks and a package list.
+
+| Out of the box | Typical | zbs |
+| :--- | :---: | :---: |
+| Track settings in Git | ✅ | ✅ |
+| [Flag SDKs at risk during setup](docs/stacks.md#keep-existing-sdks-available) | ❌ | ✅ |
+| [Scan for secrets and vulnerable packages](docs/security.md) | ❌ | ✅ |
+| [Back up files before replacing them](#undo-and-recovery) | ❌ | ✅ |
+| [Suggest shortcuts from local history](docs/insights.md) | ❌ | ✅ |
+| [Sync one theme across five tools](#themes) | ❌ | ✅ |
+
 ## Quick start
 
 You need [Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation).
