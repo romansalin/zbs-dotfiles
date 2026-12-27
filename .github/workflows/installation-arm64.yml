@@ -1,4 +1,4 @@
-name: zbs installation
+name: zbs installation (Apple silicon)
 on:
   workflow_dispatch:
 
@@ -11,26 +11,17 @@ concurrency:
 
 jobs:
   installation:
-    name: Install and restore (${{ matrix.arch }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - runner: macos-26
-            arch: arm64
-          - runner: macos-26-intel
-            arch: x86_64
-    runs-on: ${{ matrix.runner }}
+    name: Install and restore (arm64)
+    runs-on: macos-26
     timeout-minutes: 90
     steps:
-      - name: Require a GitHub-hosted Mac
+      - name: Require a GitHub-hosted Mac with Apple silicon
         env:
           HOST: ${{ runner.environment }}
-          EXPECTED_ARCH: ${{ matrix.arch }}
         run: |
           test "$HOST" = github-hosted
           test "$(uname -s)" = Darwin
-          test "$(uname -m)" = "$EXPECTED_ARCH"
+          test "$(uname -m)" = arm64
           sw_vers
           xcode-select -p
           brew --version
@@ -41,7 +32,6 @@ jobs:
       - name: Install all components twice and restore the first backup
         env:
           ZBS_RUNNER: ${{ runner.environment }}
-          EXPECTED_ARCH: ${{ matrix.arch }}
           HOMEBREW_NO_ANALYTICS: '1'
           GIT_TERMINAL_PROMPT: '0'
         run: PYTHONPATH=src python3 -Bu scripts/check_installation.py

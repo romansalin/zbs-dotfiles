@@ -39,6 +39,7 @@ _zbs() {
   if (( CURRENT == start )); then
     actions=(
       'menu:Open the main menu' 'keys:Open the cheatsheet' 'insights:Find shortcut suggestions'
+      'cleanup:Review caches and old backups'
       'status:Show local settings' 'diff:Preview differences' 'sync:Synchronize settings'
       'edit:Edit configuration' 'local:Create and print the personal settings path'
       'theme:Choose application colors'
@@ -46,6 +47,7 @@ _zbs() {
       'apply:Install selected components' 'extensions:Install VS Code extensions'
       'backups:List backups' 'restore:Restore a backup' 'undo:Undo the last operation'
       'recover:Resolve an interrupted operation' 'update:Update zbs'
+      'bench:Measure shell and CLI startup'
       'doctor:Check installed tools' 'audit:Run security checks' 'check:Test the checkout'
     )
     if [[ $PREFIX == -* ]]; then
@@ -65,7 +67,7 @@ _zbs() {
       [[ $PREFIX == *,* ]] || groups+=(all)
       _values -s , 'component' "${groups[@]}"
       return ;;
-    --restore-removed|--days) return 1 ;;
+    --restore-removed|--days|--runs) return 1 ;;
   esac
   case $action in
     sync|edit|diff)
@@ -95,13 +97,15 @@ _zbs() {
     extensions) options=(--components --select) ;;
     setup) options=(--diff --restore-removed) ;;
     update) options=(--check --diff --channel --rollback) ;;
-    insights) options=(--days --json) ;;
+    insights) options=(--days --compare --json) ;;
     audit) options=(--json --secrets) ;;
+    cleanup) options=(--scan --projects --docker) ;;
     onboard) options=(--scan) ;;
     status) options=(--json) ;;
     backups) options=(--verify) ;;
     restore|undo) options=(--diff) ;;
     recover) options=(--resume --rollback --dismiss) ;;
+    bench) options=(--runs --no-save) ;;
     doctor) options=(--deep) ;;
     check) options=(--render) ;;
   esac

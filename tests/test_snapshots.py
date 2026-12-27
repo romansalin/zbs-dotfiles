@@ -230,3 +230,108 @@ def test_resume_preserves_private_editor_parents(tmp_path, existing):
         assert library.stat().st_mode == original
     else:
         assert library.stat().st_mode & 0o777 == 0o700
+
+
+@pytest.mark.parametrize("changed", ["journal", "backup", "staged", "target", "record"])
+def test_recheck_recovery_after_confirmation(interrupted, monkeypatch, changed):
+    from zbs import recovery
+
+    home, before, _ = interrupted
+    folder = home / store.PENDING
+    journal = folder / "operation.json"
+    backup = store.select(home, store.read_json(journal)["backup"])
+
+    def confirm(*args):
+        if changed == "target":
+            (home / "nested/link").write_text("later edit")
+        elif changed == "record":
+            store.record(home, "later", {}, {})
+        elif changed == "journal":
+            store.atomic_json(journal, dict(store.read_json(journal), done=[]))
+        else:
+            (backup if changed == "backup" else folder).joinpath("a").write_text(
+                "changed"
+            )
+        return True
+
+    monkeypatch.setattr(recovery.wizard, "confirm", confirm)
+    with pytest.raises(ValueError):
+        recovery.finish(home, before, "resume")
+
+    assert (home / "b").read_text() == "local changes"
+    assert recovery.pending(home)
+
+
+def test_invalid_applied_metadata_cannot_poison_last_record(interrupted):
+    from zbs import recovery
+
+    home, before, _ = interrupted
+    journal = home / store.PENDING / "operation.json"
+    store.atomic_json(journal, dict(store.read_json(journal), applied=["malformed"]))
+
+    with pytest.raises(ValueError, match="Invalid recovery journal"):
+        recovery.finish(home, before, "resume")
+
+    assert store.last(home) == {}
+    assert (home / "b").read_text() == "local changes"
+
+
+def test_update_metadata_rejects_dangling_links(tmp_path):
+    from zbs import transaction
+    from zbs.workspace import Workspace
+
+    ws = Workspace(tmp_path, tmp_path)
+    (tmp_path / store.BASE).mkdir(parents=True)
+    for name, read in (
+        (transaction.UPDATE, lambda: transaction.pending(ws)),
+        (transaction.CHANNEL, lambda: transaction.channel(ws.home)),
+    ):
+        (tmp_path / name).symlink_to("missing")
+        with pytest.raises(ValueError, match="Unsafe metadata"):
+            read()
+
+
+def test_preview_escapes_control_characters(saved, capsys):
+    home, folder, previous = saved
+    (home / "a").write_text("local\x1b[2Jedit\n")
+    store.preview(home, folder, store.state(home, previous), previous, True)
+
+    assert "local?[2Jedit" in capsys.readouterr().out
+
+
+def test_dismiss_cannot_discard_a_replacement_operation(interrupted, monkeypatch):
+    from zbs import recovery
+
+    home, before, _ = interrupted
+    folder = home / store.PENDING
+
+    def replace_operation(*args):
+        folder.rename(folder.with_name("retired"))
+        folder.mkdir()
+        (folder / "operation.json").write_text("replacement")
+        return True
+
+    monkeypatch.setattr(recovery.wizard, "confirm", replace_operation)
+    with pytest.raises(ValueError, match="changed"):
+        recovery.finish(home, before, "dismiss")
+
+    assert (folder / "operation.json").read_text() == "replacement"
+
+
+def test_restore_keeps_newer_undo_point(saved, monkeypatch):
+    from zbs import recovery
+
+    home, folder, target = saved
+    before = store.state(home, target)
+
+    def replace_record(*args):
+        store.record(home, "later", {}, {})
+        return True
+
+    monkeypatch.setattr(recovery.wizard, "confirm", replace_record)
+    with pytest.raises(ValueError, match="changed"):
+        restore(home, folder, target)
+
+    assert store.last(home)["backup"] == "later"
+    assert store.state(home, target) == before
+    assert store.backups(home) == [folder]

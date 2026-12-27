@@ -330,6 +330,7 @@ zbs check|Test zbs in a temporary home
 #zbs · workflow
 zbs insights|Find shortcuts and repeated workflows in local Atuin history
 zbs insights --days 7|Review the last seven days
+zbs insights --days 7 --compare|Compare shortcut use over two consecutive weeks
 zbs insights --days 30 --json|Get aggregate workflow statistics as JSON
 
 #zbs · updates and recovery
@@ -340,6 +341,9 @@ zbs update --channel stable|Select the latest stable release
 zbs update --channel main|Select the main branch
 zbs update --rollback|Restore the previous revision and settings after an update
 zbs update --diff|Review the patch and optionally inspect merged files
+zbs cleanup|Review caches and move selected folders to Trash
+zbs cleanup --scan|Estimate disk usage without moving anything
+zbs cleanup --scan --projects --docker|Include project dependencies and local dangling images
 zbs backups|Show local backups
 zbs backups --verify|Check all backups
 zbs restore|Choose a backup and preview the restore
@@ -349,6 +353,8 @@ zbs recover --resume|Review and finish an interrupted operation
 zbs recover --rollback|Review and reverse an interrupted operation
 
 #zbs · health
+zbs bench|Measure time to the first Zsh input line and CLI startup
+zbs bench --runs 3 --no-save|Compare three repeats without changing the saved timings
 zbs doctor|Check selected tools, SDK paths and JAVA_HOME
 zbs doctor --deep|Check tools, iOS simulators, fonts, plugins and the selected local Docker engine
 zbs audit|Audit the Mac and zbs

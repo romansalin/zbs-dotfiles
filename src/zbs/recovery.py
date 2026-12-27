@@ -146,9 +146,15 @@ def finish(home, allowed, mode=None, *, initial=False):
         print("No interrupted recovery.")
         return
     if mode == "dismiss":
+        # Dismiss must also work for an incomplete or malformed journal.
+        identity = folder.stat()
+        contents = s.fingerprint(journal)
         if wizard.confirm(
             "Keep the current files and discard the pending recovery?", "Discard"
         ):
+            current_journal = s.safe(home, s.PENDING + "/operation.json")
+            if folder.stat() != identity or s.fingerprint(current_journal) != contents:
+                raise ValueError("Recovery inputs changed. Preview again.")
             clear(folder)
         return
     op = s.read_json(journal)
@@ -160,8 +166,15 @@ def finish(home, allowed, mode=None, *, initial=False):
         or not isinstance(op.get("origins"), dict)
         or not isinstance(op.get("done"), list)
         or not isinstance(op.get("previous"), dict)
+        or (op.get("applied") is not None and not isinstance(op["applied"], dict))
+        or any(
+            not isinstance(name, str) or name not in op["files"] for name in op["done"]
+        )
+        or not isinstance(op.get("rollback", False), bool)
     ):
         raise ValueError("Invalid recovery journal.")
+    if op["previous"]:
+        s.validate_record(op["previous"])
     original = s.select(home, backup_id)
     before, metadata = s.load(original, allowed)
     after = op["files"]
@@ -170,6 +183,7 @@ def finish(home, allowed, mode=None, *, initial=False):
     current = s.state(home, before)
     changed = [k for k in before if before[k] != after[k]]
     if not initial:
+        record = s.last(home)
         terminal.title("Interrupted recovery")
         terminal.row(
             "Restored",
@@ -198,6 +212,17 @@ def finish(home, allowed, mode=None, *, initial=False):
         s.preview(home, source, current, target)
         if not wizard.confirm("Apply these file changes?", "Apply"):
             return
+        # A prompt can stay open while an editor or another recovery runs.
+        # Recheck the whole plan before changing even its first path.
+        if (
+            s.read_json(s.safe(home, s.PENDING + "/operation.json")) != op
+            or s.select(home, backup_id) != original
+            or s.last(home) != record
+            or s.load(original, allowed) != (before, metadata)
+            or s.state(folder, after) != after
+            or s.state(home, before) != current
+        ):
+            raise ValueError("Recovery inputs changed. Preview again.")
     if bool(op.get("rollback")) != rollback:
         op.update(rollback=rollback, done=[])
         s.atomic_json(journal, op)
@@ -233,6 +258,7 @@ def restore(home, folder, allowed, detail=False, *, undo=False, root=None):
     if folder is None:
         return
     saved, meta = s.load(folder, allowed)
+    record = s.last(home)
     before = s.state(home, saved)
     terminal.title(f"{'Undo with' if undo else 'Restore'} {folder.name}")
     with tempfile.TemporaryDirectory(prefix="zbs-restore-") as tmp:
@@ -273,7 +299,7 @@ def restore(home, folder, allowed, detail=False, *, undo=False, root=None):
                 "This restores a previous setup without a profile. Review chezmoi diff before applying."
             )
         if undo:
-            previous = s.last(home)["files"]
+            previous = record["files"]
             edits = [
                 k
                 for k in saved
@@ -291,15 +317,14 @@ def restore(home, folder, allowed, detail=False, *, undo=False, root=None):
             f"Restore {folder.name} and make the changes above?", "Restore"
         ):
             return
+        if s.last(home) != record or pending(home):
+            raise ValueError("Recovery inputs changed. Preview again.")
         ident = s.backup(home, before, "before undo" if undo else "before restore")
         # Do not promote restored user edits to a trusted render baseline.
-        current = s.last(home)
-        applied = {
-            k: v for k, v in current.get("applied", {}).items() if k not in saved
-        }
+        applied = {k: v for k, v in record.get("applied", {}).items() if k not in saved}
         applied.update({k: v for k, v in meta.get("applied", {}).items() if k in saved})
         # A sync snapshot does not change the selection or its original backups.
-        selection = meta if s.PROFILE in saved else current
+        selection = meta if s.PROFILE in saved else record
         stage(home, ident, source, saved, selection.get("origins", {}), applied=applied)
     finish(home, allowed, "resume", initial=True)
     print("Restored. Open a new terminal tab.")

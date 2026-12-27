@@ -14,6 +14,10 @@ ACCENTS = {
 }
 
 
+def printable(text: str) -> str:
+    return "".join(c if c.isprintable() else "?" for c in text)
+
+
 def paint(text: str, color: str) -> str:
     if (
         not sys.stdout.isatty()

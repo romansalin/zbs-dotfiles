@@ -10,9 +10,7 @@ directory.
 ## Before installation
 
 Use Apple silicon for a full installation.
-[Homebrew](https://docs.brew.sh/Support-Tiers) no longer builds new
-binary packages for Intel Macs. Some packages can take a long time to
-build from source or fail to install.
+zbs uses [Homebrew](https://docs.brew.sh/Support-Tiers#tier-3), which no longer supports Intel Macs.
 
 1. If Apple Command Line Tools are missing, enter `xcode-select --install`.
 2. Install [Homebrew](https://brew.sh/) if necessary.
@@ -326,6 +324,8 @@ Do not use `chezmoi apply` during recovery.
    To leave recovery pending, select **Cancel**.
 4. Examine the preview. Select **Apply** and press **Enter** to confirm.
 
+If a file or the recovery plan changes during confirmation, review the
+new state with `zbs recover` before trying again.
 If zbs detects a later edit, save a separate copy of your work.
 To keep the current files and discard the pending operation,
 enter `./install.sh --recover --dismiss`. Confirm the action.

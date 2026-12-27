@@ -75,7 +75,8 @@ If one job fails, the other job continues.
 
 Pushes, pull requests and the weekly schedule run quick tests on both
 architectures. These cover the CLI, the cheatsheet, checkout checks and
-backup snapshots. Both jobs also test Neovim startup, lint the checkout,
+backup snapshots, offline audit behavior and interrupted Git transitions.
+Both jobs also test Neovim startup, lint the checkout,
 exercise a disposable home and build and test the installed CLI.
 
 To run the full test suite, select **Actions → zbs checks → Run workflow**
@@ -88,8 +89,6 @@ The Apple silicon job uses Homebrew. The Intel job uses
 [upstream archives](../scripts/intel-tools.txt) for the test tools.
 [The setup script](../scripts/ci-intel.sh) checks each SHA-256 digest
 before extraction. Review the release and digest together for each update.
-The Intel job tests zbs on Intel. Use the separate installation workflow
-to check Homebrew package availability.
 
 Use the root directory of the zbs repository for these tests.
 
@@ -189,16 +188,15 @@ The shell function normally uses the active source. For discovery, see
 
 ## Test installation on GitHub
 
-The [installation workflow](../.github/workflows/installation.yml) runs
-only on request. It uses separate GitHub-hosted Macs for Apple silicon
-and Intel. The runner images contain development tools.
+The manual [installation workflow](../.github/workflows/installation-arm64.yml)
+runs only on a GitHub-hosted Mac with Apple silicon.
 
-1. Open **Actions → zbs installation → Run workflow**.
+1. Open **Actions → zbs installation (Apple silicon) → Run workflow**.
 2. Select a trusted branch or tag and select **Run workflow**.
-3. Open both jobs. Check the architecture, macOS version and commit.
+3. Open the job. Check the architecture, macOS version and commit.
 4. Examine the audit results and the final file comparison.
 
-Each job installs chezmoi for the preview. It adds missing test files for
+The job installs chezmoi for the preview. It adds missing test files for
 Zsh, VS Code, Git exclusions, personal settings and a relative skill link.
 It supplies a fallback Git author without editing `~/.gitconfig`.
 It checks cancellation, installs all components twice and checks that
