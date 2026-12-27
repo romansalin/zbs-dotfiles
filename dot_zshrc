@@ -7,10 +7,12 @@ if [[ "$TERM_PROGRAM" == iTerm.app ]]; then
   fi
 fi
 
+(( $+functions[_zbs_mark] )) && _zbs_mark start
 [[ -d "$HOME/.docker/completions" ]] && fpath=("$HOME/.docker/completions" $fpath)
 autoload -Uz compinit
 (( ${+_comps[docker]} )) || compinit
 
+(( $+functions[_zbs_mark] )) && _zbs_mark completion
 # Interactive tools
 if [[ -o interactive ]]; then
   HISTSIZE=50000
@@ -30,10 +32,12 @@ if [[ -o interactive ]]; then
   source "$HOME/.config/zsh/interactive.zsh"
   [[ ! -r "$HOME/.config/zsh/local.zsh" ]] || source "$HOME/.config/zsh/local.zsh"
 
+  (( $+functions[_zbs_mark] )) && _zbs_mark modules
   if (( $+commands[fzf] )); then
     source <(fzf --zsh)
     bindkey '^[c' fzf-cd-widget
   fi
+  (( $+functions[_zbs_mark] )) && _zbs_mark fzf
   if (( $+commands[atuin] )); then
     # Keep Atuin's background indexer from changing priority in sandboxed terminals.
     if [[ -o bgnice ]]; then
@@ -44,22 +48,27 @@ if [[ -o interactive ]]; then
       eval "$(atuin init zsh)"
     fi
   fi
+  (( $+functions[_zbs_mark] )) && _zbs_mark atuin
   (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+  (( $+functions[_zbs_mark] )) && _zbs_mark zoxide
   if (( $+commands[starship] )); then
     eval "$(starship init zsh)"
   else
     PROMPT='%F{blue}%~%f %F{magenta}❯%f '
   fi
+  (( $+functions[_zbs_mark] )) && _zbs_mark starship
   plugin_dir="${HOMEBREW_PREFIX:-/opt/homebrew}/share"
   for plugin in zsh-autosuggestions zsh-syntax-highlighting; do
     [[ -r "$plugin_dir/$plugin/$plugin.zsh" ]] && source "$plugin_dir/$plugin/$plugin.zsh"
   done
   unset plugin plugin_dir
 
+  (( $+functions[_zbs_mark] )) && _zbs_mark plugins
   # Personal overrides run last, only in interactive shells.
   if [[ ! -L "$HOME/.config" && ! -L "$HOME/.config/zbs" &&
         ! -L "$HOME/.config/zbs/local" && ! -L "$HOME/.config/zbs/local/shell.zsh" &&
         -f "$HOME/.config/zbs/local/shell.zsh" && -r "$HOME/.config/zbs/local/shell.zsh" ]]; then
     source "$HOME/.config/zbs/local/shell.zsh"
   fi
+  if (( $+functions[_zbs_mark] )); then _zbs_mark overrides; fi
 fi
