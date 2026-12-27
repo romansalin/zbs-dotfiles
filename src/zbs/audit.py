@@ -4,6 +4,7 @@ import json
 import os
 import re
 import subprocess
+import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
@@ -258,35 +259,109 @@ def control(name, command, enabled, disabled):
     return Result(name, "INCOMPLETE", "Could not determine the current setting.")
 
 
-def findings(name, checked, issues, gaps, code):
+def findings(name, checked, issues, gaps, code, *, coverage=None):
     if code not in (0, 1) or (code and not issues and not gaps):
         return Result(
             name, "ERROR", f"Scanner failed (exit {code}).", tuple(issues + gaps)
         )
     status = "FINDINGS" if issues else "INCOMPLETE" if gaps else "PASS"
     summary = f"{checked} checked · {len(issues)} open advisories"
-    result = Result(name, status, summary, tuple(issues + gaps))
     if issues and gaps:
         return [
             Result(name, status, summary, tuple(issues)),
-            Result(name + " coverage", "INCOMPLETE", "Review gaps.", tuple(gaps)),
+            Result(
+                name + " coverage",
+                "INCOMPLETE",
+                coverage or "Review gaps.",
+                tuple(gaps),
+            ),
         ]
-    return result
+    if gaps and coverage:
+        summary += " · " + coverage
+    return Result(name, status, summary, tuple(issues + gaps))
+
+
+def osv_transfer_error(scan):
+    # Exit 1 with a report can mean real findings. Never discard that report.
+    if scan.stdout.strip():
+        return None
+    match = re.search(
+        r"OSV API request to \S+ failed \(curl exit ([0-9]{1,3})\)", scan.stderr
+    )
+    return int(match[1]) if match else None
 
 
 def formulae(name, *packages):
-    scan = execute("brew", "vulns", "--json", *packages, timeout=180)
-    data = json.loads(scan.stdout)
-    checked = data["checked"]
-    if type(checked) is not int or checked < 0 or type(data["complete"]) is not bool:
-        raise ValueError
-    for key in ("skipped_formulae", "outdated_without_sbom", "findings"):
-        if not isinstance(data[key], list):
+    command = ("brew", "vulns", "--json", *packages)
+    deadline = time.monotonic() + 180
+    try:
+        scan = execute(*command, timeout=180)
+        transfer = osv_transfer_error(scan)
+        remaining = int(deadline - time.monotonic())
+        if (
+            scan.returncode == 1
+            and transfer in {6, 7, 16, 18, 28, 52, 55, 56, 92}
+            and remaining > 0
+        ):
+            scan = execute(*command, timeout=remaining)
+            transfer = osv_transfer_error(scan)
+    except UnicodeDecodeError:
+        return Result(
+            name, "ERROR", "Could not decode the output of brew vulns --json."
+        )
+
+    def error(reason):
+        return Result(
+            name,
+            "ERROR",
+            f"brew vulns (exit {scan.returncode}) returned {reason}.",
+            ("Run brew vulns --json in a private terminal to inspect the details.",),
+        )
+
+    if not scan.stdout.strip():
+        if transfer:
+            return error(
+                f"no report after an OSV request failed (curl exit {transfer})"
+            )
+        if "OSV API" in scan.stderr:
+            return error("no report after an OSV API error")
+        if "Unknown command: brew vulns" in scan.stderr:
+            return error("no report because the command is unavailable")
+        return error("no report")
+    try:
+        data = json.loads(scan.stdout)
+    except (ValueError, RecursionError):
+        return error("invalid JSON")
+    if not isinstance(data, dict):
+        return error("an unexpected report (expected a JSON object)")
+    for key, kind in (
+        ("checked", int),
+        ("complete", bool),
+        ("skipped_formulae", list),
+        ("outdated_without_sbom", list),
+        ("unscanned_formulae", dict),
+        ("findings", list),
+    ):
+        if type(data.get(key)) is not kind or (key == "checked" and data[key] < 0):
+            return error(f"a missing or invalid '{key}' field")
+    try:
+        return formula_results(name, data, scan.returncode)
+    except (KeyError, ValueError, TypeError, AttributeError):
+        return error("invalid package or advisory data")
+
+
+def formula_results(name, data, code):
+    def field(value):
+        if not isinstance(value, str) or not value.strip() or not value.isprintable():
             raise ValueError
-    gaps = ["Skipped: " + pkg for pkg in data["skipped_formulae"]]
-    gaps += ["Outdated SBOM: " + pkg for pkg in data["outdated_without_sbom"]]
+        return value
+
+    checked = data["checked"]
+    gaps = ["Skipped: " + field(pkg) for pkg in data["skipped_formulae"]]
+    gaps += ["Outdated SBOM: " + field(pkg) for pkg in data["outdated_without_sbom"]]
     gaps += [
-        f"Unscanned: {pkg} ({why})" for pkg, why in data["unscanned_formulae"].items()
+        f"Unscanned: {field(pkg)} ({field(why)})"
+        for pkg, why in data["unscanned_formulae"].items()
     ]
     if not checked or (not data["complete"] and not gaps):
         gaps.append("Homebrew could not verify full coverage.")
@@ -295,18 +370,29 @@ def formulae(name, *packages):
         if not isinstance(item["vulnerabilities"], list):
             raise ValueError
         for vuln in item["vulnerabilities"]:
-            advisory = f"{item['formula']} {item['version']} · {vuln['id']}"
-            if vuln.get("fixed_versions"):
-                advisory += " · fixed in " + ", ".join(vuln["fixed_versions"])
+            package = f"{field(item['formula'])} {field(item['version'])}"
+            advisory = f"{package} · {field(vuln['id'])}"
+            fixed = vuln.get("fixed_versions", [])
+            if not isinstance(fixed, list):
+                raise ValueError
+            if fixed:
+                advisory += " · fixed in " + ", ".join(map(field, fixed))
             issues.append(advisory)
-    return findings(name, checked, issues, gaps, scan.returncode)
+    skipped = len(data["skipped_formulae"])
+    coverage = (
+        f"{skipped} skipped · Homebrew could not match package sources to OSV."
+        if skipped
+        else "Homebrew could not verify all installed versions."
+    )
+    return findings(name, checked, issues, gaps, code, coverage=coverage)
 
 
 def casks(name):
     result = execute("brew", "outdated", "--cask", "--greedy", timeout=180)
     result.check_returncode()
     updates = tuple(result.stdout.splitlines())
-    return Result(name, "INFO", f"{len(updates)} available updates.", updates)
+    label = "update" if len(updates) == 1 else "updates"
+    return Result(name, "INFO", f"{len(updates)} available {label}.", updates)
 
 
 def plugins(name, ws):
