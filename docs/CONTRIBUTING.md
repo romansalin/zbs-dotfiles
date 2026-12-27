@@ -75,7 +75,8 @@ If one job fails, the other job continues.
 
 Pushes, pull requests and the weekly schedule run quick tests on both
 architectures. These cover the CLI, the cheatsheet, checkout checks and
-backup snapshots. Both jobs also test Neovim startup, lint the checkout,
+backup snapshots, offline audit behavior and interrupted Git transitions.
+Both jobs also test Neovim startup, lint the checkout,
 exercise a disposable home and build and test the installed CLI.
 
 To run the full test suite, select **Actions → zbs checks → Run workflow**

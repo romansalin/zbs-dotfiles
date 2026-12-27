@@ -111,7 +111,8 @@ jobs:
         run: |
           uv run --locked pytest -q tests/test_installation_runner.py
           uv run --locked pytest -q tests/test_check.py tests/test_cheatsheet.py \
-            tests/test_cli*.py tests/test_snapshots.py
+            tests/test_cli*.py tests/test_snapshots.py tests/test_audit.py \
+            tests/test_updates.py::test_interrupted_source_transition
       - name: Run the remaining tests, including installation, updates and recovery
         if: github.event_name == 'workflow_dispatch'
         run: uv run --locked pytest -q --ignore=tests/test_bootstrap.py
