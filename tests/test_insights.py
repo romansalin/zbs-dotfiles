@@ -1003,3 +1003,109 @@ def test_disabled_aliases_are_not_a_conflict(mac, mac_env):
     )
 
     assert json.loads(output)["empty_reason"] == "unavailable"
+
+
+def test_compare_is_explicit_and_never_links_periods(local, monkeypatch, capsys):
+    now = 55 * atuin.DAY
+    monkeypatch.setattr(insights.time, "time_ns", lambda: now)
+    boundary = now - 7 * atuin.DAY
+    path = local.home / ".atuin/data/history.db"
+    create_history(
+        path,
+        [
+            (boundary - 7 * atuin.DAY - 1, "s", "gs", 0, None, 1),
+            *((boundary - 1, f"s{i}", "gs", 0, None, 1) for i in range(6)),
+            *(
+                (boundary, f"s{i}", "git diff private-file", 0, None, 1)
+                for i in range(6)
+            ),
+            *((boundary + 1, "s", "git status", 0, None, 1) for _ in range(5)),
+            (now, "s", "gs", 0, None, 1),
+        ],
+    )
+
+    default = insights.analyze(local, 7)
+    assert cli.main(["insights", "--days", "7", "--compare", "--json"]) == 0
+    output = capsys.readouterr().out
+    result = json.loads(output)
+    comparison = result.pop("comparison")
+    assert result == default
+    assert result["commands"] == 12 and not result["workflows"]
+    assert comparison["previous_commands"] == 6
+    row = next(r for r in comparison["adoption"] if r["aliases"] == ["gs"])
+    assert (row["previous_uses"], row["previous_total"]) == (6, 6)
+    assert (row["uses"], row["total"], row["rare"]) == (1, 6, True)
+    assert row["estimated_characters_saved"] == 8 and "private" not in output
+    assert cli.main(["insights", "--days", "7", "--compare"]) == 0
+    assert "6/6 → 1/6 · rarely used" in capsys.readouterr().out
+
+
+def test_duration_and_active_days_outrank_a_single_burst(local, monkeypatch):
+    now = 60 * atuin.DAY
+    monkeypatch.setattr(insights.time, "time_ns", lambda: now)
+    path = local.home / ".atuin/data/history.db"
+    second = 10**9
+    entries = []
+    for day in range(1, 7):
+        start = now - day * atuin.DAY
+        entries.extend(
+            [
+                (start, "long", "pytest", 0, None, 1),
+                (start + 1807 * second, "long", "git status", 0, None, 1),
+            ]
+        )
+    entries.extend(
+        (now - 100 + i, "burst", cmd, 0, None, 1)
+        for i, cmd in enumerate(["git diff", "git add"] * 20)
+    )
+    create_history(path, entries)
+    with closing(sqlite3.connect(path)) as db:
+        db.execute("ALTER TABLE history ADD COLUMN duration INTEGER")
+        db.execute(
+            "UPDATE history SET duration=? WHERE command='pytest'", (1800 * second,)
+        )
+        db.commit()
+
+    report = insights.analyze(local, 7)
+
+    assert report["workflows"][0] == {"steps": ["pytest", "git status"], "count": 6}
+    row = report["workflow_details"][0]
+    assert row["median_gap_seconds"] == 7 and not row["estimated_gap"]
+    assert row["active_days"] == 6 and row["confidence"] == 1 and row["lift"] > 1
+    assert report["workflow_details"][1]["estimated_gap"]
+
+
+def test_overlapping_commands_do_not_form_a_workflow():
+    records = [(1, b"s", b"git diff", 20), (10, b"s", b"git status", 1)]
+    assert not workflow.count_records(records, set()).sequences
+
+
+def test_comparison_excludes_picker_and_option_forms(local, capsys):
+    history(local, ["gco", "gco -c topic", "gcm", "gco topic"] * 6)
+
+    result = insights.analyze(local, 7, compare=True)
+    insights.show(result)
+
+    (row,) = result["comparison"]["adoption"]
+    assert row["aliases"] == ["gco"] and row["uses"] == row["total"] == 6
+    assert "— → 6/6" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(
+    "steps,tip",
+    [(["npm test", "npm run build"], True), (["git add", "git push"], False)],
+)
+def test_task_suggestions_require_repeatable_checks(local, steps, tip, capsys):
+    now = time.time_ns()
+    create_history(
+        local.home / ".atuin/data/history.db",
+        [
+            (now - day * atuin.DAY + i, "session", command, 0, None, 1)
+            for day in range(1, 7)
+            for i, command in enumerate(steps)
+        ],
+    )
+
+    insights.show(insights.analyze(local, 7))
+
+    assert ("project task" in capsys.readouterr().out) is tip

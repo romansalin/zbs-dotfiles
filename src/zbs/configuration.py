@@ -124,10 +124,6 @@ def lines(root, name):
     )
 
 
-def printable(text):
-    return "".join(c if c.isprintable() else "?" for c in text)
-
-
 def difference(left, right, name, *, old="expected", new="local", private=False):
     """Compare original lines before hiding values, so redaction cannot hide a change."""
     a, b = lines(left, name), lines(right, name)
@@ -153,7 +149,7 @@ def difference(left, right, name, *, old="expected", new="local", private=False)
                 line,
             ):
                 line = line[0] + "[private line]\n"
-        print(terminal.paint(printable(line.rstrip("\n")), color))
+        print(terminal.paint(terminal.printable(line.rstrip("\n")), color))
         if not line.endswith("\n"):
             print(r"\ No newline at end of file")
 
@@ -173,7 +169,8 @@ def diff(p, component, private=False):
 def override_counts(p):
     local = p.local
     counts = {
-        "shell": int(local.fingerprints[2] != "absent")
+        "shell": int(local.theme is not None)
+        + int(local.fingerprints[2] != "absent")
         + int((p.ws.home / ".config/zsh/local.zsh").is_file()),
         "git": int(local.fingerprints[1] != "absent"),
         "vscode": len(settings(local.vscode)) + len(local.extensions),

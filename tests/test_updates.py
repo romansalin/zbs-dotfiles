@@ -227,11 +227,104 @@ def test_rollback_refuses_later_changes_or_damage(incoming, change):
     assert "private-edit" not in report
 
 
-@pytest.mark.parametrize("step", ["read-tree", "update-ref"])
-def test_interrupted_source_transition(incoming, step):
-    cmd, home, _, _ = incoming
+@pytest.mark.parametrize("source_only", [False, True])
+def test_rollback_after_undo(installed, source_only):
+    cmd, home, _, remote = installed
+    original = cmd("git", "rev-parse", "HEAD")
+    record = s.last(home)
+    if not source_only:
+        (remote / "dot_zshrc").write_text("# incoming\n")
+    commit(installed)
+    cmd("./install.sh", "update", answer="y\ny\n")
+    cmd("./install.sh", "theme", "latte", answer="y\n")
+    cmd("./install.sh", "undo", answer="y\n")
+    latest = s.last(home)
+    cmd("./install.sh", "update", "--rollback", answer="\n")
+    assert s.last(home) == latest
+
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+
+    assert cmd("git", "rev-parse", "HEAD") == original
+    assert s.last(home) == record
+    assert s.state(home, record["files"]) == record["files"]
+    assert not (home / ".config/zbs/local/theme.json").exists()
+    assert s.select(home, latest["backup"]).is_dir()
+
+
+@pytest.mark.parametrize(
+    "initial,changed", [("shell", "shell,vscode"), ("shell,vscode", "shell")]
+)
+def test_rollback_after_undoing_component_selection(mac, initial, changed):
+    cmd, home, _, remote = mac
+    cmd("./install.sh", "apply", "--components", initial, answer="y\n")
     head = cmd("git", "rev-parse", "HEAD")
-    before = s.last(home)
+    vscode = home / "Library/Application Support/Code/User/settings.json"
+    original = vscode.read_bytes()
+    (remote / "dot_zshrc").write_text("# updated\n")
+    commit(mac)
+    cmd("./install.sh", "update", answer="y\ny\n")
+    cmd("./install.sh", "apply", "--components", changed, answer="y\n")
+    assert (home / s.PROFILE).read_text().strip() == changed
+    cmd("./install.sh", "undo", answer="y\n")
+    assert (home / s.PROFILE).read_text().strip() == initial
+    if initial == "shell":
+        vscode.write_text('{"editor.fontSize": 17}')
+        error = cmd("./install.sh", "update", "--rollback", success=False)
+        assert "settings.json" in error and "fontSize" not in error
+        assert vscode.read_text() == '{"editor.fontSize": 17}'
+        vscode.write_bytes(original)
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert vscode.read_bytes() == original
+
+
+def test_rollback_checks_local_only_operations(incoming):
+    cmd, home, _, _ = incoming
+    cmd("./install.sh", "update", answer="y\ny\n")
+    head = cmd("git", "rev-parse", "HEAD")
+    cmd(
+        "./install.sh",
+        "theme",
+        "latte",
+        "--exclude",
+        "starship",
+        "--exclude",
+        "iterm",
+        answer="y\n",
+    )
+    theme = home / ".config/zbs/local/theme.json"
+    assert json.loads(theme.read_text()) == {"zbs": "latte"}
+    report = cmd("./install.sh", "update", "--rollback", answer="y\n", success=False)
+    assert "theme.json" in report
+    assert cmd("git", "rev-parse", "HEAD") == head
+    cmd("./install.sh", "undo", answer="y\n")
+    (home / ".zshrc").write_text("# later edit\n")
+    report = cmd("./install.sh", "update", "--rollback", answer="y\n", success=False)
+    assert ".zshrc" in report
+    assert (home / ".zshrc").read_text() == "# later edit\n"
+    assert cmd("git", "rev-parse", "HEAD") == head
+
+
+def test_rollback_rechecks_undo_record_at_confirmation(incoming, monkeypatch):
+    cmd, home, repo, _ = incoming
+    cmd("./install.sh", "update", answer="y\ny\n")
+    head = cmd("git", "rev-parse", "HEAD")
+    completed = s.last(home)
+    cmd("./install.sh", "theme", "latte", answer="y\n")
+    cmd("./install.sh", "undo", answer="y\n")
+
+    def concurrent_restore(*args):
+        s.atomic_json(home / s.LAST, completed)
+        return True
+
+    monkeypatch.setattr(transaction.wizard, "confirm", concurrent_restore)
+    with pytest.raises(ValueError, match="Recovery inputs changed"):
+        transaction.recover(Workspace(repo, home), "rollback")
+    assert cmd("git", "rev-parse", "HEAD") == head
+    assert s.last(home) == completed
+
+
+def interrupt_git(home, step):
     binary = shutil.which("git")
     wrapper = home.parent / "bin/git"
     wrapper.write_text(f'''#!/bin/sh
@@ -244,6 +337,32 @@ done
 exec "{binary}" "$@"
 ''')
     wrapper.chmod(0o755)
+    return wrapper
+
+
+def test_rollback_after_undo_survives_source_interruption(incoming):
+    cmd, home, repo, _ = incoming
+    original = cmd("git", "rev-parse", "HEAD")
+    cmd("./install.sh", "update", answer="y\ny\n")
+    cmd("./install.sh", "theme", "latte", answer="y\n")
+    cmd("./install.sh", "undo", answer="y\n")
+    wrapper = interrupt_git(home, "update-ref")
+    cmd("./install.sh", "update", "--rollback", answer="y\n", success=False)
+    wrapper.unlink()
+    assert cmd("git", "rev-parse", "HEAD") == original
+    op = transaction.read(Workspace(repo, home))
+    assert op["phase"] == "rolling back"
+    assert s.last(home) == transaction.completed_record(op)
+    cmd("./install.sh", "update", "--rollback", answer="y\n")
+    assert s.last(home) == op["previous"]
+
+
+@pytest.mark.parametrize("step", ["read-tree", "update-ref"])
+def test_interrupted_source_transition(incoming, step):
+    cmd, home, _, _ = incoming
+    head = cmd("git", "rev-parse", "HEAD")
+    before = s.last(home)
+    wrapper = interrupt_git(home, step)
     cmd("./install.sh", "update", answer="y\ny\n", success=False)
     wrapper.unlink()
 

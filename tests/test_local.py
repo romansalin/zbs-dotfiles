@@ -254,7 +254,9 @@ def test_unsafe_files_fail_closed(mac, local, kind):
 def test_recovery_and_selection_never_own_local_files(mac, local):
     cmd, home, _, _ = mac
     for name in FILES:
-        (local / name).write_text("{}" if name == "vscode.json" else "# local")
+        (local / name).write_text(
+            "{}" if name in ("vscode.json", "theme.json") else "# local"
+        )
     cmd("./install.sh", "apply", "--components", "git,vscode", answer="y\n")
     first = snapshots.last(home)["backup"]
     (local / "vscode.json").write_text('{"editor.fontSize": 21}')

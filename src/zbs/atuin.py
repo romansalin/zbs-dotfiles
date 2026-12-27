@@ -197,6 +197,9 @@ def read(path: Path, days: int, now: int, aggregate):
                 else "unavailable"
             )
         )
+        duration = "NULL"
+        if "duration" in columns:
+            duration = "CASE WHEN typeof(duration) = 'integer' AND duration >= 0 THEN duration END"
         query = f"""
             SELECT timestamp,
                    CASE WHEN length(CAST(session AS BLOB)) BETWEEN 1 AND 128
@@ -204,7 +207,7 @@ def read(path: Path, days: int, now: int, aggregate):
                    CASE WHEN deleted_at IS NULL AND exit = 0 AND ({human})
                              AND typeof(command) = 'text'
                              AND length(CAST(command AS BLOB)) BETWEEN 1 AND 4096
-                        THEN CAST(command AS BLOB) END
+                        THEN CAST(command AS BLOB) END, {duration}
             FROM history
             WHERE typeof(timestamp) = 'integer' AND timestamp BETWEEN ? AND ?
             ORDER BY timestamp, rowid

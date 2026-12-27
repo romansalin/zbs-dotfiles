@@ -31,6 +31,7 @@ COMMANDS = {
     "status": "Show selected files, personal settings and missing software",
     "diff": "Compare rendered settings with files on this Mac",
     "sync": "Review and synchronize selected changes",
+    "theme": "Preview and choose application colors on this Mac",
     "edit": "Edit personal or shared settings",
     "onboard": "Discover tools and review personal preferences",
     "setup": "Choose components and preview installation",
@@ -38,11 +39,13 @@ COMMANDS = {
     "apply": "Preview changes and ask for confirmation before installation",
     "local": "Create the personal settings directory if needed and print its path",
     "extensions": "Preview missing VS Code extensions and confirm installation",
+    "cleanup": "Review developer caches and old backups",
     "backups": "List local backups",
     "restore": "Preview and restore a backup",
     "undo": "Undo the last completed file operation",
     "recover": "Resume or roll back an interrupted operation",
     "update": "Preview, apply or roll back a configuration update",
+    "bench": "Measure login shell readiness and CLI startup",
     "doctor": "Test the local installation",
     "audit": "Check zbs and macOS security",
     "keys": "Open the offline cheatsheet",
@@ -105,6 +108,22 @@ def parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Restore the previous revision and settings",
             )
+        if name == "theme":
+            from .palette import NAMES, TARGETS
+
+            cmd.add_argument("palette", nargs="?", choices=tuple(NAMES))
+            cmd.add_argument(
+                "--preview",
+                action="store_true",
+                help="Show colors and proposed changes only",
+            )
+            cmd.add_argument(
+                "--exclude",
+                action="append",
+                default=[],
+                choices=tuple(TARGETS),
+                help="Keep the current colors for this application",
+            )
         if name == "status":
             cmd.add_argument("--json", action="store_true", help="Write a JSON report")
         if name in ("diff", "sync", "edit"):
@@ -112,6 +131,22 @@ def parser() -> argparse.ArgumentParser:
         if name == "diff":
             cmd.add_argument(
                 "--private", action="store_true", help="Show private file contents"
+            )
+        if name == "cleanup":
+            cmd.add_argument(
+                "--scan",
+                action="store_true",
+                help="Only list candidates and estimated sizes",
+            )
+            cmd.add_argument(
+                "--projects",
+                action="store_true",
+                help="Include locked node_modules trees under ~/Developer",
+            )
+            cmd.add_argument(
+                "--docker",
+                action="store_true",
+                help="Include dangling images on the active local Docker engine",
             )
         if name == "restore":
             cmd.add_argument("id", metavar="ID", nargs="?")
@@ -152,6 +187,20 @@ def parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Check rendered files without starting interactive Zsh",
             )
+        if name == "bench":
+            cmd.add_argument(
+                "--runs",
+                type=int,
+                choices=range(1, 21),
+                default=5,
+                metavar="N",
+                help="Repeat 1–20 times after the first run (default 5)",
+            )
+            cmd.add_argument(
+                "--no-save",
+                action="store_true",
+                help="Leave the previous timing baseline unchanged",
+            )
         if name == "doctor":
             cmd.add_argument(
                 "--deep",
@@ -159,6 +208,11 @@ def parser() -> argparse.ArgumentParser:
                 help="Check selected dependencies, fonts and tool versions",
             )
         if name == "insights":
+            cmd.add_argument(
+                "--compare",
+                action="store_true",
+                help="Also read the preceding period of the same length",
+            )
             cmd.add_argument(
                 "--days",
                 type=insights.days,
@@ -187,7 +241,9 @@ def menu_command() -> list[str]:
             ("Status", "Check configuration and software", "status"),
             ("Diff", "Compare settings", "diff"),
             ("Sync", "Review and apply changes", "sync"),
+            ("Appearance", "Choose application colors", "theme"),
             ("Edit", "Open settings", "edit"),
+            ("Cleanup", "Review caches and old backups", "cleanup"),
         ],
         "Security": [
             ("Offline", "Scan zbs files and history", "audit --secrets"),
@@ -207,6 +263,7 @@ def menu_command() -> list[str]:
         ("Doctor", "Check this Mac", "doctor"),
         ("Update", "Fetch and preview changes", "update"),
         ("Components", "Choose tools and preview setup", "setup"),
+        ("Bench", "Time interactive startup", "bench"),
         ("Settings", "Status, diff, sync and edit", ""),
         ("Security", "Offline scan or online audit", ""),
         ("Recovery", "Backups, undo and restore", ""),
@@ -234,14 +291,22 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return 0
     if action == "onboard" and not wizard.interactive():
         raise ValueError("Use an interactive terminal or run zbs onboard --scan.")
+    if action == "bench":
+        from .bench import run as benchmark
+
+        return benchmark(ws, args.runs, not args.no_save)
     if action == "local":
         print(ensure_directory(ws.home))
         return 0
     if action == "insights":
-        return insights.run(ws, args.days, args.json)
+        return insights.run(ws, args.days, args.json, args.compare)
     if action == "status":
         configuration.status(ws, args.json)
         return 0
+    if action == "cleanup":
+        from .cleanup import run as cleanup
+
+        return cleanup(ws, args)
     if action == "diff":
         with configuration.plan(ws) as current:
             configuration.diff(current, args.component, args.private)
@@ -253,6 +318,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         transaction.recover(ws, "rollback")
         return 0
     if action in (
+        "theme",
         "apply",
         "onboard",
         "recover",
@@ -273,6 +339,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         recovery.finish(ws.home, allowed, args.mode)
         return 0
     if action in (
+        "theme",
         "apply",
         "onboard",
         "edit",
@@ -301,6 +368,10 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
             return 0
     if action in ("apply", "extensions"):
         require_installation_host()
+    if action == "theme":
+        from .theme import run as theme
+
+        return theme(ws, args)
     if action == "doctor":
         return doctor(ws, args.deep)
     if action == "audit":
@@ -367,6 +438,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         args = cli.parse_args(argv)
     try:
+        if sys.stdout.isatty() and args.command not in ("check", "audit", "onboard"):
+            from .terminal import configure
+
+            configure(Path.home())
         if args.command in (None, "menu"):
             if not wizard.interactive():
                 cli.print_help()

@@ -60,6 +60,11 @@ def render(ws: Workspace, folder, groups, names, local):
     if "vscode" in groups and local.vscode is not None:
         (folder / DIRECTORY).mkdir(mode=0o700)
         (folder / DIRECTORY / "vscode.json").write_bytes(local.vscode)
+    if local.theme is not None:
+        (folder / DIRECTORY).mkdir(mode=0o700, exist_ok=True)
+        target = folder / DIRECTORY / "theme.json"
+        target.write_bytes(local.theme)
+        target.chmod(0o600)
     private_ignore = GIT_IGNORE in ws.paths and GIT_IGNORE not in names
     if private_ignore:
         # Reproduce the presence of a private ignore file without copying it.
@@ -162,7 +167,9 @@ def apply_files(ws: Workspace, groups, names, before, local, *, changed=None):
     if state(ws.home, names) != {n: before[n] for n in names}:
         raise ValueError("Targets changed. Preview again.")
     # Guard even a change between the last check and the live template read.
-    env = git_environment(ZBS_EXPECTED_VSCODE=digest(local.vscode))
+    env = git_environment(
+        ZBS_EXPECTED_VSCODE=digest(local.vscode), ZBS_EXPECTED_THEME=digest(local.theme)
+    )
     run("chezmoi", "apply", "--include=files,symlinks", "--force", *paths, env=env)
     if GIT_IGNORE in names:
         # The new file is now personal and excluded by .chezmoiignore.

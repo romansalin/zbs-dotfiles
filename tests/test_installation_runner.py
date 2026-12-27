@@ -20,7 +20,6 @@ def hosted_macos(monkeypatch):
         "GITHUB_EVENT_NAME": "workflow_dispatch",
         "ZBS_RUNNER": "github-hosted",
         "RUNNER_ENVIRONMENT": "github-hosted",
-        "EXPECTED_ARCH": "arm64",
     }
     for name, value in required.items():
         monkeypatch.setenv(name, value)
@@ -34,6 +33,13 @@ def test_only_manual_hosted_macos_runs(monkeypatch, hosted_macos):
             m.delenv(name)
             with pytest.raises(RuntimeError, match="GitHub-hosted"):
                 runner.require_host()
+
+
+def test_intel_cannot_opt_into_full_installation(monkeypatch, hosted_macos):
+    monkeypatch.setattr(runner.platform, "machine", lambda: "x86_64")
+    monkeypatch.setenv("EXPECTED_ARCH", "x86_64")
+    with pytest.raises(RuntimeError, match="Apple silicon"):
+        runner.require_host()
 
 
 def test_seed_only_missing_files(tmp_path):

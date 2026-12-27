@@ -11,6 +11,7 @@ import tty
 from contextlib import contextmanager
 from dataclasses import dataclass
 
+from . import terminal
 from .terminal import paint
 
 
@@ -54,7 +55,8 @@ def key(fd: int) -> str:
 def highlight(text: str) -> str:
     if "NO_COLOR" in os.environ or not sys.stdout.isatty():
         return text
-    return f"\033[48;2;54;50;76;38;2;232;234;255;1m{text}\033[0m"
+    bg, fg = terminal.highlight_colors
+    return f"\033[48;2;{bg};38;2;{fg};1m{text}\033[0m"
 
 
 @dataclass

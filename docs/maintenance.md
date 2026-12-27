@@ -130,8 +130,10 @@ finish, select rollback. Check the revision and paths before confirmation.
 Rollback uses the verified backup for the most recent update. It restores
 the branch revision, channel, selection, managed files and operation record.
 It stops for a different branch, later edits or a damaged backup. Save later
-work separately before retrying. A subsequent file operation can invalidate
-the rollback point. Keep the backups and Git objects until verification.
+work separately before retrying. If you applied a theme after the update,
+use `zbs undo` to reverse that last change. Once the files and personal
+settings match the updated configuration, you can roll back the update.
+Keep the backups and Git objects until verification.
 If you move the source after a completed update, you can still use sync.
 Return the source to its original location before you roll back that update.
 Do not move the source while an update or recovery is pending.

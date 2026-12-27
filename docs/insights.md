@@ -59,6 +59,30 @@ Open a new tab to use it.
 alias pyt='uv run pytest'
 ```
 
+## Compare shortcut use
+
+Run `zbs insights --days 7 --compare` to include the preceding seven days.
+Only `--compare` expands the time window. Both periods use the same current
+shell checks. Each row shows shortcut uses divided by matches, earlier period
+first. For example, `gs  1/12 → 8/10` means you used the shortcut eight times
+out of ten in the latest period. A dash means there were no matches.
+A shortcut is rare when you use it less than 20% of the time across at least
+five current matches. The savings estimate compares typed aliases with the
+shortest supported full command spelling and excludes arguments.
+
+## Read a sequence
+
+A repeated pair or triple can be a one-off burst. Check the active days,
+typical gap and how often the final step follows the prefix. zbs ranks
+patterns across more UTC dates first, then weighs frequency, confidence and
+how much more common the final step is after the prefix than overall.
+It groups cyclic repetitions and hides pairs fully explained by a triple.
+
+The gap starts when the earlier command finishes. If duration data is missing
+or invalid, zbs estimates from start times. Overlapping commands break the
+sequence. A repeated pattern is a prompt to review your routine. The report
+does not know whether the commands worked on the same project or arguments.
+
 ## Ask an assistant
 
 With the [shared skill](configuration.md#coding-assistants), you can ask

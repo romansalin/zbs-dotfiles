@@ -5,13 +5,17 @@ import shutil
 import sys
 import textwrap
 
-MOCHA = {
+ACCENTS = {
     "mauve": "203;166;247",
     "teal": "148;226;213",
     "green": "166;227;161",
     "peach": "250;179;135",
     "red": "243;139;168",
 }
+
+
+def printable(text: str) -> str:
+    return "".join(c if c.isprintable() else "?" for c in text)
 
 
 def paint(text: str, color: str) -> str:
@@ -21,7 +25,7 @@ def paint(text: str, color: str) -> str:
         or os.getenv("TERM") == "dumb"
     ):
         return text
-    return f"\033[38;2;{MOCHA[color]}m{text}\033[0m"
+    return f"\033[38;2;{ACCENTS[color]}m{text}\033[0m"
 
 
 def title(text: str) -> None:
@@ -56,3 +60,26 @@ def count(name: str, new: int, present: int) -> None:
         "+" if new else "✓",
         "peach" if new else "green",
     )
+
+
+def configure(home):
+    from . import palette
+    from .local import inputs, theme_settings
+
+    try:
+        data = inputs(home, ("theme.json",))["theme.json"]
+        choice = theme_settings(data).get("zbs", "mocha")
+    except (OSError, ValueError):
+        choice = "mocha"
+    colors = palette.colors(choice)
+    for role in ACCENTS:
+        ACCENTS[role] = palette.rgb(colors[role])
+    global highlight_colors
+    highlight_colors = (
+        ("54;50;76", "232;234;255")
+        if choice == "mocha"
+        else (palette.rgb(colors["surface0"]), palette.rgb(colors["text"]))
+    )
+
+
+highlight_colors = ("54;50;76", "232;234;255")
