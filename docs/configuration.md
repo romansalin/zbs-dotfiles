@@ -341,9 +341,9 @@ Workspace settings can override these user settings.
 
 | Directory | In Explorer | In standard search results |
 | --- | --- | --- |
-| `.ruff_cache`, `__pycache__`, `.vite` | No | No |
+| `.venv`, `node_modules`, `.ruff_cache`, `__pycache__`, `.vite` | No | No |
 | `target/debug/incremental`, `target/release/incremental` | No | No |
-| `.venv`, `node_modules`, `dist`, `target/debug` | Yes | No |
+| `dist`, `target/debug` | Yes | No |
 
 To include these directories in a search, deselect
 **Use Exclude Settings and Ignore Files** in Search.
