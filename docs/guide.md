@@ -38,6 +38,8 @@ See [Review changes](configuration.md#review-changes) for examples.
 Enter `zbs insights` to find frequent commands and repeated sequences.
 The [workflow report](insights.md) uses local Atuin history for the last 30 days.
 For a shorter period, enter `zbs insights --days 7`.
+Use `zbs insights --days 7 --compare` to compare this week with the previous
+seven days. This reads 14 days of local history.
 
 ## Review disk usage
 
@@ -102,6 +104,26 @@ Use `zbs setup` to select the tools you want to keep.
 If the preview lists tools **At risk**, [preserve their shell settings](stacks.md#keep-existing-sdks-available).
 Read the [stack instructions](stacks.md) for project versions, SDKs and
 licenses. Run `zbs doctor --deep` to check the selected tools.
+
+## Measure startup
+
+Choose **Bench** in the menu or run `zbs bench`. This starts a login Zsh
+in a private terminal in your home directory, then repeats five times.
+Your startup files run each time, including local hooks and any side effects.
+The timer stops at the first Zsh line editor initialization. It excludes
+terminal window creation and background work after the prompt appears.
+The CLI timer runs `install.sh --help` from the checkout.
+
+Compare the first sample with the median of the repeats. System caches
+are left intact. The current zbs `.zshrc` supplies phase markers. Completion
+includes Docker completions and compinit. Zsh plugins includes autosuggestions
+and syntax highlighting. These phases exclude login setup and prompt rendering,
+so their medians need not add up to the full time.
+
+Try `zbs bench --runs 3 --no-save` after changing one setting. A positive
+delta means slower. By default only the latest median timings are saved
+in `~/.local/state/zbs/bench.json`. Use the standard Zsh startup directory.
+An interactive startup prompt or a custom ZLE hook can prevent measurement.
 
 ## Edit a command
 

@@ -19,8 +19,18 @@ def check_environment(home: Path) -> dict[str, str]:
     env = {
         key: value
         for key, value in os.environ.items()
-        if not key.startswith(("GIT_", "XDG_", "CHEZMOI_"))
-        and key not in {"ZDOTDIR", "LC_TERMINAL"}
+        if not key.startswith(
+            ("GIT_", "XDG_", "CHEZMOI_", "ATUIN_", "STARSHIP_", "FZF_")
+        )
+        and key
+        not in {
+            "ZDOTDIR",
+            "LC_TERMINAL",
+            "EDITOR",
+            "VISUAL",
+            "HISTFILE",
+            "ZBS_ATUIN_DB",
+        }
     }
     env.update(HOME=str(home), GIT_CONFIG_NOSYSTEM="1")
     return env

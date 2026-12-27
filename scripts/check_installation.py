@@ -30,8 +30,8 @@ def require_host():
         and os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch"
         and os.getenv("ZBS_RUNNER") == "github-hosted"
         and os.getenv("RUNNER_ENVIRONMENT") == "github-hosted"
-        and platform.machine() == os.getenv("EXPECTED_ARCH"),
-        "Use the manual installation workflow on a GitHub-hosted Mac.",
+        and platform.machine() == "arm64",
+        "Use the manual installation workflow on a GitHub-hosted Mac with Apple silicon.",
     )
 
 

@@ -17,7 +17,7 @@ CHANNEL = s.BASE + "/channel.json"
 
 def channel(home):
     path = s.safe(home, CHANNEL)
-    if not path.exists():
+    if not path.is_symlink() and not path.exists():
         return None
     value = s.read_json(path).get("channel")
     if value not in ("main", "stable"):
@@ -45,7 +45,7 @@ def publish(home, op, phase):
 
 def read(ws, *, allow_completed_elsewhere=False):
     path = s.safe(ws.home, UPDATE)
-    if not path.exists():
+    if not path.is_symlink() and not path.exists():
         return {}
     op = s.read_json(path)
     digest = op.pop("checksum", None)

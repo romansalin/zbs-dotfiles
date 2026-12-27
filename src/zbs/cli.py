@@ -44,6 +44,7 @@ COMMANDS = {
     "undo": "Undo the last completed file operation",
     "recover": "Resume or roll back an interrupted operation",
     "update": "Preview, apply or roll back a configuration update",
+    "bench": "Measure login shell readiness and CLI startup",
     "doctor": "Test the local installation",
     "audit": "Check zbs and macOS security",
     "keys": "Open the offline cheatsheet",
@@ -169,6 +170,20 @@ def parser() -> argparse.ArgumentParser:
                 action="store_true",
                 help="Check rendered files without starting interactive Zsh",
             )
+        if name == "bench":
+            cmd.add_argument(
+                "--runs",
+                type=int,
+                choices=range(1, 21),
+                default=5,
+                metavar="N",
+                help="Repeat 1–20 times after the first run (default 5)",
+            )
+            cmd.add_argument(
+                "--no-save",
+                action="store_true",
+                help="Leave the previous timing baseline unchanged",
+            )
         if name == "doctor":
             cmd.add_argument(
                 "--deep",
@@ -176,6 +191,11 @@ def parser() -> argparse.ArgumentParser:
                 help="Check selected dependencies, fonts and tool versions",
             )
         if name == "insights":
+            cmd.add_argument(
+                "--compare",
+                action="store_true",
+                help="Also read the preceding period of the same length",
+            )
             cmd.add_argument(
                 "--days",
                 type=insights.days,
@@ -225,6 +245,7 @@ def menu_command() -> list[str]:
         ("Doctor", "Check this Mac", "doctor"),
         ("Update", "Fetch and preview changes", "update"),
         ("Components", "Choose tools and preview setup", "setup"),
+        ("Bench", "Time interactive startup", "bench"),
         ("Settings", "Status, diff, sync and edit", ""),
         ("Security", "Offline scan or online audit", ""),
         ("Recovery", "Backups, undo and restore", ""),
@@ -252,11 +273,15 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         return 0
     if action == "onboard" and not wizard.interactive():
         raise ValueError("Use an interactive terminal or run zbs onboard --scan.")
+    if action == "bench":
+        from .bench import run as benchmark
+
+        return benchmark(ws, args.runs, not args.no_save)
     if action == "local":
         print(ensure_directory(ws.home))
         return 0
     if action == "insights":
-        return insights.run(ws, args.days, args.json)
+        return insights.run(ws, args.days, args.json, args.compare)
     if action == "status":
         configuration.status(ws, args.json)
         return 0
