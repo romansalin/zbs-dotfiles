@@ -3,30 +3,17 @@
 The priorities below can change. See [releases](https://github.com/romansalin/zbs-dotfiles/releases)
 for features you can use today.
 
-## Implemented for v0.4.0
+## Implemented for v0.5.0
 
-- **Command editing.** [Move by path segment](docs/guide.md#edit-a-command),
-  cut a word or a line and edit long commands in your editor.
-- **History and completion.** [Browse matching commands](docs/guide.md#browse-command-history)
-  with the arrow keys and complete zbs commands, options and components with Tab.
-- **Cheatsheet.** Find [terminal shortcuts](docs/keys.html), Finder commands
-  and clipboard examples by task.
+- [Appearance](docs/guide.md#choose-colors) with four Catppuccin palettes and per-app selection.
+- [Startup benchmarks](docs/guide.md#measure-startup) with local timing comparisons.
+- [Workflow insights](docs/insights.md) with period comparisons and repeated command sequences.
+- [Selective cleanup](docs/guide.md#review-disk-usage) with a read-only scan.
+- [Update recovery](docs/maintenance.md#if-the-update-stops) after a verified undo.
 
-See the [release notes](docs/release.md) for upgrade instructions and limitations.
+See the [release notes](docs/release.md) for upgrade instructions.
 
 ## Future
-
-### Workflow insights
-
-- [x] Distinguish repeated workflows from commands that happen to run together.
-      Rank sequences by support, confidence, lift and the number of active days.
-- [x] Measure gaps from the end of each command to the start of the next.
-      Count independent occurrences and suppress overlapping or cyclic duplicates.
-- [x] Explain results in plain language with counts, active days and typical gaps.
-      Test with synthetic histories that include unrelated tasks and one-off bursts.
-
-Keep analysis local and deterministic. Use the Python standard library and
-the existing command catalog. Keep arguments out of reports.
 
 ### Ubuntu support
 
@@ -50,6 +37,8 @@ abstraction.
 
 ## Released
 
+- [v0.4.0](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.4.0)
+  added Zsh command editing, history navigation and completion.
 - [v0.3.0](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.3.0)
   added guided onboarding, development stacks, personal settings and update rollback.
 - [v0.2.0](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.2.0)
