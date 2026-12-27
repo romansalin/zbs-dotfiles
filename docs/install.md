@@ -10,9 +10,7 @@ directory.
 ## Before installation
 
 Use Apple silicon for a full installation.
-[Homebrew](https://docs.brew.sh/Support-Tiers) no longer builds new
-binary packages for Intel Macs. Some packages can take a long time to
-build from source or fail to install.
+zbs uses [Homebrew](https://docs.brew.sh/Support-Tiers#tier-3), which no longer supports Intel Macs.
 
 1. If Apple Command Line Tools are missing, enter `xcode-select --install`.
 2. Install [Homebrew](https://brew.sh/) if necessary.

@@ -109,6 +109,7 @@ jobs:
       - name: Run quick tests
         if: github.event_name != 'workflow_dispatch'
         run: |
+          uv run --locked pytest -q tests/test_installation_runner.py
           uv run --locked pytest -q tests/test_check.py tests/test_cheatsheet.py \
             tests/test_cli*.py tests/test_snapshots.py
       - name: Run the remaining tests, including installation, updates and recovery
