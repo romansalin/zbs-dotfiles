@@ -326,6 +326,8 @@ Do not use `chezmoi apply` during recovery.
    To leave recovery pending, select **Cancel**.
 4. Examine the preview. Select **Apply** and press **Enter** to confirm.
 
+If a file or the recovery plan changes during confirmation, review the
+new state with `zbs recover` before trying again.
 If zbs detects a later edit, save a separate copy of your work.
 To keep the current files and discard the pending operation,
 enter `./install.sh --recover --dismiss`. Confirm the action.
