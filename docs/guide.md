@@ -38,6 +38,8 @@ See [Review changes](configuration.md#review-changes) for examples.
 Enter `zbs insights` to find frequent commands and repeated sequences.
 The [workflow report](insights.md) uses local Atuin history for the last 30 days.
 For a shorter period, enter `zbs insights --days 7`.
+Use `zbs insights --days 7 --compare` to compare this week with the previous
+seven days. This reads 14 days of local history.
 
 ## Open a project
 

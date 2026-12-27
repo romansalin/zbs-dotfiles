@@ -56,3 +56,7 @@ def test_components(mac_env):
         "atuin",
         "packages",
     }
+
+
+def test_insights_can_compare_periods(mac_env):
+    assert "--compare" in suggestions(mac_env, "insights", "--")

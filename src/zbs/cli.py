@@ -160,6 +160,11 @@ def parser() -> argparse.ArgumentParser:
             )
         if name == "insights":
             cmd.add_argument(
+                "--compare",
+                action="store_true",
+                help="Also read the preceding period of the same length",
+            )
+            cmd.add_argument(
                 "--days",
                 type=insights.days,
                 default=30,
@@ -238,7 +243,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         print(ensure_directory(ws.home))
         return 0
     if action == "insights":
-        return insights.run(ws, args.days, args.json)
+        return insights.run(ws, args.days, args.json, args.compare)
     if action == "status":
         configuration.status(ws, args.json)
         return 0

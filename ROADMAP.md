@@ -18,11 +18,11 @@ See the [release notes](docs/release.md) for upgrade instructions and limitation
 
 ### Workflow insights
 
-- [ ] Distinguish repeated workflows from commands that happen to run together.
+- [x] Distinguish repeated workflows from commands that happen to run together.
       Rank sequences by support, confidence, lift and the number of active days.
-- [ ] Measure gaps from the end of each command to the start of the next.
+- [x] Measure gaps from the end of each command to the start of the next.
       Count independent occurrences and suppress overlapping or cyclic duplicates.
-- [ ] Explain results in plain language with counts, active days and typical gaps.
+- [x] Explain results in plain language with counts, active days and typical gaps.
       Test with synthetic histories that include unrelated tasks and one-off bursts.
 
 Keep analysis local and deterministic. Use the Python standard library and

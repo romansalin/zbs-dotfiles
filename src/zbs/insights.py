@@ -9,6 +9,7 @@ import shutil
 import sqlite3
 import sys
 import time
+from itertools import groupby
 
 from . import atuin, terminal
 from .components import selected
@@ -35,7 +36,7 @@ TOOL_TIPS = {
     ),
 }
 ERRORS = {
-    "arguments": "Use zbs insights [--days 1-365] [--json].",
+    "arguments": "Use zbs insights [--days 1-365] [--compare] [--json].",
     "source": "Cannot locate a trusted zbs checkout. Check --source.",
     "profile": "Cannot read your zbs selection. Check the component profile.",
     "location": "Check the active Atuin profile or set ZBS_ATUIN_DB to an absolute file path.",
@@ -191,20 +192,68 @@ def _empty_reason(usage, reasons):
     return "no_match"
 
 
-def analyze(ws: Workspace, period: int) -> dict:
+def _adoption(usage, previous, flags, groups):
+    rows = []
+    for op in OPERATIONS:
+        aliases = [name for name in op.aliases if name in flags]
+        if (
+            op.suggest
+            or not aliases
+            or (op.command.startswith("git ") and "git" not in groups)
+        ):
+            continue
+        used = usage.shortcuts[op.command]
+        total = used + usage.full[op.command]
+        past = previous.shortcuts[op.command]
+        prior = past + previous.full[op.command]
+        if max(total, prior) < MIN_COUNT:
+            continue
+        rows.append(
+            dict(
+                command=op.command,
+                aliases=aliases,
+                uses=used,
+                total=total,
+                previous_uses=past,
+                previous_total=prior,
+                rare=total >= MIN_COUNT and used * 5 < total,
+                estimated_characters_saved=sum(
+                    usage.aliases[name]
+                    * max(0, len(min((op.command, *op.variants), key=len)) - len(name))
+                    for name in aliases
+                ),
+            )
+        )
+    return sorted(rows, key=lambda r: (not r["rare"], -r["total"], r["command"]))
+
+
+def analyze(ws: Workspace, period: int, compare=False) -> dict:
     groups = selected(ws)
     shell = os.getenv("ZBS_INSIGHTS_SHELL", "").split()
     checked = shell[:1] == ["v3"]
     flags = set(shell[1:]) if checked else set()
     path = atuin.database(ws.home)
-    usage, filtering = atuin.read(
-        path, period, time.time_ns(), lambda rows: count_records(rows, flags)
+    now = time.time_ns()
+
+    def aggregate(rows):
+        if not compare:
+            return count_records(rows, flags), Usage()
+        # One SQLite snapshot, two disjoint windows with independent session state.
+        cutoff = now - period * atuin.DAY
+        windows = {
+            current: count_records(part, flags)
+            for current, part in groupby(rows, lambda row: row[0] >= cutoff)
+        }
+        return windows.get(True, Usage()), windows.get(False, Usage())
+
+    (usage, previous), filtering = atuin.read(
+        path, period * (2 if compare else 1), now, aggregate
     )
     shortcuts, suggestions, tools, reasons = _opportunities(
         usage, ws, groups, flags, checked
     )
-    workflows = top_workflows(usage.sequences)
-    return {
+    workflows, details = top_workflows(usage)
+    report = {
         "schema_version": SCHEMA_VERSION,
         "days": period,
         "commands": usage.commands,
@@ -214,6 +263,7 @@ def analyze(ws: Workspace, period: int) -> dict:
         "shortcuts": shortcuts,
         "suggested_aliases": suggestions,
         "workflows": workflows,
+        "workflow_details": details,
         "tools": tools,
         "shell_checked": checked,
         "potential_characters_saved": sum(r["characters_saved"] for r in shortcuts[:3]),
@@ -221,6 +271,14 @@ def analyze(ws: Workspace, period: int) -> dict:
         if shortcuts or suggestions or workflows or tools
         else _empty_reason(usage, reasons),
     }
+
+    if compare:
+        report["comparison"] = {
+            "previous_commands": previous.commands,
+            "previous_recognized": previous.recognized,
+            "adoption": _adoption(usage, previous, flags, groups),
+        }
+    return report
 
 
 def show(data: dict) -> None:
@@ -261,8 +319,56 @@ def show(data: dict) -> None:
             )
     if data["workflows"]:
         terminal.section("Repeated workflows")
-        for row in data["workflows"][:3]:
+        checks = {
+            "pytest",
+            "uv run pytest",
+            "npm test",
+            "cargo test",
+            "go test ./...",
+            "npm run build",
+        }
+        suggested = False
+        for row, info in zip(data["workflows"][:3], data["workflow_details"]):
             print(f"    {' → '.join(row['steps'])}   {row['count']:,}×")
+            days = info["active_days"]
+            timing = "estimated" if info["estimated_gap"] else "median"
+            print(
+                f"       {days} active day{'s' if days != 1 else ''} · {timing} gap {info['median_gap_seconds']}s · final step {info['confidence']:.0%} of the time"
+            )
+            if (
+                not suggested
+                and days >= 3
+                and info["confidence"] >= 0.6
+                and info["lift"] > 1
+                and set(row["steps"]) <= checks
+            ):
+                suggested = True
+                print(
+                    "       Consider grouping these checks in a project task that stops on failure."
+                )
+    if "comparison" in data:
+        comparison = data["comparison"]
+        terminal.section("Previous period → current period")
+        print(
+            f"    Successful commands   {comparison['previous_commands']:,} → {data['commands']:,}"
+        )
+        for row in comparison["adoption"]:
+            label = "/".join(row["aliases"])
+            rare = " · rarely used" if row["rare"] else ""
+            past = (
+                f"{row['previous_uses']}/{row['previous_total']}"
+                if row["previous_total"]
+                else "—"
+            )
+            current = f"{row['uses']}/{row['total']}" if row["total"] else "—"
+            print(f"    {label}   {past} → {current}{rare}")
+        if comparison["adoption"]:
+            saved = sum(
+                row["estimated_characters_saved"] for row in comparison["adoption"]
+            )
+            print(
+                f"  Shortcut uses / matches · about {saved:,} characters saved vs full commands this period."
+            )
     if data["tools"]:
         terminal.section("Tools worth exploring")
         for row in data["tools"]:
@@ -275,9 +381,9 @@ def show(data: dict) -> None:
     print()
 
 
-def run(ws: Workspace, period: int, as_json: bool) -> int:
+def run(ws: Workspace, period: int, as_json: bool, compare=False) -> int:
     try:
-        data = analyze(ws, period)
+        data = analyze(ws, period, compare)
     except atuin.ProfileError:
         return error("location", as_json)
     except atuin.SchemaError:
