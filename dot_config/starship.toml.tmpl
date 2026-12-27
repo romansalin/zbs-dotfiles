@@ -1,0 +1,4 @@
+{{- $base := include "scripts/themes/starship.toml" -}}
+{{- if or (env "ZBS_EXPECTED_THEME") (lstat (joinPath .chezmoi.homeDir ".config/zbs/local/theme.json")) -}}
+{{- output "python3" "-I" "-S" "-B" (joinPath .chezmoi.sourceDir "src/zbs/local.py") .chezmoi.homeDir $base "starship" -}}
+{{- else -}}{{ $base }}{{- end -}}

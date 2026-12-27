@@ -173,7 +173,8 @@ def diff(p, component, private=False):
 def override_counts(p):
     local = p.local
     counts = {
-        "shell": int(local.fingerprints[2] != "absent")
+        "shell": int(local.theme is not None)
+        + int(local.fingerprints[2] != "absent")
         + int((p.ws.home / ".config/zsh/local.zsh").is_file()),
         "git": int(local.fingerprints[1] != "absent"),
         "vscode": len(settings(local.vscode)) + len(local.extensions),

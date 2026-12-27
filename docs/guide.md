@@ -19,6 +19,28 @@ restore files or resume an interrupted operation.
 
 Without an interactive terminal, `zbs` prints help.
 
+## Choose colors
+
+Open **Settings** → **Appearance** or enter `zbs theme`. Preview the four
+[Catppuccin palettes](https://catppuccin.com/palette/). Mocha is the default.
+Macchiato and Frappé are softer dark palettes. Latte is light.
+
+1. Close VS Code. Choose a palette. Press **Space** to exclude any application.
+   The list starts with eligible applications selected. Press **Enter** to review.
+2. Review the affected files and confirm. zbs saves a backup first.
+   Applications with missing files, unsaved differences or a personal VS Code
+   theme are skipped. Use `zbs diff` to review any differences.
+3. Reopen the affected apps and a terminal tab. The iTerm2 dynamic profile keeps
+   its name **Mocha**, GUID, keyboard map and font. Select that profile in iTerm2.
+   The next zbs command uses the new menu colors. `NO_COLOR` hides the swatches.
+4. Run `zbs undo` to reverse the most recent change, including the previous
+   selection in `~/.config/zbs/local/theme.json`. The choice stays on this Mac.
+
+Try `zbs theme latte --preview` without changing files. To leave VS Code
+alone, use `zbs theme frappe --exclude vscode`. Repeat `--exclude` for more
+apps. Supported names are `iterm`, `starship`, `nvim`, `vscode` and `zbs`.
+Other tools such as bat and btop keep their own themes.
+
 ## Bring your existing tools
 
 On first installation, select **Discover my environment** for suggestions

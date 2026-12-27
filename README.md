@@ -45,6 +45,9 @@ to change components.
 - **Check for secrets.** Select the security tools and use `zbs audit --secrets` to scan zbs files and Git history offline.
 - **Find useful shortcuts.** [`zbs insights`](docs/insights.md) checks local Atuin history on request and suggests up to three verified shortcuts. The [shared Codex and Claude Code skill](#coding-assistants) can help you use them.
 
+Use [`zbs theme`](docs/guide.md#choose-colors) to preview matching colors for
+iTerm2, Starship, Neovim, VS Code and the zbs menu on this Mac.
+
 ## Everyday shortcuts
 
 | I want to… | Try |

@@ -73,7 +73,7 @@ source files separately. Press **Esc** before confirmation to cancel.
 ## Local settings
 
 Keep preferences for this Mac in `~/.config/zbs/local/`. You can use the
-public zbs repository without a fork. All five files are optional.
+public zbs repository without a fork. All six files are optional.
 If your version has no `zbs local` command, [update first](maintenance.md#first-update-with-personal-settings).
 
 1. Enter `zbs local` to create the directory and print its path. Before the
@@ -96,6 +96,7 @@ If your version has no `zbs local` command, [update first](maintenance.md#first-
 | [shell.zsh](#personal-shell-settings) | In the next interactive Zsh session |
 | [packages.txt](#personal-homebrew-packages) | After you confirm installation with any selection |
 | [extensions.txt](#personal-vs-code-extensions) | After you confirm installation with VS Code selected |
+| [theme.json](guide.md#choose-colors) | After you confirm a theme change or render the selected applications |
 
 ### Personal VS Code settings
 
@@ -210,7 +211,7 @@ the software installed.
 ### Privacy, updates and recovery
 
 - Use readable regular UTF-8 files. zbs rejects symbolic links in the local
-  path and checks all five files before installation. It checks shell syntax
+  path and checks all six files before installation. It checks shell syntax
   without sourcing the file and Git syntax without following includes.
   Git itself follows includes and links. Only use settings and code you trust.
 - The standard preview and both doctor commands use counts for personal
@@ -225,6 +226,7 @@ the software installed.
 - Review pending changes before [an update](maintenance.md#update-the-configuration). The update keeps your local
   files and renders the selected settings with the new defaults. Use
   `zbs apply` for new software. Changing the selection keeps local files too.
+- A theme backup includes the previous local palette selection and changed files.
 - Restore and undo recover the saved targets and selection. For an
   [onboarding import](onboarding.md#repeat-or-cancel), they also recover
   the local files that the import changed. These can include `vscode.json`,

@@ -80,6 +80,13 @@ def select_files(p, component):
 
 
 def source_name(ws, name):
+    from .palette import SOURCES
+
+    if name in SOURCES:
+        source = s.safe(ws.root, SOURCES[name])
+        if source.is_symlink() or not source.is_file():
+            raise ValueError(MANUAL)
+        return SOURCES[name]
     if name == VSCODE:
         return "scripts/vscode.json.tmpl"
     if name in (".config/zbs/Brewfile", ".config/zbs/extensions.txt"):
@@ -208,6 +215,26 @@ def extract(p, names, shared):
             ).encode()
             continue
         source = source_name(p.ws, name)
+        if shared and name == ".config/starship.toml":
+            # Apply only verified Boolean edits to the original, never copy local colors.
+            base = s.safe(p.ws.root, source)
+            if (
+                base.is_symlink()
+                or not portable(name, expected, actual)
+                or actual == expected
+            ):
+                raise ValueError(MANUAL)
+            original = base.read_bytes().split(b"\n")
+            lines = expected.split(b"\n")
+            if len(original) != len(lines):
+                raise ValueError(MANUAL)
+            for index, line in enumerate(actual.split(b"\n")):
+                if line != lines[index]:
+                    if original[index] != lines[index]:
+                        raise ValueError(MANUAL)
+                    original[index] = line
+            result[source] = b"\n".join(original)
+            continue
         if (
             source == CATALOG
             or source.endswith(".tmpl")

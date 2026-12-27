@@ -13,8 +13,22 @@ from contextlib import ExitStack, contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
+if __name__ == "__main__":
+    # Isolated chezmoi helper. Only import the trusted checkout's package.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from zbs import palette
+else:
+    from . import palette
+
 DIRECTORY = Path(".config/zbs/local")
-FILES = ("vscode.json", "git.config", "shell.zsh", "packages.txt", "extensions.txt")
+FILES = (
+    "vscode.json",
+    "git.config",
+    "shell.zsh",
+    "packages.txt",
+    "extensions.txt",
+    "theme.json",
+)
 
 
 @contextmanager
@@ -97,6 +111,12 @@ def digest(data):
     return "absent" if data is None else hashlib.sha256(data).hexdigest()
 
 
+def fingerprints(files):
+    # Keep journals created before theme support resumable when no palette is set.
+    names = FILES if files["theme.json"] is not None else FILES[:-1]
+    return tuple(digest(files[name]) for name in names)
+
+
 def project_settings(overrides, steps):
     """Translate old literal keys into the new object structure in memory only."""
     for step in steps:
@@ -125,6 +145,15 @@ def project_settings(overrides, steps):
                 raise ValueError("Conflicting personal keys. Review vscode.json.")
             target[path[-1]] = overrides.pop(key)
     return overrides
+
+
+def theme_settings(data):
+    try:
+        return palette.validate(settings(data))
+    except ValueError:
+        raise ValueError(
+            "Invalid theme.json. Check palette names and application keys."
+        ) from None
 
 
 def render_settings(home, shared):
@@ -175,6 +204,7 @@ class Local:
     vscode: bytes | None
     packages: tuple[tuple[str, str], ...]
     extensions: tuple[str, ...]
+    theme: bytes | None
 
     @classmethod
     def load(cls, home):
@@ -193,6 +223,7 @@ class Local:
             except ValueError:
                 raise ValueError(f"Expected UTF-8 text in {name}.") from None
         settings(files["vscode.json"])
+        theme_settings(files["theme.json"])
         if "git.config" in texts:
             syntax(
                 "git.config",
@@ -212,15 +243,16 @@ class Local:
             r"([A-Za-z0-9][A-Za-z0-9_-]*\.[A-Za-z0-9][A-Za-z0-9_-]*)",
         )
         return cls(
-            tuple(digest(files[name]) for name in FILES),
+            fingerprints(files),
             files["vscode.json"],
             tuple(dict.fromkeys((kind, name) for kind, name in packages)),
             tuple(dict.fromkeys(ext.lower() for (ext,) in extensions)),
+            files["theme.json"],
         )
 
     def verify(self, home):
         try:
-            current = tuple(map(digest, inputs(home).values()))
+            current = fingerprints(inputs(home))
         except (ValueError, OSError):
             current = ()
         if current != self.fingerprints:
@@ -231,10 +263,17 @@ class Local:
 
 if __name__ == "__main__":
     try:
-        sys.stdout.buffer.write(
-            render_settings(Path(sys.argv[1]), sys.argv[2]).encode("utf-8")
+        home = Path(sys.argv[1])
+        app = sys.argv[3] if len(sys.argv) > 3 else "vscode"
+        theme = inputs(home, ("theme.json",))["theme.json"]
+        if os.getenv("ZBS_EXPECTED_THEME", digest(theme)) != digest(theme):
+            raise ValueError("Theme changed after preview.")
+        shared = palette.render(
+            app, theme_settings(theme).get(app, "mocha"), sys.argv[2]
         )
+        rendered = render_settings(home, shared) if app == "vscode" else shared
+        sys.stdout.buffer.write(rendered.encode("utf-8"))
     except (OSError, ValueError, RecursionError, AttributeError, KeyError, TypeError):
         sys.exit(
-            "Cannot render VS Code settings. Check ~/.config/zbs/local/vscode.json and preview again."
+            "Cannot render settings. Check theme.json and vscode.json in ~/.config/zbs/local."
         )
