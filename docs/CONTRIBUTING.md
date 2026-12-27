@@ -189,7 +189,6 @@ The shell function normally uses the active source. For discovery, see
 
 The manual [installation workflow](../.github/workflows/installation-arm64.yml)
 runs only on a GitHub-hosted Mac with Apple silicon.
-zbs uses [Homebrew](https://docs.brew.sh/Support-Tiers#tier-3), which no longer supports Intel Macs.
 
 1. Open **Actions → zbs installation (Apple silicon) → Run workflow**.
 2. Select a trusted branch or tag and select **Run workflow**.

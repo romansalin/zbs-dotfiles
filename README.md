@@ -33,9 +33,6 @@ before you select **Install**. Afterwards, select **Mocha** in iTerm2,
 open a new tab and run `zbs doctor`. Use `zbs` for the menu and `zbs setup`
 to change components.
 
-> Use Apple silicon for a full installation. zbs uses
-> [Homebrew](https://docs.brew.sh/Support-Tiers#tier-3), which no longer supports Intel Macs.
-
 ## Keep your setup working
 
 - 🔎 **Review an edit.** Run `zbs status` and `zbs diff`. Use [`zbs sync`](docs/configuration.md#review-changes) to keep a change on this Mac or share a portable edit.
