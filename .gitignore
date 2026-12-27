@@ -17,9 +17,9 @@
 *dot_local/*share/*atuin/
 *dot_atuin/
 .atuin/
-.local/share/atuin/
+**/.local/share/atuin/
 # Only the reviewed settings template belongs in the VS Code profile.
-*Library/*Application Support/*Code/*
+**/*Library/*Application Support/*Code/*
 !private_Library/Application Support/private_Code/User/
 private_Library/Application Support/private_Code/User/*
 !private_Library/Application Support/private_Code/User/settings.json.tmpl
@@ -31,7 +31,7 @@ private_Library/Application Support/private_Code/User/*
 *dot_config/*mac-setup/*backup/
 *dot_config/*zbs/*components
 *dot_local/*state/*zbs/
-.local/state/zbs/
+**/.local/state/zbs/
 # The history scan also checks the three published paths of the previous skill.
 *dot_codex/
 private_dot_agents/
@@ -66,4 +66,26 @@ dist/
 build/
 *.egg-info/
 *dot_config/*zbs/*local/
-.config/zbs/local/
+**/.config/zbs/local/
+# Private files copied under their original names, including in nested imports.
+.gitconfig
+.git-credentials
+.netrc
+.zsh_history*
+.bash_history*
+.zsh_sessions/
+.viminfo*
+.ssh/
+.gnupg/
+.aws/
+**/.config/gh/
+**/.config/zbs/components
+**/.config/git/config
+.codex/
+.claude/
+.claude.json*
+.agents/
+.ollama/
+*dot_ollama/
+**/.cache/huggingface/
+*dot_cache/*huggingface/
