@@ -38,6 +38,7 @@ COMMANDS = {
     "apply": "Preview changes and ask for confirmation before installation",
     "local": "Create the personal settings directory if needed and print its path",
     "extensions": "Preview missing VS Code extensions and confirm installation",
+    "cleanup": "Review developer caches and old backups",
     "backups": "List local backups",
     "restore": "Preview and restore a backup",
     "undo": "Undo the last completed file operation",
@@ -113,6 +114,22 @@ def parser() -> argparse.ArgumentParser:
         if name == "diff":
             cmd.add_argument(
                 "--private", action="store_true", help="Show private file contents"
+            )
+        if name == "cleanup":
+            cmd.add_argument(
+                "--scan",
+                action="store_true",
+                help="Only list candidates and estimated sizes",
+            )
+            cmd.add_argument(
+                "--projects",
+                action="store_true",
+                help="Include locked node_modules trees under ~/Developer",
+            )
+            cmd.add_argument(
+                "--docker",
+                action="store_true",
+                help="Include dangling images on the active local Docker engine",
             )
         if name == "restore":
             cmd.add_argument("id", metavar="ID", nargs="?")
@@ -208,6 +225,7 @@ def menu_command() -> list[str]:
             ("Diff", "Compare settings", "diff"),
             ("Sync", "Review and apply changes", "sync"),
             ("Edit", "Open settings", "edit"),
+            ("Cleanup", "Review caches and old backups", "cleanup"),
         ],
         "Security": [
             ("Offline", "Scan zbs files and history", "audit --secrets"),
@@ -267,6 +285,10 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
     if action == "status":
         configuration.status(ws, args.json)
         return 0
+    if action == "cleanup":
+        from .cleanup import run as cleanup
+
+        return cleanup(ws, args)
     if action == "diff":
         with configuration.plan(ws) as current:
             configuration.diff(current, args.component, args.private)

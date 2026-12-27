@@ -39,6 +39,7 @@ _zbs() {
   if (( CURRENT == start )); then
     actions=(
       'menu:Open the main menu' 'keys:Open the cheatsheet' 'insights:Find shortcut suggestions'
+      'cleanup:Review caches and old backups'
       'status:Show local settings' 'diff:Preview differences' 'sync:Synchronize settings'
       'edit:Edit configuration' 'local:Create and print the personal settings path'
       'onboard:Discover tools' 'setup:Choose components' 'plan:Preview installation'
@@ -90,6 +91,7 @@ _zbs() {
     update) options=(--check --diff --channel --rollback) ;;
     insights) options=(--days --compare --json) ;;
     audit) options=(--json --secrets) ;;
+    cleanup) options=(--scan --projects --docker) ;;
     onboard) options=(--scan) ;;
     status) options=(--json) ;;
     backups) options=(--verify) ;;

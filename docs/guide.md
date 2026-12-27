@@ -41,6 +41,35 @@ For a shorter period, enter `zbs insights --days 7`.
 Use `zbs insights --days 7 --compare` to compare this week with the previous
 seven days. This reads 14 days of local history.
 
+## Review disk usage
+
+Enter `zbs cleanup --scan` for a read-only estimate. The default scan
+looks at Homebrew downloads, npm, pip, uv, Cargo, Xcode DerivedData and
+old verified zbs backups in standard locations. Custom cache paths are
+outside this scan. Hard-linked files and symlink targets do not count.
+
+- Add `--projects` to include node_modules in projects with package.json
+  and a lockfile up to six levels below ~/Developer. Check for local edits
+  and stop build tools before moving dependencies.
+- Add `--docker` to query dangling images on the active local Unix socket.
+  Images can share layers. Docker removal is permanent and needs separate
+  confirmation. zbs never forces removal or prunes volumes.
+
+Choose **Settings** then **Cleanup** or enter `zbs cleanup` in a terminal.
+Nothing starts selected. Press **Space** to toggle an item and **Enter**
+to review full paths. Cancel any confirmation to keep everything. Without
+a terminal, zbs only lists candidates.
+
+Close related apps. Selected directories move into a private zbs folder in
+`~/.Trash` with their relative paths preserved. Review the printed location
+before emptying Trash. To recover a folder, move it back to its original
+location after checking for newer files. An error stops the operation.
+Earlier moves remain in Trash.
+
+Backups must be over 30 days old. The three most recent, undo and rollback
+points and component originals stay protected. Resolve interrupted operations
+before cleanup. Use `zbs backups --verify` to inspect backup issues.
+
 ## Open a project
 
 1. For a personal project, enter `personal`. For a work project, enter `work`.
