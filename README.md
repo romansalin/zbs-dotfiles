@@ -1,93 +1,133 @@
 # zbs [![zbs checks](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml/badge.svg)](https://github.com/romansalin/zbs-dotfiles/actions/workflows/check.yml) [![MIT](https://img.shields.io/badge/license-MIT-cba6f7)](LICENSE)
 
-**macOS dotfiles for a new Mac or one you already use.**
-Start with Zsh, Starship and iTerm2. Add only the tools you need. zbs can
-find existing SDKs, keep your personal settings outside Git and show you
-which files it would replace.
+**macOS dotfiles for your terminal, editors and development tools.**
 
-[**Quick start**](#quick-start) · [**Interactive cheatsheet ↗**](https://romansalin.github.io/zbs-dotfiles/) · [User guide](docs/guide.md) · [Security](docs/security.md)
+Start with Zsh, Starship and iTerm2. Pick your [development stack](docs/stacks.md),
+preview file changes and keep personal settings on each Mac.
+
+[**Quick start**](#quick-start) · [Commands](#keep-your-setup-working) · [Themes](#themes) · [Recovery](#undo-and-recovery) · [Cheatsheet](https://romansalin.github.io/zbs-dotfiles/)
 
 ![The lt shortcut shows a project tree beside a Git diff from gd](docs/images/terminal.png)
 
 ## Quick start
 
 You need [Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation).
-Already using chezmoi? [Try a separate checkout](docs/install.md#test-a-different-copy-of-zbs)
-and keep your current source.
+If you already use chezmoi, [try a separate checkout](docs/install.md#test-a-different-copy-of-zbs)
+to keep your current source.
 
-For a new setup, clone into an empty source directory. Start with a local scan.
-It reads tool and installation metadata, skips shell history and makes no changes.
+**1. See what’s already installed.** Clone into an empty directory and scan
+for tools and SDKs. The scan skips shell history and changes no settings.
 
 ```sh
-git clone https://github.com/romansalin/zbs-dotfiles.git "$HOME/.local/share/chezmoi" &&
-  cd "$HOME/.local/share/chezmoi" &&
+repo=romansalin/zbs-dotfiles
+git clone \
+  "https://github.com/$repo" \
+  ~/.local/share/chezmoi &&
+  cd ~/.local/share/chezmoi &&
   ./install.sh onboard --scan
 ```
 
-- **Preview only.** Run `./install.sh --plan --select`. Press **Space** to toggle a component and **Enter** to see the plan. For an exact file comparison you need chezmoi.
-- **Keep existing settings.** Close VS Code. Run `./install.sh` and choose [**Discover my environment**](docs/onboarding.md). This path requires chezmoi. Choose which preferences to import. If you see **At risk**, [save your SDK startup commands](docs/stacks.md#keep-existing-sdks-available) first.
-- **Choose components manually.** Run `./install.sh` and select the manual option. If needed, approve a separate installation of chezmoi. Try [VS Code and Go](docs/install.md#choose-components) or [pick another stack](docs/stacks.md).
+**2. Preview without installing (optional).** In the same terminal, run the
+command below. Toggle components with <kbd>Space</kbd> and press <kbd>Enter</kbd>.
+The preview leaves your selection unsaved. For an exact file comparison,
+install chezmoi first.
 
-**Cancel is the default on the installation screen.** Review replacements
-before you select **Install**. Afterwards, select **Mocha** in iTerm2,
+```sh
+./install.sh --plan --select
+```
+
+**3. Install when ready.** Close VS Code and run `./install.sh`.
+Choose [Discover my environment](docs/onboarding.md) to import selected preferences
+with chezmoi, or [choose components manually](docs/install.md#choose-components).
+If you see **At risk**, [save your SDK settings](docs/stacks.md#keep-existing-sdks-available)
+first. Review the replacements. **Cancel** is the default.
+
+**4. Check your setup.** In iTerm2, select **Profiles → Mocha**,
 open a new tab and run `zbs doctor`. Use `zbs` for the menu and `zbs setup`
 to change components.
 
 ## Keep your setup working
 
-- 🔎 **Review an edit.** Run `zbs status` and `zbs diff`. Use [`zbs sync`](docs/configuration.md#review-changes) to keep a change on this Mac or share a portable edit.
-- **Measure startup.** [`zbs bench`](docs/guide.md#measure-startup) compares login shell and CLI timings with the last run.
-- 🏠 **Keep different settings on each Mac.** Use [personal overrides](docs/configuration.md#local-settings) for Zsh, Git, VS Code, Homebrew packages and extensions. No fork required.
-- 🛟 **Review an update.** [Check stable or main](docs/maintenance.md#update-the-configuration) with `zbs update --check`. Use `zbs update --rollback` for the latest update or [restore a file backup](docs/install.md#restore-a-backup). Installed software stays in place.
-- **Review disk usage.** [`zbs cleanup --scan`](docs/guide.md#review-disk-usage) estimates cache and old backup sizes without removing files.
-- **Check for secrets.** Select the security tools and use `zbs audit --secrets` to scan zbs files and Git history offline.
-- **Find useful shortcuts.** [`zbs insights`](docs/insights.md) checks local Atuin history on request and suggests up to three verified shortcuts. Add `--compare` to compare shortcut use with the preceding period. The [shared Codex and Claude Code skill](#coding-assistants) can help you use them.
+| What you want to do | Run |
+| :--- | :--- |
+| [Compare files on this Mac with your dotfiles](docs/configuration.md#review-changes) | `zbs diff` |
+| [Save VS Code edits as personal settings](docs/configuration.md#save-an-edit-from-vs-code) | `zbs sync vscode` |
+| [Measure Zsh startup and compare with the last run](docs/guide.md#measure-startup) | `zbs bench` |
+| [Compare two weeks of shortcut use in local Atuin history](docs/insights.md#compare-shortcut-use) | `zbs insights --days 7 --compare` |
+| [Check cache and old backup sizes without deleting files](docs/guide.md#review-disk-usage) | `zbs cleanup --scan` |
+| [Scan the checkout and Git history for secrets offline](docs/security.md) | `zbs audit --secrets` |
+| [Preview a configuration update](docs/maintenance.md#update-the-configuration) | `zbs update --check` |
 
-Use [`zbs theme`](docs/guide.md#choose-colors) to preview matching colors for
-iTerm2, Starship, Neovim, VS Code and the zbs menu on this Mac.
+## Themes
+
+![Catppuccin palettes from dark to light, Mocha, Macchiato, Frappé and Latte](docs/images/palettes.svg)
+
+Run [`zbs theme`](docs/guide.md#choose-colors) to choose a Catppuccin palette
+for iTerm2, Starship, Neovim, VS Code and the zbs menu. Use <kbd>Space</kbd>
+to exclude an app. Your choice stays on this Mac.
+
+Close VS Code before applying a theme. Reopen the affected apps and terminal
+tabs afterwards. The iTerm2 profile keeps the name **Mocha**.
+
+Try the light palette without changing any files.
+
+```sh
+zbs theme latte --preview
+```
+
+## Undo and recovery
+
+Run `zbs status` to see the last backup and any interrupted operation.
+
+- **Undo the last completed zbs file operation** with `zbs undo` or [restore an older backup](docs/install.md#restore-a-backup).
+- **Resume or roll back a pending file operation** with [`zbs recover`](docs/install.md#if-a-restore-stops).
+- **Return to the previous revision and settings** with [`zbs update --rollback`](docs/maintenance.md#if-the-update-stops).
+
+Restoring files leaves installed software in place.
 
 ## Everyday shortcuts
 
-| I want to… | Try |
-| --- | --- |
-| Complete a zbs command | Type `zbs ` and press **Tab**. Use **Shift+Tab** to cycle back |
-| Edit a long command | **Ctrl+X** then **Ctrl+E** to open your editor |
-| [Move the cursor in iTerm2 Mocha](docs/guide.md#edit-a-command) | **⌥← / ⌥→** by word or path segment, **⌘← / ⌘→** to either end |
-| Cut text in iTerm2 Mocha | **⌥Backspace** for the previous word, **⌘Backspace** for the whole line, **Ctrl+Y** to paste it back |
-| Recall a command by its first few letters | Type `git ch`, then press **↑** or **↓** to browse matching commands |
-| Run another command without losing what I typed | Press **Esc** then **Q** to set the line aside until the next prompt |
-| Copy the current directory path on macOS | `pwd \| pbcopy` |
-| Reopen a project | `zi` to find the directory, then `code .` or `nvim .` |
-| Find a commit by message | `glog` to search and preview patches |
-| Stage two files and check the diff | `gadd` → **Tab** to mark each file → **Enter** → `gds` |
-| Keep a setting on this Mac | `zbs local` to create your settings directory and print its path |
-
-[Open the cheatsheet](https://romansalin.github.io/zbs-dotfiles/) or run
-`zbs keys` offline. Press **/**, type a word like `staged` and click a command to copy it.
+Open the [interactive cheatsheet](https://romansalin.github.io/zbs-dotfiles/)
+or run `zbs keys` offline. Press <kbd>/</kbd>, search for `staged` and
+click a command to copy it.
 
 [![Search results for staged in the interactive zbs cheatsheet](docs/images/commands.png)](https://romansalin.github.io/zbs-dotfiles/)
 
-## Coding assistants
+<details>
+<summary><strong>Five shortcuts to try in your terminal</strong></summary>
 
-Select `ai` to install a [shared skill](docs/configuration.md#coding-assistants) for your local projects.
+| Task | Shortcut |
+| --- | --- |
+| Complete a zbs command | Type `zbs ` and press <kbd>Tab</kbd> |
+| Edit a long command in your editor | <kbd>Ctrl</kbd> + <kbd>X</kbd>, then <kbd>Ctrl</kbd> + <kbd>E</kbd> |
+| Recall a matching command | Type `git ch` and press <kbd>↑</kbd> or <kbd>↓</kbd> |
+| Search commit messages and preview patches | `glog` |
+| Stage two files and review the diff | `gadd` → <kbd>Tab</kbd> on each file → <kbd>Enter</kbd> → `gds` |
+
+[More editing shortcuts](docs/guide.md#edit-a-command) · [Git guide](docs/git.md)
+
+</details>
+
+<details>
+<summary><strong>Use zbs with Codex or Claude Code</strong></summary>
+
+Select the `ai` component to install the [shared skill](docs/configuration.md#coding-assistants).
 Start a question with `$zbs-dotfiles` in Codex or `/zbs-dotfiles` in Claude Code.
 
 > I fixed a bug and added debug logging in the same file. How do I stage just the fix?
 
-The skill checks your Git aliases before suggesting `gap` to pick changes and `gds` to review them.
+The skill checks your aliases before suggesting `gap` to select changes
+and `gds` to review them.
 
 > Which shortcuts could have saved me the most typing over the last 30 days?
 
-The [workflow report](docs/insights.md#ask-an-assistant) gives the assistant counts and known command patterns. It leaves out arguments, paths and raw history.
+The [workflow report](docs/insights.md#ask-an-assistant) shares command patterns
+and counts with the assistant. It omits arguments, paths and raw history.
 
-> I changed a VS Code setting. Why is my dotfiles repo still clean?
-
-Use `zbs sync vscode` to save changed keys on this Mac. The assistant can help you review the result with `zbs diff vscode`.
-
-## Etymology
-
-**zbs** stands for **Zsh, Brew, Starship**. In Russian slang, **zbs** is short for *заебись* (*zayebis’*), meaning “very good.”
+</details>
 
 ---
 
-[Installation](docs/install.md) · [Git guide](docs/git.md) · [Updates](docs/maintenance.md) · [Roadmap](ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Release notes](docs/release.md) · [MIT License](LICENSE)
+**zbs** stands for **Zsh, Brew, Starship**. In Russian slang, **zbs** is short for *заебись* (*zayebis’*), meaning “very good.”
+
+[User guide](docs/guide.md) · [Personal settings](docs/configuration.md#local-settings) · [Security](docs/security.md) · [Roadmap](ROADMAP.md) · [Contributing](docs/CONTRIBUTING.md) · [Release notes](docs/release.md) · [MIT License](LICENSE)

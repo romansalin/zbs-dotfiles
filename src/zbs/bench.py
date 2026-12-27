@@ -54,6 +54,22 @@ precmd_functions+=(_zbs_attach)
 """
 
 
+def _reap_shell(proc):
+    if proc.poll() is not None:
+        return
+    try:
+        os.killpg(proc.pid, signal.SIGKILL)
+    except (ProcessLookupError, PermissionError):
+        # macOS can report EPERM while the last process in a group exits.
+        # Reap it before falling back to signalling the child directly.
+        try:
+            proc.wait(timeout=0.5)
+            return
+        except subprocess.TimeoutExpired:
+            proc.kill()
+    proc.wait(timeout=1)
+
+
 def shell(home, timeout=15):
     with tempfile.TemporaryDirectory(prefix="zbs-bench-") as tmp:
         with ExitStack() as owned, ExitStack() as child_fds:
@@ -110,10 +126,7 @@ def shell(home, timeout=15):
                 if b"ready\n" in data:
                     with suppress(subprocess.TimeoutExpired):
                         proc.wait(timeout=0.5)
-                if proc.poll() is None:
-                    with suppress(ProcessLookupError):
-                        os.killpg(proc.pid, signal.SIGKILL)
-                proc.wait()
+                _reap_shell(proc)
     values = {"ready": elapsed}
     for line in data.splitlines():
         parts = line.decode("ascii", "ignore").split()

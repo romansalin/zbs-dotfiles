@@ -2,6 +2,7 @@
 
 import os
 import shutil
+from unittest.mock import Mock
 
 import pytest
 
@@ -54,6 +55,28 @@ def test_incomplete_startup_never_replaces_baseline(ws):
     with pytest.raises(ValueError, match="exited"):
         bench.shell(ws.home, timeout=3)
     assert not (ws.home / bench.STATE).exists()
+
+
+def test_early_exit_during_group_cleanup(ws, monkeypatch):
+    (ws.home / ".zshrc").write_text("exit 1\n")
+    kill_group = Mock(side_effect=PermissionError)
+    monkeypatch.setattr(os, "killpg", kill_group)
+    # Model a shell which closes its timing pipe just before poll sees exit.
+    monkeypatch.setattr(bench.subprocess.Popen, "poll", lambda self: None)
+    with pytest.raises(ValueError, match="exited"):
+        bench.shell(ws.home, timeout=3)
+    kill_group.assert_called_once()
+
+
+def test_group_cleanup_falls_back_to_live_child(monkeypatch):
+    proc = Mock(pid=123)
+    proc.poll.return_value = None
+    proc.wait.side_effect = [bench.subprocess.TimeoutExpired("zsh", 0.5), 0]
+    monkeypatch.setattr(os, "killpg", Mock(side_effect=PermissionError))
+    bench._reap_shell(proc)
+    proc.kill.assert_called_once_with()
+    assert proc.wait.call_count == 2
+    proc.wait.assert_called_with(timeout=1)
 
 
 def test_no_prompt_timeout(ws):

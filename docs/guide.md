@@ -281,6 +281,10 @@ In LazyVim, first press **Esc**. Then press the keys in sequence.
 | `zbs` | Open the [main menu](#main-menu). |
 | `zbs --version` | Show the CLI version. |
 | `zbs insights` | [Find shortcuts and repeated workflows](insights.md). |
+| `zbs insights --days 7 --compare` | [Compare shortcut use](insights.md#compare-shortcut-use) over two consecutive weeks. |
+| `zbs bench` | [Measure Zsh and CLI startup](#measure-startup) and compare with the previous run. |
+| `zbs cleanup --scan` | [Estimate disk usage](#review-disk-usage) without removing files. |
+| `zbs theme` | [Preview colors](#choose-colors) and choose which apps to include. |
 | `zbs status` | Show file changes, personal settings, missing software and recovery status. |
 | `zbs diff shell` | Compare the shell files with the expected settings. |
 | `zbs sync` | Select the files and the direction for each operation. |

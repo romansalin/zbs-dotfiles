@@ -1,48 +1,41 @@
-# zbs v0.4.0
+# zbs v0.5.0
 
-Type `git ch` and press **↑** to recall a matching command. Press **↓** for
-a newer match. On an empty line, the arrows browse the full Zsh history.
-**Ctrl R** still opens Atuin.
+Choose a color palette across your apps, measure shell startup, compare
+shortcut use and see how much space your development caches take up.
 
-## Edit commands in Zsh
+## Try the new commands
 
-- In iTerm2 Mocha, use **⌥←** and **⌥→** to move by word or path segment.
-  Use **⌘←** and **⌘→** to jump to the start or end of the line.
-- **⌥Backspace** cuts the previous word. **⌘Backspace** cuts the entire
-  line even when the cursor is in the middle. **Ctrl Y** pastes it back.
-- Press **Ctrl X** then **Ctrl E** to edit a long command in your editor.
-  Save and close the editor to return to the prompt.
-- Type `zbs` followed by a space and press **Tab** to complete commands.
-  Try it after `zbs sync` for components or `zbs update --` for options.
-  **Shift Tab** cycles backward through the choices.
+- [`zbs theme`](guide.md#choose-colors) previews Catppuccin Mocha, Macchiato,
+  Frappé and Latte. Choose which apps to include. The selection stays on
+  this Mac. Use `zbs theme latte --preview` to see the plan without writing files.
+- [`zbs bench`](guide.md#measure-startup) times the first Zsh input and CLI
+  startup, then compares medians with your last run. Each sample runs your
+  shell startup files. Add `--no-save` to keep your previous baseline.
+- [`zbs insights --days 7 --compare`](insights.md#compare-shortcut-use)
+  compares two weeks of local Atuin history. Repeated workflows now show
+  active days and typical gaps between commands.
+- [`zbs cleanup --scan`](guide.md#review-disk-usage) estimates cache and
+  old backup sizes without deleting anything. Run `zbs cleanup` to choose
+  folders to move to Trash. Docker image removal is optional, separate
+  and permanent.
 
-See the [Zsh guide](guide.md#edit-a-command) for keyboard alternatives.
+## Recovery and privacy
 
-## Find shortcuts
+zbs rechecks recovery plans after confirmation and stops if inputs changed.
+After you undo a file operation, you can roll back the update when the
+files and settings match the updated state again. The publication checks
+also cover private local settings and additional shell history paths.
 
-Open `zbs keys` and select **Terminal** for editing, history, processes and
-navigation. Select **macOS** for Finder and clipboard commands. Copy shell
-pipelines such as `git diff | pbcopy` with one click.
+## Upgrade from v0.4.0
 
-## Upgrade from v0.3.0
+1. Close VS Code. From your zbs checkout, run `zbs update --check --channel stable`.
+2. Run `zbs update --channel stable`. Review the revision and file changes
+   before confirming. The update keeps Mocha as the default palette.
+3. Open a new terminal tab and run `zbs doctor`. For a different palette,
+   open **Settings → Appearance**. The iTerm2 profile name stays **Mocha**.
 
-1. Run `zbs update --channel stable`. Review the revision and the file plan
-   before approving the update. No new packages are required.
-2. Review the new `~/.config/zsh/interactive.zsh` module and the matching
-   `~/.zshrc` change together. Keep personal overrides in
-   `~/.config/zbs/local/shell.zsh`.
-3. Select the Mocha profile in iTerm2 and open a new tab. Run `zbs doctor`.
+For older installations, check the [upgrade guide](maintenance.md).
+See [update recovery](maintenance.md#if-the-update-stops) to restore the
+previous revision and settings.
 
-Mocha now defines its own keyboard map. It replaces the map inherited
-from Default and sends these keystrokes to all terminal applications.
-Review any custom bindings before updating.
-
-For v0.1.0 or v0.2.0, follow the [first transition procedure](maintenance.md#first-transition-to-the-new-updater).
-
-## For contributors
-
-Automatic checks run a shorter test suite on Apple silicon and Intel.
-Use **Actions → zbs checks → Run workflow** for the full suite.
-See the [testing guide](CONTRIBUTING.md#test-the-repository).
-
-[Previous release](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.3.0)
+[Previous release](https://github.com/romansalin/zbs-dotfiles/releases/tag/v0.4.0)
