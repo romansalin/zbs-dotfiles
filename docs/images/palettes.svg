@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="832" height="112" viewBox="0 0 832 112" role="img" aria-labelledby="palettes">
+  <title id="palettes">Catppuccin colors in zbs</title>
+  <g font-family="system-ui, sans-serif" font-size="26" font-weight="600">
+    <g transform="translate(0 0)">
+      <rect width="202" height="112" rx="14" fill="#1e1e2e"/>
+      <text x="20" y="45" fill="#cdd6f4">Mocha</text>
+      <circle cx="31" cy="80" r="11" fill="#cba6f7"/>
+      <circle cx="59" cy="80" r="11" fill="#89b4fa"/>
+      <circle cx="87" cy="80" r="11" fill="#94e2d5"/>
+      <circle cx="115" cy="80" r="11" fill="#a6e3a1"/>
+      <circle cx="143" cy="80" r="11" fill="#fab387"/>
+      <circle cx="171" cy="80" r="11" fill="#f38ba8"/>
+    </g>
+    <g transform="translate(210 0)">
+      <rect width="202" height="112" rx="14" fill="#24273a"/>
+      <text x="20" y="45" fill="#cad3f5">Macchiato</text>
+      <circle cx="31" cy="80" r="11" fill="#c6a0f6"/>
+      <circle cx="59" cy="80" r="11" fill="#8aadf4"/>
+      <circle cx="87" cy="80" r="11" fill="#8bd5ca"/>
+      <circle cx="115" cy="80" r="11" fill="#a6da95"/>
+      <circle cx="143" cy="80" r="11" fill="#f5a97f"/>
+      <circle cx="171" cy="80" r="11" fill="#ed8796"/>
+    </g>
+    <g transform="translate(420 0)">
+      <rect width="202" height="112" rx="14" fill="#303446"/>
+      <text x="20" y="45" fill="#c6d0f5">Frappé</text>
+      <circle cx="31" cy="80" r="11" fill="#ca9ee6"/>
+      <circle cx="59" cy="80" r="11" fill="#8caaee"/>
+      <circle cx="87" cy="80" r="11" fill="#81c8be"/>
+      <circle cx="115" cy="80" r="11" fill="#a6d189"/>
+      <circle cx="143" cy="80" r="11" fill="#ef9f76"/>
+      <circle cx="171" cy="80" r="11" fill="#e78284"/>
+    </g>
+    <g transform="translate(630 0)">
+      <rect width="202" height="112" rx="14" fill="#eff1f5"/>
+      <text x="20" y="45" fill="#4c4f69">Latte</text>
+      <circle cx="31" cy="80" r="11" fill="#8839ef"/>
+      <circle cx="59" cy="80" r="11" fill="#1e66f5"/>
+      <circle cx="87" cy="80" r="11" fill="#179299"/>
+      <circle cx="115" cy="80" r="11" fill="#40a02b"/>
+      <circle cx="143" cy="80" r="11" fill="#fe640b"/>
+      <circle cx="171" cy="80" r="11" fill="#d20f39"/>
+    </g>
+  </g>
+</svg>
