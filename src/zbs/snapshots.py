@@ -85,7 +85,10 @@ def last(home):
     path = safe(home, LAST)
     if not path.exists() and not path.is_symlink():
         return {}
-    data = read_json(path)
+    return validate_record(read_json(path))
+
+
+def validate_record(data):
     if not isinstance(data.get("applied", {}), dict):
         raise ValueError("Invalid applied file record.")
     if not isinstance(data.get("origins"), dict) or not isinstance(
@@ -211,7 +214,7 @@ def preview(home, folder, before, after, detail=False):
             for line in difflib.unified_diff(
                 lines(home, old), lines(folder, new), "current", "proposed", lineterm=""
             ):
-                print(line)
+                print(terminal.printable(line))
     return changes
 
 
@@ -252,7 +255,7 @@ def describe(folder):
             count = sum(value is not None for value in data["files"].values())
             if reason.startswith("before update "):
                 reason = reason[:26]
-            reason = "".join(c if c.isprintable() else "?" for c in reason)
+            reason = terminal.printable(reason)
             if len(reason) > 64:
                 reason = reason[:63] + "…"
         else:

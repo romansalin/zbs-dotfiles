@@ -27,6 +27,21 @@ The exit status is 0. All fields in this table are required.
 | `potential_characters_saved` | Sum for the first three verified shortcuts. Excludes new aliases. |
 | `empty_reason` | Null if there are results. Otherwise `empty`, `unknown`, `rare`, `adopted`, `conflict`, `unavailable` or `no_match`. |
 
+### Additional fields
+
+Version 1 keeps the existing workflow objects. `workflow_details` uses the
+same order and includes `steps`, `active_days` (UTC completion-step dates),
+`median_gap_seconds` (lower median of whole-second gaps), `estimated_gap`
+(any start-time fallback), `confidence` (count divided by prefix count)
+and `lift` (confidence divided by the final step's share of recognized commands).
+
+Only `--compare` adds `comparison`. It contains `previous_commands`,
+`previous_recognized` and `adoption`. Each adoption row contains `command`,
+`aliases`, `uses`, `total`, `previous_uses`, `previous_total`, `rare` and
+`estimated_characters_saved`. At least one period must have five matches.
+The two windows have equal length. The boundary belongs to the current window.
+The comparison never changes the top-level totals.
+
 ### Shortcut and alias objects
 
 | Field | Meaning |

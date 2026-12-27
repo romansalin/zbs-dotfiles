@@ -86,7 +86,7 @@ def report(results, offline, as_json):
             status = terminal.paint(f"{item.status:<10}", COLORS[item.status])
             print(f"  {status}  {item.name:<19}  {item.summary}")
             for line in item.details:
-                print("      " + "".join(c if c.isprintable() else "?" for c in line))
+                print("      " + terminal.printable(line))
         print(
             "\n  "
             + " · ".join(f"{count} {k.lower()}" for k, count in counts.items() if count)

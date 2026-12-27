@@ -9,7 +9,7 @@ from pathlib import Path
 from . import recovery, terminal, transaction, wizard
 from . import snapshots as s
 from .components import extensions, packages
-from .configuration import difference, override_counts, plan, printable, version
+from .configuration import difference, override_counts, plan, version
 from .installer import apply_files, check_git_config, source_check
 from .migrations import Migration, classify
 from .revisions import (
@@ -36,7 +36,7 @@ def source_preview(current, checkout, tip, label, detail):
     head = checkout.head
     terminal.title("Update available")
     print(
-        printable(
+        terminal.printable(
             f"  {metadata(ws, head) or head[:12]} → {metadata(ws, tip) or tip[:12]} ({label})"
         )
     )
@@ -51,9 +51,9 @@ def source_preview(current, checkout, tip, label, detail):
     removed = ws.components.keys() - catalog.keys()
     terminal.row("Components", f"{len(added)} new · {len(removed)} removed")
     for key in sorted(added):
-        print(printable(f"  + {key} · {catalog[key]['label']}"))
+        print(terminal.printable(f"  + {key} · {catalog[key]['label']}"))
     for key in sorted(removed):
-        print(printable(f"  - {key}"))
+        print(terminal.printable(f"  - {key}"))
     incoming = set(paths(ws, tip))
     terminal.row(
         "Managed paths",
@@ -81,7 +81,7 @@ def source_preview(current, checkout, tip, label, detail):
         ),
     ):
         for line in text.splitlines():
-            print(printable(line))
+            print(terminal.printable(line))
 
 
 def dependencies(p):

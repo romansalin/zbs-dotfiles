@@ -232,6 +232,20 @@ def test_require_valid_gitleaks_report(monkeypatch, data):
 def test_merge_only_secret_and_session_paths(mac):
     cmd, _, repo, _ = mac
     private = [
+        "copied/.local/share/atuin/history.db",
+        "copied/.local/state/zbs/backups/abc",
+        "copied/.config/zbs/local/shell.zsh",
+        "copied/.config/zbs/components",
+        "copied/Library/Application Support/Code/User/History/id/entry",
+        ".gitconfig",
+        ".zsh_history",
+        ".ssh/id_ed25519",
+        ".config/gh/hosts.yml",
+        ".codex/auth.json",
+        ".claude/projects/local/transcript.jsonl",
+        ".aws/credentials",
+        ".cache/huggingface/hub/model.bin",
+        "private_dot_cache/private_huggingface/hub/model.bin",
         "dot_local/share/atuin/history.db",
         ".local/share/atuin/history.db",
         ".atuin/data/history.db",

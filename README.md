@@ -33,10 +33,6 @@ before you select **Install**. Afterwards, select **Mocha** in iTerm2,
 open a new tab and run `zbs doctor`. Use `zbs` for the menu and `zbs setup`
 to change components.
 
-> Use Apple silicon for a full installation. CI tests the CLI on both Apple
-> silicon and Intel. [Homebrew packages on Intel](docs/install.md#before-installation)
-> can require a source build or fail to install.
-
 ## Keep your setup working
 
 - 🔎 **Review an edit.** Run `zbs status` and `zbs diff`. Use [`zbs sync`](docs/configuration.md#review-changes) to keep a change on this Mac or share a portable edit.
@@ -44,7 +40,7 @@ to change components.
 - 🏠 **Keep different settings on each Mac.** Use [personal overrides](docs/configuration.md#local-settings) for Zsh, Git, VS Code, Homebrew packages and extensions. No fork required.
 - 🛟 **Review an update.** [Check stable or main](docs/maintenance.md#update-the-configuration) with `zbs update --check`. Use `zbs update --rollback` for the latest update or [restore a file backup](docs/install.md#restore-a-backup). Installed software stays in place.
 - **Check for secrets.** Select the security tools and use `zbs audit --secrets` to scan zbs files and Git history offline.
-- **Find useful shortcuts.** [`zbs insights`](docs/insights.md) checks local Atuin history on request and suggests up to three verified shortcuts. The [shared Codex and Claude Code skill](#coding-assistants) can help you use them.
+- **Find useful shortcuts.** [`zbs insights`](docs/insights.md) checks local Atuin history on request and suggests up to three verified shortcuts. Add `--compare` to compare shortcut use with the preceding period. The [shared Codex and Claude Code skill](#coding-assistants) can help you use them.
 
 ## Everyday shortcuts
 

@@ -88,7 +88,7 @@ _zbs() {
     extensions) options=(--components --select) ;;
     setup) options=(--diff --restore-removed) ;;
     update) options=(--check --diff --channel --rollback) ;;
-    insights) options=(--days --json) ;;
+    insights) options=(--days --compare --json) ;;
     audit) options=(--json --secrets) ;;
     onboard) options=(--scan) ;;
     status) options=(--json) ;;
