@@ -40,7 +40,7 @@ def allowed_paths(ws):
         s.PROFILE,
         *(
             str(DIRECTORY / name)
-            for name in ("vscode.json", "packages.txt", "extensions.txt")
+            for name in ("vscode.json", "packages.txt", "extensions.txt", "theme.json")
         ),
     ]
 

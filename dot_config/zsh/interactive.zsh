@@ -42,6 +42,7 @@ _zbs() {
       'cleanup:Review caches and old backups'
       'status:Show local settings' 'diff:Preview differences' 'sync:Synchronize settings'
       'edit:Edit configuration' 'local:Create and print the personal settings path'
+      'theme:Choose application colors'
       'onboard:Discover tools' 'setup:Choose components' 'plan:Preview installation'
       'apply:Install selected components' 'extensions:Install VS Code extensions'
       'backups:List backups' 'restore:Restore a backup' 'undo:Undo the last operation'
@@ -57,6 +58,7 @@ _zbs() {
     return
   fi
   case $words[CURRENT-1] in
+    --exclude) compadd -- iterm starship nvim vscode zbs; return ;;
     --channel) compadd -- stable main; return ;;
     --components)
       [[ $PREFIX == all,* ]] && return 1
@@ -85,6 +87,12 @@ _zbs() {
         return
       fi
       [[ $action == diff ]] && options+=(--private) ;;
+    theme)
+      if [[ $PREFIX != -* && CURRENT -eq start+1 ]]; then
+        compadd -- mocha macchiato frappe latte
+        return
+      fi
+      options=(--preview --exclude) ;;
     plan|apply) options=(--components --select --diff --restore-removed) ;;
     extensions) options=(--components --select) ;;
     setup) options=(--diff --restore-removed) ;;

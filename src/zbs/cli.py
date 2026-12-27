@@ -31,6 +31,7 @@ COMMANDS = {
     "status": "Show selected files, personal settings and missing software",
     "diff": "Compare rendered settings with files on this Mac",
     "sync": "Review and synchronize selected changes",
+    "theme": "Preview and choose application colors on this Mac",
     "edit": "Edit personal or shared settings",
     "onboard": "Discover tools and review personal preferences",
     "setup": "Choose components and preview installation",
@@ -106,6 +107,22 @@ def parser() -> argparse.ArgumentParser:
                 "--rollback",
                 action="store_true",
                 help="Restore the previous revision and settings",
+            )
+        if name == "theme":
+            from .palette import NAMES, TARGETS
+
+            cmd.add_argument("palette", nargs="?", choices=tuple(NAMES))
+            cmd.add_argument(
+                "--preview",
+                action="store_true",
+                help="Show colors and proposed changes only",
+            )
+            cmd.add_argument(
+                "--exclude",
+                action="append",
+                default=[],
+                choices=tuple(TARGETS),
+                help="Keep the current colors for this application",
             )
         if name == "status":
             cmd.add_argument("--json", action="store_true", help="Write a JSON report")
@@ -224,6 +241,7 @@ def menu_command() -> list[str]:
             ("Status", "Check configuration and software", "status"),
             ("Diff", "Compare settings", "diff"),
             ("Sync", "Review and apply changes", "sync"),
+            ("Appearance", "Choose application colors", "theme"),
             ("Edit", "Open settings", "edit"),
             ("Cleanup", "Review caches and old backups", "cleanup"),
         ],
@@ -300,6 +318,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         transaction.recover(ws, "rollback")
         return 0
     if action in (
+        "theme",
         "apply",
         "onboard",
         "recover",
@@ -320,6 +339,7 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
         recovery.finish(ws.home, allowed, args.mode)
         return 0
     if action in (
+        "theme",
         "apply",
         "onboard",
         "edit",
@@ -348,6 +368,10 @@ def dispatch(ws: Workspace, args: argparse.Namespace) -> int:
             return 0
     if action in ("apply", "extensions"):
         require_installation_host()
+    if action == "theme":
+        from .theme import run as theme
+
+        return theme(ws, args)
     if action == "doctor":
         return doctor(ws, args.deep)
     if action == "audit":
@@ -414,6 +438,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         args = cli.parse_args(argv)
     try:
+        if sys.stdout.isatty() and args.command not in ("check", "audit", "onboard"):
+            from .terminal import configure
+
+            configure(Path.home())
         if args.command in (None, "menu"):
             if not wizard.interactive():
                 cli.print_help()

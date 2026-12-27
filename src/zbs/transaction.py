@@ -6,7 +6,7 @@ import hashlib
 import json
 import re
 
-from . import recovery, wizard
+from . import local, recovery, wizard
 from . import snapshots as s
 from .configuration import UPDATE
 from .local import Local
@@ -117,6 +117,44 @@ def complete(home, op):
     print("Updated. Open a new terminal tab. Use zbs plan to check software.")
 
 
+def verify_restored_state(ws, op, record, live):
+    """An undo creates its own backup even when it restores the entire update."""
+    if op["phase"] not in ("complete", "rolling back") or live != op["after"]:
+        raise ValueError("A later operation changed the applied configuration.")
+    current = list(local.fingerprints(local.inputs(ws.home)))
+    if current != op["local"]:
+        changed = [
+            name
+            for i, name in enumerate(local.FILES)
+            if current[i : i + 1] != op["local"][i : i + 1]
+        ]
+        raise ValueError(
+            f"Personal settings changed in {', '.join(changed)}. "
+            "Review the changes before rollback."
+        )
+    if not isinstance(record.get("backup"), str) or "applied" not in record:
+        raise ValueError("Missing file operation metadata.")
+    # Deselecting a component may drop its baseline without touching its
+    # files. The entire live selection was already compared with the update.
+    applied = record["applied"]
+    missing = op["applied"].keys() - applied.keys()
+    if (
+        record["origins"] != op["origins"]
+        or not applied.items() <= op["applied"].items()
+        or missing.intersection(record["files"])
+    ):
+        raise ValueError("A later operation changed the applied configuration.")
+    backup = s.select(ws.home, record["backup"])
+    saved, _ = s.load(backup, recovery.allowed_paths(ws))
+    if saved.keys() != record["files"].keys():
+        raise ValueError("The latest file operation does not match its backup.")
+    for name, value in s.state(ws.home, saved).items():
+        if value != record["files"][name]:
+            raise ValueError(
+                f"Personal change detected in {name}. Save it separately before rollback."
+            )
+
+
 def verify(ws, op):
     home = ws.home
     checkout = Checkout.read(ws)
@@ -148,8 +186,10 @@ def verify(ws, op):
     if channel(home) not in (op["channel"], op["prior_channel"]):
         raise ValueError("The channel changed after this update.")
     metadata = s.last(home)
-    if metadata not in (op["previous"], completed_record(op)):
-        raise ValueError("A later operation changed the applied configuration.")
+    if metadata != completed_record(op) and not (
+        op["phase"] != "complete" and metadata == op["previous"]
+    ):
+        verify_restored_state(ws, op, metadata, live)
     if recovery.pending(home):
         journal = s.read_json(s.safe(home, s.PENDING + "/operation.json"))
         if journal.get("backup") != op["backup"] or journal.get("files") != after:
@@ -168,7 +208,7 @@ def verify(ws, op):
     ):
         index = old if checkout.head == new else new
     checkout.check(index)
-    return checkout, index, folder, live
+    return checkout, index, folder, live, metadata
 
 
 def recover(ws, mode):
@@ -177,7 +217,8 @@ def recover(ws, mode):
     if not op:
         print("No update to roll back.")
         return
-    checkout, index, folder, live = verify(ws, op)
+    verified = verify(ws, op)
+    checkout, index, folder, live, metadata = verified
     if mode is None:
         mode = wizard.action(
             "Interrupted update",
@@ -203,7 +244,7 @@ def recover(ws, mode):
     s.preview(home, source, live, desired)
     if not wizard.confirm("Apply this recovery plan?", "Recover"):
         return
-    if read(ws) != op or verify(ws, op) != (checkout, index, folder, live):
+    if read(ws) != op or verify(ws, op) != verified:
         raise ValueError("Recovery inputs changed. Preview again.")
     if resume:
         if list(Local.load(home).fingerprints) != op["local"]:
@@ -215,6 +256,9 @@ def recover(ws, mode):
     if index != target:
         checkout.collisions(index, target)
     publish(home, op, "rolling back")
+    # The older checkout must be able to resume an interrupted rollback.
+    if metadata not in (op["previous"], completed_record(op)):
+        s.atomic_json(s.safe(home, s.LAST), completed_record(op))
     if index != checkout.head:
         if index == target:
             checkout.advance(target)
