@@ -35,6 +35,9 @@
     "https://raw.githubusercontent.com/catppuccin/vscode/catppuccin-vsc-v3.19.0/packages/catppuccin-vsc/schemas/customUIColors.schema.json": true
   },
   "files.exclude": {
+    "**/node_modules": true,
+    "**/.venv": true,
+    "**/.import_linter_cache": true,
     "**/.ruff_cache": true,
     "**/.pytest_cache": true,
     "**/.mypy_cache": true,
@@ -79,6 +82,10 @@
     "**/Testing/Temporary": true
   },
   "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.venv/**": true,
+    "**/.import_linter_cache/**": true,
+    "**/*.tsbuildinfo": true,
     "**/.ruff_cache/**": true,
     "**/.pytest_cache/**": true,
     "**/.mypy_cache/**": true,
