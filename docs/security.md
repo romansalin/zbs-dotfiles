@@ -78,7 +78,16 @@ This includes formulae outside the Brewfile.
 zbs reads the JSON report from `brew vulns --json`.
 It lists open advisories separately from packages that Homebrew could not check.
 If the report has both, examine `FINDINGS` and `INCOMPLETE`.
-Packages with no applicable source data can cause gaps in coverage.
+For a `Skipped` package, Homebrew could not match its source to an OSV
+query. For example, a download URL can identify a release archive without
+identifying its Git repository. The vulnerability status of that package
+is unknown. Check the project's security advisories for the installed version.
+
+If the OSV connection fails before Homebrew produces a report, zbs can
+retry once within the original three-minute limit. A report with findings
+or coverage gaps is kept even when Homebrew exits with status 1.
+For an empty or invalid report, zbs describes the failure without printing
+raw scanner output. Run `brew vulns --json` in a private terminal for details.
 
 `brew outdated --cask --greedy` shows available updates for casks.
 The list includes applications with automatic updates.

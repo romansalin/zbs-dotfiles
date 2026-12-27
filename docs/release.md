@@ -25,6 +25,8 @@ zbs rechecks recovery plans after confirmation and stops if inputs changed.
 After you undo a file operation, you can roll back the update when the
 files and settings match the updated state again. The publication checks
 also cover private local settings and additional shell history paths.
+The [Homebrew audit](security.md#homebrew) explains missing or invalid
+reports and retries transient OSV connection failures once.
 
 ## Upgrade from v0.4.0
 

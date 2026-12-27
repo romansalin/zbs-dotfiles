@@ -161,14 +161,118 @@ def test_homebrew_coverage(monkeypatch, fields, code, expected):
 
     assert isinstance(result, audit.Result)
     assert result.status == expected
+    if fields.get("skipped_formulae"):
+        assert "3 checked" in result.summary
+        assert "1 skipped" in result.summary and "OSV" in result.summary
+    if "unscanned_formulae" in fields or "outdated_without_sbom" in fields:
+        assert "skipped" not in result.summary
     assert execute.call_args.args == ("brew", "vulns", "--json")
 
 
-def test_homebrew_reports_both_open_advisories_and_gaps(monkeypatch):
+@pytest.mark.parametrize(
+    "output,stderr,reason",
+    [
+        ("", "Unknown command: brew vulns", "unavailable"),
+        ("", "Error: Invalid JSON from OSV API at private-url", "OSV"),
+        ("", "unrecognized private-message", "no report"),
+        ("{private-output", "", "invalid JSON"),
+        ('{"checked": 3}', "", "complete"),
+        ('{"checked": -1}', "", "checked"),
+        ("[]", "", "expected a JSON object"),
+    ],
+)
+def test_homebrew_error_explains_failure_privately(
+    monkeypatch, capsys, output, stderr, reason
+):
+    execute = Mock(return_value=response(output, 1, stderr))
+    monkeypatch.setattr(audit, "execute", execute)
+    result = audit.attempt("Homebrew", audit.formulae)
+    assert result.status == "ERROR" and reason in result.summary
+    assert "exit 1" in result.summary and execute.call_count == 1
+    for as_json in (True, False):
+        assert audit.report([result], False, as_json) == 1
+        message = capsys.readouterr().out
+        assert "private-" not in message and "brew vulns --json" in message
+
+
+def test_homebrew_retries_only_one_failed_transfer(monkeypatch):
+    failure = response(
+        "", 1, "Error: OSV API request to private-url failed (curl exit 92)"
+    )
+    execute = Mock(return_value=failure)
+    monkeypatch.setattr(audit, "execute", execute)
+    result = audit.attempt("Homebrew", audit.formulae)
+    assert execute.call_count == 2 and result.status == "ERROR"
+    assert "OSV" in result.summary and "curl exit 92" in result.summary
+    assert "private-url" not in str(result)
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    [
+        ("reason", {"private": "message"}),
+        ("formula", {"private": "message"}),
+        ("version", ["private"]),
+        ("id", {"private": "message"}),
+        ("fixed_versions", "private"),
+        ("fixed_versions", [{"private": "message"}]),
+    ],
+)
+def test_homebrew_rejects_malformed_detail_fields(monkeypatch, field, value):
+    vuln = {"id": "OSV-test", "fixed_versions": ["2"]}
+    item = {"formula": "example", "version": "1", "vulnerabilities": [vuln]}
     data = dict(
         checked=2,
         complete=False,
-        skipped_formulae=["other"],
+        skipped_formulae=[],
+        unscanned_formulae={"other": "resolution_error"},
+        outdated_without_sbom=[],
+        findings=[item],
+    )
+    if field == "reason":
+        data["unscanned_formulae"]["other"] = value
+    elif field in vuln:
+        vuln[field] = value
+    else:
+        item[field] = value
+    monkeypatch.setattr(
+        audit, "execute", Mock(return_value=response(json.dumps(data), 1))
+    )
+
+    result = audit.attempt("Homebrew", audit.formulae)
+    assert isinstance(result, audit.Result) and result.status == "ERROR"
+    assert "invalid package or advisory data" in result.summary
+    assert "private" not in result.summary and len(result.details) == 1
+    assert result.details[0].startswith("Run brew vulns --json ")
+
+
+@pytest.mark.parametrize("code,elapsed", [(22, 1), (28, 180), (56, 145)])
+def test_homebrew_bounds_retries(monkeypatch, code, elapsed):
+    diagnostic = f"OSV API request to private-url failed (curl exit {code})"
+    execute = Mock(return_value=response("", 1, diagnostic))
+    monkeypatch.setattr(audit, "execute", execute)
+    clock = Mock()
+    clock.monotonic.side_effect = [10, 10 + elapsed]
+    monkeypatch.setattr(audit, "time", clock)
+    result = audit.attempt("Homebrew", audit.formulae, "example")
+    assert result.status == "ERROR"
+    assert execute.call_args.args == ("brew", "vulns", "--json", "example")
+    timeouts = [call.kwargs["timeout"] for call in execute.call_args_list]
+    assert timeouts == ([180, 35] if code == 56 else [180])
+
+
+def test_single_cask_update_is_informational(monkeypatch):
+    monkeypatch.setattr(audit, "execute", Mock(return_value=response("example\n")))
+    result = audit.casks("Casks")
+    assert result.status == "INFO" and result.summary == "1 available update."
+
+
+@pytest.mark.parametrize("retry", [False, True])
+def test_homebrew_reports_both_open_advisories_and_gaps(monkeypatch, retry):
+    data = dict(
+        checked=2,
+        complete=False,
+        skipped_formulae=["other", "another"],
         unscanned_formulae={},
         outdated_without_sbom=[],
         findings=[
@@ -179,16 +283,25 @@ def test_homebrew_reports_both_open_advisories_and_gaps(monkeypatch):
             }
         ],
     )
-    monkeypatch.setattr(
-        audit, "execute", Mock(return_value=response(json.dumps(data), 1))
-    )
+    diagnostic = "OSV API request to private-url failed (curl exit 56)"
+    responses = [response(json.dumps(data), 1, diagnostic)]
+    if retry:
+        responses.insert(0, response("", 1, diagnostic))
+    execute = Mock(side_effect=responses)
+    monkeypatch.setattr(audit, "execute", execute)
 
     result = audit.formulae("Homebrew")
 
     assert isinstance(result, list)
+    assert execute.call_count == 1 + retry
+    assert all(
+        call.args == ("brew", "vulns", "--json") for call in execute.call_args_list
+    )
     issues, gaps = result
     assert issues.status == "FINDINGS" and "OSV-test" in issues.details[0]
     assert gaps.status == "INCOMPLETE" and "other" in gaps.details[0]
+    assert "2 skipped" in gaps.summary and "OSV" in gaps.summary
+    assert "skipped" not in issues.summary
 
 
 @pytest.mark.parametrize("stderr,expected", [("", "PASS"), ("OSV error", "INCOMPLETE")])
