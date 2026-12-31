@@ -76,7 +76,7 @@ The shell is the base of each installation.
 On a new Mac, manual setup selects `shell`, `git` and `security`.
 After installation, the wizard starts with your saved selection.
 
-![Component picker with the shell, Git, security tools and VS Code selected](images/installer.png)
+![All 23 components with shell, Git and security selected by default](images/choose-components.png)
 
 | Key | Function |
 | --- | --- |
