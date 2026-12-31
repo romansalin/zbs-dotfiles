@@ -111,27 +111,12 @@ Before you ask, check [what the workflow report shares](#privacy).
 
 ## Themes
 
-Here's the same project in **Mocha** and **Latte**. On the left, `lt` shows
-the file tree. On the right, `gd` shows an unstaged change.
+**Mocha** · [Macchiato](docs/themes/macchiato.md) · [Frappé](docs/themes/frappe.md) · [Latte](docs/themes/latte.md)
 
-![Mocha dark terminal with the project tree and a Git diff adding jitter to the retry settings](docs/images/terminal-mocha.png)
+![Mocha terminal with a project tree on the left and a Git diff on the right](docs/images/terminal-mocha.png)
 
-![Latte light terminal with the same project tree and Git diff](docs/images/terminal-latte.png)
-
-Run [`zbs theme`](docs/guide.md#choose-colors) to choose Mocha, Macchiato, Frappé
-or Latte for iTerm2, Starship, Neovim, VS Code and the zbs menu.
-The light example also uses [Latte in Delta](docs/guide.md#git-diffs-in-latte).
-
-Preview either palette without changing files.
-
-```sh
-zbs theme mocha --preview
-zbs theme latte --preview
-```
-
-Close VS Code before applying a theme. Press <kbd>Space</kbd> to exclude an app.
-Reopen the affected apps and terminal tabs afterwards. The iTerm2 profile
-keeps the name **Mocha**. Your selection stays on this Mac.
+Preview the changes with `zbs theme mocha --preview`.
+Run [`zbs theme`](docs/guide.md#choose-colors) to apply a palette to iTerm2, Starship, Neovim, VS Code and the zbs menu.
 
 ## Undo and recovery
 
