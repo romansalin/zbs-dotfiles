@@ -25,6 +25,8 @@ Open **Settings** → **Appearance** or enter `zbs theme`. Preview the four
 [Catppuccin palettes](https://catppuccin.com/palette/). Mocha is the default.
 Macchiato and Frappé are softer dark palettes. Latte is light.
 
+![Catppuccin palettes from dark to light, Mocha, Macchiato, Frappé and Latte](images/palettes.svg)
+
 1. Close VS Code. Choose a palette. Press **Space** to exclude any application.
    The list starts with eligible applications selected. Press **Enter** to review.
 2. Review the affected files and confirm. zbs saves a backup first.
@@ -40,6 +42,16 @@ Try `zbs theme latte --preview` without changing files. To leave VS Code
 alone, use `zbs theme frappe --exclude vscode`. Repeat `--exclude` for more
 apps. Supported names are `iterm`, `starship`, `nvim`, `vscode` and `zbs`.
 Other tools such as bat and btop keep their own themes.
+
+### Git diffs in Latte
+
+The Git component uses Catppuccin Mocha for Delta. `zbs theme` leaves this
+setting unchanged. To try the [light example](../README.md#themes) once,
+run this command in a repository with unstaged changes.
+
+```sh
+git diff | delta --light --syntax-theme "Catppuccin Latte"
+```
 
 ## Bring your existing tools
 
@@ -228,8 +240,9 @@ with the same effect. For example, `gs`, `git st` and `git s` show Git status.
 Click `git st` to copy only that alias.
 Replace sample file names, branch names and `COMMIT` before you run a command.
 
-The cheatsheet does not execute commands.
-You can also use the [online copy](https://romansalin.github.io/zbs-dotfiles/).
+The cheatsheet does not execute commands. You can try the
+[online search for Git shortcuts matching `staged`](https://romansalin.github.io/zbs-dotfiles/?category=Git&q=staged)
+before installation. Select **Setup guide** to open the setup steps on GitHub.
 
 To print all commands, first clear the filters.
 Press **⌘P**. Select **A4**. For a PDF file, select **Save as PDF**.

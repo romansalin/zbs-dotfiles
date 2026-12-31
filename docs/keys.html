@@ -2,7 +2,8 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>zbs · Cheatsheet</title>
+<title>zbs dotfiles · macOS shortcuts and commands</title>
+<meta name="description" content="Search and copy shortcuts for Zsh, Git, VS Code and Neovim in zbs dotfiles for macOS.">
 <style>
 :root{color-scheme:dark;--bg:#141421;--pane:#1e1e2e;--edge:#33334a;--ink:#cdd6f4;--soft:#a6adc8;--mauve:#cba6f7;--cyan:#94e2d5}
 *{box-sizing:border-box}
@@ -10,8 +11,12 @@ body{margin:auto;max-width:1200px;padding:36px 40px 60px;color:var(--ink);backgr
 header,.search,.row,.tags{display:flex;align-items:center;gap:10px}
 header{justify-content:space-between}
 code,kbd,small,output{font:14px "JetBrainsMono Nerd Font",Menlo,monospace}
-.brand{display:flex;align-items:center;gap:.5em;font-size:32px;font-weight:800;letter-spacing:-.04em;color:#e8eaff}
-.brand svg{width:1.5em;fill:var(--mauve)}
+nav,.brand{display:flex;align-items:center}
+nav{justify-content:space-between;gap:12px;flex-wrap:wrap}
+nav a{color:var(--cyan);text-underline-offset:4px}
+nav a:hover,nav a:focus-visible{color:var(--mauve)}
+.brand{gap:.35em;font-size:28px;font-weight:700;letter-spacing:-.04em;color:#e8eaff;text-decoration:none}
+.brand svg{width:1.6em;margin-left:-.15em}
 button,input{color:inherit;background:none;border:none;font:inherit}
 button{cursor:pointer}button:hover{color:var(--cyan)}button:focus-visible,input:focus-visible{outline:2px solid var(--cyan)}
 button[aria-pressed=true]{color:var(--mauve);background:#34304a}
@@ -47,7 +52,7 @@ footer,p{color:var(--soft);margin:24px 0 0}
 @page{size:A4;margin:10mm}
 @media print{
 :root{color-scheme:light}body{background:#fff;color:#212841;font:9pt/1.12 Arial;padding:0}
-.search,.tags,footer,output{display:none}h1{font-size:21pt;margin:2mm 0 4mm}
+.search,.tags,footer,output,nav a:not(.brand){display:none}h1{font-size:21pt;margin:2mm 0 4mm}
 main{grid-template-columns:1fr 1fr;gap:2mm}
 section{break-inside:avoid;background:white;border:1px solid #bbb;padding:1.8mm 3mm;border-radius:3mm}
 h2,small,.brand{font-size:10pt;color:#4d458b;margin-bottom:2mm}
@@ -56,13 +61,23 @@ code{font-size:8pt;color:#142951}.row{border-top:1px solid #dde;padding:.65mm 0;
 .keys button+button{border-left:1px solid #bbb;border-radius:0;padding-left:1mm}
 }
 </style>
-<div class="brand">
-  <svg viewBox="0 0 48 46" aria-hidden="true">
-    <rect width="48" height="46" rx="14"/>
-    <path d="M18 26v-2c0-4 3-5 6-2s6 2 6-2v-1" fill="none" stroke="#1e1e2e" stroke-width="3"/>
-  </svg>
-  zbs
-</div>
+<nav aria-label="Project">
+  <a class="brand" href="https://github.com/romansalin/zbs-dotfiles">
+    <!-- Inline docs/images/zbs.svg so the offline cheatsheet stays self-contained. -->
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <defs>
+        <linearGradient id="violet" x1="0" y1="0" x2="0" y2="1">
+          <stop stop-color="#7054f7"/>
+          <stop offset="1" stop-color="#402aba"/>
+        </linearGradient>
+      </defs>
+      <rect x="6" y="6" width="52" height="52" rx="13" fill="url(#violet)"/>
+      <path d="M16 37C20 26 26 26 32 32S44 38 48 27" fill="none" stroke="white" stroke-width="6" stroke-linecap="round"/>
+    </svg>
+    zbs dotfiles
+  </a>
+  <a href="https://github.com/romansalin/zbs-dotfiles#quick-start">Setup guide ↗</a>
+</nav>
 <header><h1>Cheatsheet</h1><output aria-label="Matching rows"></output></header>
 <label class="search"><span aria-hidden="true">❯</span><input type="search" id="query" placeholder="Find a command or a task" aria-label="Find a command or a task"><kbd>/</kbd></label>
 <div class="tags"></div>
@@ -370,8 +385,12 @@ const groups=entries.trim().split('\n\n').map(group=>{
   return {title,category:title.split(' · ')[0],rows:lines.map(line=>line.split(/\|(?! )/))};
 });
 const total=groups.reduce((n,group)=>n+group.rows.length,0);
-let active='All';
+const categories=new Set(['All',...groups.map(group=>group.category)]);
+const params=new URLSearchParams(location.search);
+let active=params.get('category');
+if(!categories.has(active))active='All';
 const input=$('input');
+input.value=params.get('q')||'';
 function node(parent,tag,label){
   const el=document.createElement(tag);el.textContent=label||'';parent.appendChild(el);return el;
 }
@@ -401,7 +420,7 @@ function commandRow(section,row){
     };
   }
 }
-for(const category of new Set(['All',...groups.map(group=>group.category)])){
+for(const category of categories){
   const button=node($('.tags'),'button',category);
   button.onclick=()=>{active=category;draw()};
 }
