@@ -43,13 +43,16 @@ alone, use `zbs theme frappe --exclude vscode`. Repeat `--exclude` for more
 apps. Supported names are `iterm`, `starship`, `nvim`, `vscode` and `zbs`.
 Other tools such as bat and btop keep their own themes.
 
-### Git diffs in Latte
+### Git diffs in other palettes
 
-The Git component uses Catppuccin Mocha for Delta. `zbs theme` leaves this
-setting unchanged. To try the [light example](../README.md#themes) once,
-run this command in a repository with unstaged changes.
+Delta uses Catppuccin Mocha by default. `zbs theme` leaves that setting
+unchanged. To match the [terminal previews](../README.md#themes), run one
+of these commands in a repository with unstaged changes. The selection
+applies only to that diff.
 
 ```sh
+git diff | delta --dark --syntax-theme "Catppuccin Macchiato"
+git diff | delta --dark --syntax-theme "Catppuccin Frappe"
 git diff | delta --light --syntax-theme "Catppuccin Latte"
 ```
 
