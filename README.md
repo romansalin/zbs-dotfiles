@@ -49,7 +49,7 @@ in the interactive cheatsheet. Click `gds` to copy the shortcut for reviewing st
 Press <kbd>Esc</kbd> to clear the search and <kbd>/</kbd> to start another.
 After installation, run `zbs keys` to open the same reference offline.
 
-[![The cheatsheet groups Git shortcuts for reviewing and committing staged changes.](docs/images/commands.png)](https://romansalin.github.io/zbs-dotfiles/?category=Git&q=staged)
+[![The cheatsheet groups Git shortcuts for reviewing and committing staged changes.](docs/images/cheatsheet-git.png)](https://romansalin.github.io/zbs-dotfiles/?category=Git&q=staged)
 
 ### Find shortcuts for commands you repeat
 
@@ -114,7 +114,7 @@ Before you ask, check [what the workflow report shares](#privacy).
 Here's the same project in **Mocha** and **Latte**. On the left, `lt` shows
 the file tree. On the right, `gd` shows an unstaged change.
 
-![Mocha dark terminal with the project tree and a Git diff adding jitter to the retry settings](docs/images/terminal.png)
+![Mocha dark terminal with the project tree and a Git diff adding jitter to the retry settings](docs/images/terminal-mocha.png)
 
 ![Latte light terminal with the same project tree and Git diff](docs/images/terminal-latte.png)
 
