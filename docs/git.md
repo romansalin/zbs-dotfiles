@@ -4,30 +4,28 @@
 
 ## Make a small change
 
-This example uses `main` as the base branch and `fix/login` as the new branch.
-If your project uses different branch names, change the names in the commands.
+Use the `git` component in a new Zsh tab. This example starts from `main`
+and creates `fix/login`. Substitute your project's branch names.
 
 ### Prepare the branch
 
-1. In the project directory, enter `gs`.
-2. If the working tree has changes, stop here.
-3. Enter `gco main`.
-4. Enter `gpl`.
-5. If the pull stops, [examine the branch history](#if-the-pull-stops).
-6. When the pull is complete, enter `gnb fix/login`.
-7. Make the necessary changes to the files.
+1. In the project directory, run `gs`. Stop if the working tree has changes.
+2. Run `gco main` to switch branches, then `gpl` to pull the latest commits.
+   If the pull stops, [compare the branches](#if-the-pull-stops) before continuing.
+3. Run `gnb fix/login` to create the branch. Make your changes.
 
 ### Select the changes for the commit
 
-1. Enter `gd` to see unstaged changes to tracked files.
-2. Enter `gadd`.
-3. Press **Tab** for each file that you want to stage.
-4. Press **Enter** to stage the selected files.
-5. Enter `gds` to see the staged changes.
-6. Make sure that the staged changes contain no passwords, tokens or private
-   keys.
-7. Enter `git diff --cached --check`.
-8. If Git shows errors, correct the files before you stage the changes again.
+Run `gd` to review unstaged changes to tracked files. Choose how to stage the fix.
+
+- **Whole files.** Run `gadd`. Press **Tab** to mark each file, then **Enter**
+  to stage the selection. Press **Esc** to cancel.
+- **Part of a file.** If the fix and a debug statement share a file, run
+  `gap -- PATH` with the file's path. Review each change before accepting it.
+
+Run `gds` to review exactly what will go into the commit. Check for passwords,
+tokens and private keys. Run `git diff --cached --check`. If Git reports
+errors, correct the files, stage the fixes and review the staged diff again.
 
 | Command | Effect |
 | --- | --- |
@@ -57,8 +55,8 @@ If each branch has new commits, Git stops the pull.
 For a shared branch, use the procedure for your project.
 To rebase only your local, unpublished commits, enter `gplr`.
 
-Git can use a previous correction again through `rerere`.
-If a conflict stops the rebase, do the steps below.
+If a conflict stops the rebase, review each resolution. Git can reuse a
+previous resolution through `rerere`.
 
 1. Enter `gs` to identify the files with conflicts.
 2. Correct each conflict.
@@ -70,7 +68,8 @@ To cancel the rebase, enter `gra`.
 
 ## Other Git shortcuts
 
-For the full list, open the [cheatsheet](keys.html) and select **Git**.
+Run `zbs keys` and select **Git** for the full [cheatsheet](keys.html).
+You can also [search for Git shortcuts online](https://romansalin.github.io/zbs-dotfiles/?category=Git).
 
 | Command | Function |
 | --- | --- |

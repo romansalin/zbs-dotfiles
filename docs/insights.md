@@ -3,7 +3,14 @@
 [User guide](guide.md) · [Cheatsheet](keys.html) · [JSON reference](insights-json.md)
 
 Use `zbs insights` to find shortcuts for commands you repeat.
-You need local Atuin history. You can use the report without an AI account.
+The report reads [local Atuin history](#data-and-limits) and works without an AI account.
+
+| Goal | Command |
+| --- | --- |
+| Find shortcuts for the last 30 days | `zbs insights` |
+| Review the last seven days | `zbs insights --days 7` |
+| [Compare two consecutive weeks](#compare-shortcut-use) | `zbs insights --days 7 --compare` |
+| [Read the report in a script](insights-json.md) | `zbs insights --days 30 --json` |
 
 ## Get a report
 
@@ -11,9 +18,9 @@ You need local Atuin history. You can use the report without an AI account.
 2. Enter `zbs insights` or select **Insights** in the main menu.
 3. Look at **Verified shortcuts**. Try one shortcut with your usual arguments.
 
-The default period is 30 days. To review the last seven days, enter
-`zbs insights --days 7`. Use a number from 1 to 365.
-Each day covers 24 hours. The period ends when you request the report.
+Use `--days` with a number from 1 to 365. Each day covers 24 hours.
+The period ends when you request the report. If you get no suggestions,
+check the [troubleshooting steps](#troubleshooting).
 
 ## Read the results
 
@@ -27,8 +34,9 @@ This example uses sample data.
        19× across variants · Shortcut 2× · Up to 127 characters
 ```
 
-The first shortcut saves seven characters each time you type it.
-For example, replace `git add -p -- README.md` with `gap -- README.md`.
+In this example, you typed `git add -p` 83 times and never used `gap`.
+Typing `gap -- README.md` saves seven characters each time you would
+have typed `git add -p -- README.md`. Over 83 uses, that adds up to 581.
 Completion and history search can reduce the actual benefit.
 
 zbs shows up to three verified shortcuts in order of potential savings.
@@ -61,14 +69,17 @@ alias pyt='uv run pytest'
 
 ## Compare shortcut use
 
-Run `zbs insights --days 7 --compare` to include the preceding seven days.
-Only `--compare` expands the time window. Both periods use the same current
-shell checks. Each row shows shortcut uses divided by matches, earlier period
-first. For example, `gs  1/12 → 8/10` means you used the shortcut eight times
-out of ten in the latest period. A dash means there were no matches.
-A shortcut is rare when you use it less than 20% of the time across at least
-five current matches. The savings estimate compares typed aliases with the
-shortest supported full command spelling and excludes arguments.
+Run `zbs insights --days 7 --compare` to compare two seven-day periods.
+The earlier period appears first. Both use the same checks in your current shell.
+
+For example, `gs  1/12 → 8/10` means you used `gs` once in 12 matches
+during the earlier week and eight times in 10 matches during the latest week.
+A dash means there were no matches in that period.
+
+Only `--compare` expands the time window. zbs marks a shortcut as rare
+if you use it in less than 20% of at least five current matches.
+The savings estimate compares typed aliases with the shortest supported
+full command spelling. It excludes arguments.
 
 ## Read a sequence
 

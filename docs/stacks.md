@@ -2,23 +2,38 @@
 
 [Installation](install.md#choose-components) · [Editors](configuration.md#editor-and-tools) · [Updates](maintenance.md)
 
-[Containers](#containers) · [Web](#web) · [Python](#python) · [Go](#go) ·
-[Rust](#rust) · [C++](#c-with-cmake) · [Ruby](#ruby) · [iOS](#ios) ·
-[Android](#android) · [JVM](#jvm) · [Flutter](#flutter) ·
-[.NET](#net) · [PHP](#php) · [DevOps](#devops) · [Elixir](#elixir) ·
-[Lua](#lua) · [Zig](#zig)
+Choose the components for your project. Each stack includes the base shell.
+Select `vscode` or `nvim` separately if you want an editor.
 
-Use `zbs plan --select` to preview a selection. Use `zbs setup` to install it.
-Each stack works with the base shell. Choose `vscode` or `nvim` separately.
-The preview lists the software to install and explains which existing
-tools zbs can reuse. The full Brewfile is a catalog. Running it directly bypasses these
-checks and can install a second SDK.
+| Project | Components |
+| --- | --- |
+| Web and backend | [Web](#web) · [Python](#python) · [Go](#go) · [Ruby](#ruby) · [PHP](#php) · [Elixir](#elixir) |
+| Mobile | [iOS](#ios) · [Android](#android) · [Flutter](#flutter) |
+| Java, Kotlin and C# | [JVM](#jvm) · [.NET](#net) |
+| Systems and scripting | [Rust](#rust) · [C++](#c-with-cmake) · [Lua](#lua) · [Zig](#zig) |
+| Infrastructure | [Containers](#containers) · [DevOps](#devops) |
+
+## Preview a stack
+
+1. Run `zbs plan --select` to see which tools zbs can reuse and which it would install.
+   Before installation, run `./install.sh --plan --select` in the checkout.
+   See [example selections](guide.md#set-up-a-development-stack) for common projects.
+2. Check the **Skip** and **At risk** rows. If an SDK is at risk,
+   [preserve its startup settings](#keep-existing-sdks-available) before installation.
+3. The preview discards your choices. Run `zbs setup` to select the components
+   again and review the installation plan. For a first installation, use
+   [`./install.sh`](install.md#choose-how-to-install).
+
+The full Brewfile is a catalog. Running it directly bypasses the SDK checks
+and can install a second SDK.
 
 When you already have PHP, Erlang, Elixir, Lua or Zig, check the **Skip**
 rows for tools that depend on the installed runtime. Homebrew can upgrade
 a runtime when it installs a new formula, even with `--no-upgrade`.
 To keep your version, zbs leaves these additions to you. Use your existing
 manager to add a compatible version of each missing tool.
+
+## Check your tools
 
 After setup, open a new terminal tab and run `zbs doctor`. Use
 `zbs doctor --deep` for additional checks. An **INFO** row describes an
@@ -35,7 +50,7 @@ The [base VS Code extensions](configuration.md#project-tools) include
 SQLTools and drivers for SQLite, MySQL and PostgreSQL. Configure your
 connections locally.
 
-### Keep existing SDKs available
+## Keep existing SDKs available
 
 The preview uses the current shell. A new tab can lose access to an SDK
 if its only PATH entry or manager setup was in a file that zbs replaces.
@@ -114,8 +129,8 @@ Select `go` for Go, the gopls language server and the Delve debugger
 
 Select `rust` for rustup and the stable toolchain. The installer requests
 the default profile with Clippy and rustfmt, plus `rust-src` and
-`rust-analyzer`. It sets stable as the default only if `rustup default` fails. With `vscode`, zbs adds
-rust-analyzer and CodeLLDB.
+`rust-analyzer`. It sets stable as the default only if `rustup default` fails.
+With `vscode`, zbs adds rust-analyzer and CodeLLDB.
 
 1. In the project directory, run `rustup show active-toolchain`. Check any
    [toolchain override](https://rust-lang.github.io/rustup/overrides.html)
@@ -152,14 +167,17 @@ Select `ruby` for [rbenv](https://github.com/rbenv/rbenv) and
 zbs keeps an existing Ruby manager or non-system Ruby. If it finds rbenv,
 it checks separately for the [ruby-build plugin](https://github.com/rbenv/ruby-build)
 that supplies `rbenv install`. It looks for `rbenv-install` on PATH and in
-the plugins directory under RBENV_ROOT (default `~/.rbenv`). If the command
+the plugins directory under `RBENV_ROOT` (default `~/.rbenv`). If the command
 is missing, review the ruby-build entry in the preview. For other managers
 such as RVM, chruby, asdf or mise, check that Ruby is available in the
 project. zbs leaves the global Ruby version unchanged.
 
-1. Open a trusted project. Check `.ruby-version`, `Gemfile` and `Gemfile.lock`.
-2. Use the project's manager to install the required Ruby. With rbenv,
-   run `rbenv version`. If the version is missing, run `rbenv install VERSION`
+Check `.ruby-version`, `Gemfile` and `Gemfile.lock` in a trusted project.
+Use your existing manager to select the required Ruby and Bundler versions.
+If you use rbenv, follow these steps.
+
+1. Run `rbenv version` to see which Ruby the project selects.
+2. If the version is missing, run `rbenv install VERSION`
    with the version from the project. Use `rbenv exec` to run commands without
    editing your shell startup files.
 3. Run `rbenv which ruby` and `rbenv which bundle`. Stop if either resolves
@@ -225,15 +243,25 @@ from the JDK in your terminal.
 
 ## JVM
 
-Select `jvm` for Java and Kotlin projects. zbs looks for `java` and `javac`
-together in JAVA_HOME, SDKMAN, the compiler installation on PATH, macOS JDK
-directories, Homebrew, mise, asdf and Android Studio. The Apple launchers in `/usr/bin`
-alone do not qualify. If you also install Studio, zbs expects its bundled JDK.
+Select `jvm` for Java and Kotlin projects. zbs looks for a JDK that contains
+both `java` and `javac`. The Apple launchers in `/usr/bin` alone do not qualify.
 
-Without a JDK, zbs offers [OpenJDK 21](https://formulae.brew.sh/formula/openjdk@21).
-This keg-only formula does not change JAVA_HOME. Use the JDK required by the
-project. For a project compatible with this fallback, you can run one build
-in a subshell.
+zbs checks `JAVA_HOME`, SDKMAN, the compiler installation on PATH, macOS JDK
+directories, Homebrew, mise, asdf and Android Studio. If you also install
+Studio, zbs expects its bundled JDK. Without a JDK, zbs offers
+[OpenJDK 21](https://formulae.brew.sh/formula/openjdk@21).
+This keg-only formula leaves `JAVA_HOME` unchanged.
+
+1. Check the project's Java toolchain, Kotlin plugin and ktlint tasks in the build files.
+2. Select the required JDK. With [SDKMAN](https://sdkman.io/usage/), run
+   `sdk current java` to check the selection. Use `sdk use java VERSION`
+   to change it for this session.
+3. Run the project's [Gradle Wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html)
+   or [Maven Wrapper](https://maven.apache.org/tools/wrapper/) from a trusted checkout.
+   Wrappers can download tools and execute project code. zbs does not run them.
+
+For example, if your Gradle project supports the Homebrew OpenJDK 21 fallback,
+run the tests in a subshell to keep your current shell settings.
 
 ```sh
 (
@@ -242,13 +270,6 @@ in a subshell.
   ./gradlew test
 )
 ```
-
-Use a trusted project's [Gradle Wrapper](https://docs.gradle.org/current/userguide/gradle_wrapper.html)
-or [Maven Wrapper](https://maven.apache.org/tools/wrapper/) to run the build.
-Wrappers can download tools and execute project code. zbs does not run them.
-Check the Java toolchain, Kotlin plugin and ktlint tasks in the build files.
-For an existing [SDKMAN](https://sdkman.io/usage/) setup, use `sdk current java`
-to check the selection and `sdk use java VERSION` to change this session.
 
 The Homebrew formulae for [Kotlin](https://formulae.brew.sh/formula/kotlin),
 [ktlint](https://formulae.brew.sh/formula/ktlint),
@@ -266,19 +287,19 @@ Select `flutter` for the [Flutter SDK](https://formulae.brew.sh/cask/flutter)
 with Dart and [DevTools](https://docs.flutter.dev/tools/devtools).
 Choose `ios` or `android` separately for native platform tools.
 
-zbs checks FLUTTER_ROOT, FLUTTER_HOME, the FVM default SDK, common home
-directories and PATH. It also checks the FVM cache and mise and asdf installations. If it finds FVM without an active SDK, select the
-project SDK with FVM. If a separate `dart` command prevents installation,
-use the [manual SDK setup](https://docs.flutter.dev/install/manual).
-If zbs finds an SDK outside PATH, it skips the download and reports
-**REVIEW**. Check that `command -v flutter` and `command -v dart`
-point to the intended SDK.
-See [Keep existing SDKs available](#keep-existing-sdks-available).
+zbs checks `FLUTTER_ROOT`, `FLUTTER_HOME`, the FVM default SDK, common home
+directories and PATH. It also checks the FVM cache and mise and asdf installations.
+zbs checks the launchers without invoking Flutter or Dart.
 
-Run `flutter doctor -v` yourself when you are ready to initialize Flutter
-and check platforms. This command can update caches and start device services.
-zbs checks the launchers without invoking Flutter or Dart. Use `dart devtools`
-to start DevTools or open it from the Flutter extension in VS Code.
+1. Select the project SDK with FVM if zbs finds FVM without an active SDK.
+   If a separate `dart` command prevents installation, follow the
+   [manual SDK setup](https://docs.flutter.dev/install/manual).
+2. Check `command -v flutter` and `command -v dart`. Both should point to
+   the intended SDK. If zbs finds an SDK outside PATH, it skips the
+   download and reports **REVIEW**. [Check your shell settings](#keep-existing-sdks-available).
+3. When you are ready to initialize Flutter, run `flutter doctor -v` to
+   check your platforms. This can update caches and start device services.
+4. Run `dart devtools` or open DevTools from the Flutter extension in VS Code.
 
 ## .NET
 
@@ -322,23 +343,24 @@ Select `devops` for [kubectl](https://kubernetes.io/docs/tasks/tools/install-kub
 [Terraform](https://developer.hashicorp.com/terraform/install).
 Select `containers` separately if you need Docker CLI and Compose.
 
-- Homebrew supplies both `kubectx` and `kubens` in one formula. If you
-  have only one command, add the other with the same installation method.
-- The preview lists `hashicorp/tap/terraform` when Terraform is missing.
-  If you confirm installation, Homebrew records trust for this formula
-  only. See [Homebrew taps](https://docs.brew.sh/Taps) and the official
-  [HashiCorp tap](https://github.com/hashicorp/homebrew-tap).
-  If you use tfenv, tenv or tfswitch, select the project version yourself.
-- Both doctor modes check local paths only for these clients. The deep
-  check resolves links. Neither mode runs the clients, reads cluster
-  credentials, contacts a cluster or cloud service, or runs Terraform.
-  A **PASS** for a command tells you that its file is executable.
-- Add `vscode` for [Kubernetes](https://marketplace.visualstudio.com/items?itemName=ms-kubernetes-tools.vscode-kubernetes-tools)
-  and [HashiCorp Terraform](https://marketplace.visualstudio.com/items?itemName=hashicorp.terraform).
-  Neovim uses `terraform-ls` and `helm_ls`. With Helm LS, Neovim detects
-  templates and `values.yaml` in charts that contain `Chart.yaml`.
-  Check the active context and account before you use a client or an
-  editor extension.
+1. Check for both `kubectx` and `kubens`. Homebrew supplies them in one
+   formula. If you have only one command, add the other with the same
+   installation method.
+2. Review `hashicorp/tap/terraform` in the preview if Terraform is missing.
+   Confirmation lets Homebrew record trust for this formula only.
+   See [Homebrew taps](https://docs.brew.sh/Taps) and the official
+   [HashiCorp tap](https://github.com/hashicorp/homebrew-tap).
+   With tfenv, tenv or tfswitch, select the project version yourself.
+3. Run `zbs doctor` to check local paths or `zbs doctor --deep` to resolve
+   links as well. A **PASS** means the file is executable. Neither check
+   runs the clients or Terraform, reads cluster credentials, or contacts
+   a cluster or cloud service.
+
+Check the active context and account before using a client or editor extension.
+Add `vscode` for [Kubernetes](https://marketplace.visualstudio.com/items?itemName=ms-kubernetes-tools.vscode-kubernetes-tools)
+and [HashiCorp Terraform](https://marketplace.visualstudio.com/items?itemName=hashicorp.terraform).
+Neovim uses `terraform-ls` and `helm_ls`. With Helm LS, Neovim detects
+templates and `values.yaml` in charts that contain `Chart.yaml`.
 
 ## Elixir
 
