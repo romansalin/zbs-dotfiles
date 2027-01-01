@@ -3,14 +3,22 @@
 [User guide](guide.md) · [Updates](maintenance.md) ·
 [Preview only](#preview-only) · [Restore a backup](#restore-a-backup)
 
-The **source** is the directory where chezmoi keeps the configuration files.
-A **target** is a file or a symbolic link that chezmoi manages in your home
-directory.
+Start with the path that fits your Mac.
+
+| Your setup | Where to start |
+| --- | --- |
+| New Mac | Check the [prerequisites](#before-installation), then [preview the setup](#first-installation). |
+| Existing tools or settings | [Scan this Mac](onboarding.md#start-on-a-configured-mac) for suggestions before you choose components. |
+| Existing chezmoi repository | [Test a separate copy](#test-a-different-copy-of-zbs). Keep your current source. |
+| zbs already installed | [Change components](maintenance.md#change-the-selection) or [update zbs](maintenance.md#update-the-configuration). |
+
+Your chezmoi **source** holds the shared configuration. A **target** is a file
+or symbolic link that chezmoi manages in your home directory.
 
 ## Before installation
 
-Use Apple silicon for a full installation.
-zbs uses [Homebrew](https://docs.brew.sh/Support-Tiers#tier-3), which no longer supports Intel Macs.
+Use an Apple silicon Mac for a full installation.
+For Intel Macs, check the [Homebrew support tiers](https://docs.brew.sh/Support-Tiers#tier-3).
 
 1. If Apple Command Line Tools are missing, enter `xcode-select --install`.
 2. Install [Homebrew](https://brew.sh/) if necessary.
@@ -30,49 +38,56 @@ Before you select Git, check `~/.config/git/config` and
 Move your identity, custom exclusion path and private includes to `~/.gitconfig`.
 Use absolute paths for includes if the base directory changes.
 
-- If you already use chezmoi, [keep your source](#test-a-different-copy-of-zbs).
-- For a new source, use [First installation](#first-installation).
-
 ## First installation
 
 If you have a previous copy of the `mac-dotfiles` skill,
-[move that copy](configuration.md#move-a-previous-installation-of-the-skill).
+[move that copy](configuration.md#move-a-previous-installation-of-the-skill) first.
 
-1. Close VS Code.
-2. Enter these commands in a terminal to start the installation wizard.
-   If zbs is already in your chezmoi source, enter `./install.sh` there.
+### Preview the changes
 
-   ```sh
-   repo=https://github.com/romansalin/zbs-dotfiles.git
-   git clone "$repo" "$HOME/.local/share/chezmoi" &&
-     cd "$HOME/.local/share/chezmoi" &&
-     ./install.sh
-   ```
+If zbs is already in your chezmoi source, run `./install.sh --plan --select` there.
+Otherwise, use these commands only if `~/.local/share/chezmoi` is empty or absent.
 
-3. Select [**Discover my environment**](onboarding.md) for the guided
-   preview. It requires chezmoi. For the steps below, select
-   **Choose components manually**. Move with **↑** and **↓**.
-4. If necessary, press **Space** to change the selection.
-5. Press **Enter** to see the preview.
-6. If chezmoi is missing, zbs asks for approval to install it.
-   To see the full preview, approve this separate installation.
-7. Examine the software list and the changes to your files. If you see
-   **At risk**, [preserve your SDK settings](stacks.md#keep-existing-sdks-available)
-   before you continue.
-8. Select one of the two options.
-   - To cancel, keep **Cancel** selected. Press **Enter**.
-   - To install, press **→** to select **Install**. Press **Enter**.
-9. If zbs asks whether you have preserved the SDK settings, select
-   **Replace** only after you check them. The default is **Cancel**.
+```sh
+git clone https://github.com/romansalin/zbs-dotfiles.git ~/.local/share/chezmoi &&
+  cd ~/.local/share/chezmoi &&
+  ./install.sh --plan --select
+```
 
-The installer saves a backup before it installs the selected packages.
-Homebrew uses `--no-upgrade`. The installer verifies the targets after
-it applies the changes. It creates project directories in `~/Developer`
-unless `Developer` is a symbolic link.
+[Choose components](#choose-components) and press **Enter** to review the plan.
+This preview installs nothing and discards your selection.
+Without chezmoi, the [file preview](#preview-only) only shows which targets exist.
+
+### Choose how to install
+
+Close VS Code. Run `./install.sh` in the same directory.
+
+- **Discover my environment** suggests components and lets you import preferences.
+  This option requires chezmoi. Follow the [guided setup](onboarding.md#start-on-a-new-mac).
+- **Choose components manually** opens the picker below.
+  If chezmoi is missing, the wizard selects this option by default.
+
+For manual setup, follow these steps.
+
+1. Use **↑** and **↓** to move and **Space** to change your selection.
+2. Press **Enter** to preview the changes. If chezmoi is missing,
+   approve its separate Homebrew installation to see the full comparison.
+3. Check the software list and file changes. If you see **At risk**,
+   [preserve your SDK settings](stacks.md#keep-existing-sdks-available) before continuing.
+4. At the confirmation prompt, choose one action.
+   - To install, press **→** to select **Install**, then press **Enter**.
+   - To cancel, leave **Cancel** selected and press **Enter**.
+5. If prompted, select **Replace** only after you verify that you saved your SDK settings.
+   The default is **Cancel**.
+
+zbs backs up your files before installing packages. Homebrew uses `--no-upgrade`.
+zbs then applies the changes and verifies the targets. It creates project
+directories in `~/Developer` unless `Developer` is a symbolic link.
+Continue with the [checks after installation](#after-installation).
 
 ## Choose components
 
-The shell is the base of each installation.
+Every installation includes `shell`. The other 22 components are optional.
 On a new Mac, manual setup selects `shell`, `git` and `security`.
 After installation, the wizard starts with your saved selection.
 
@@ -196,19 +211,24 @@ Git can write `--global` changes to the shared file if `~/.gitconfig` is absent.
 
 ## Test a different copy of zbs
 
-1. If you use chezmoi, enter `chezmoi source-path` to find your source.
-2. Go to a directory outside that source.
-3. Enter the commands below. Homebrew installs the test tools on your Mac.
+If you use chezmoi, run `chezmoi source-path` to find your source. From a directory
+outside it, clone a separate copy into an unused `zbs-test` directory.
 
 ```sh
 git clone https://github.com/romansalin/zbs-dotfiles.git zbs-test &&
-  cd zbs-test &&
-  brew install chezmoi fzf atuin starship git-delta &&
-  ./install.sh --check
+  cd zbs-test
 ```
 
-The test uses a temporary home directory and a temporary Git repository.
-To compare the files with your home directory, use [Preview only](#preview-only).
+- **Compare with this Mac.** Run [`./install.sh --plan --select`](#preview-only)
+  in `zbs-test`. The preview leaves your managed files unchanged.
+- **Test the repository.** The following commands install test tools on
+  your Mac through Homebrew. The test itself uses a temporary home
+  directory and a temporary Git repository.
+
+  ```sh
+  brew install chezmoi fzf atuin starship git-delta &&
+    ./install.sh --check
+  ```
 
 To keep your source, copy only the necessary settings into it.
 Do not start an installation from the test directory.
@@ -228,19 +248,26 @@ The output can show personal data. Keep it private.
 
 ## Specify components on the command line
 
-Use a comma between component names. Use `all` for all components.
+Separate names with commas. Use `all` for every component.
+The shell is always included. An explicit list describes the **whole selection**.
+Include any components you want to keep.
 
-- To preview the shell and Git, enter `./install.sh --plan --components shell,git`.
-- To install them, enter `./install.sh --apply --components shell,git`.
-  zbs shows the changes and asks for confirmation before installation.
+| Goal | Command |
+| --- | --- |
+| Preview the shell and Git | `./install.sh --plan --components shell,git` |
+| Review and install that selection | `./install.sh --apply --components shell,git` |
+| Choose interactively | `./install.sh --plan --select` |
 
-You can use `--apply` without a previous preview.
+You can use `--apply` without a separate preview. zbs still shows the changes
+and asks for confirmation before installation.
+
 Without `--components` or `--select`, both commands use the saved selection.
-This also applies to `zbs plan` in Zsh.
-Without a saved selection, these commands use the v0.2.0 components.
-Select `ruby`, `ios`, `android`, `jvm`, `flutter`, `dotnet`, `php`, `devops`,
-`elixir`, `lua` and `zig` explicitly or use `all`.
-The wizard starts with the shell, Git and security checks in this case.
+This also applies to `zbs plan` in Zsh. With **no saved selection**, the defaults differ.
+
+- The interactive picker starts with `shell`, `git` and `security`.
+- The commands without selection flags use the v0.2.0 component set.
+  Select `ruby`, `ios`, `android`, `jvm`, `flutter`, `dotnet`, `php`, `devops`,
+  `elixir`, `lua` and `zig` explicitly or use `all`.
 
 ## Installation problems
 
@@ -266,29 +293,48 @@ The wizard starts with the shell, Git and security checks in this case.
 
 ## Restore a backup
 
+Run `zbs status` first. Choose the action that matches your situation.
+
+| Situation | Action |
+| --- | --- |
+| The last file operation completed | Use `zbs undo` to reverse it. |
+| You need an older version of a file | Review a backup with `zbs restore`. |
+| A file operation stopped partway through | Follow [file recovery](#if-a-restore-stops). |
+| You need to reverse a configuration update | Follow [update recovery](maintenance.md#if-the-update-stops). |
+
 zbs keeps local copies of files, symbolic links and the component selection
 in `~/.local/state/zbs/backups/`. Backups can contain personal data.
-Do not publish them.
+Do not publish them. A restore leaves installed software and Git history
+in place. If a target did not exist at the time of the backup, the
+preview shows `remove`.
+
+### Restore an older backup
 
 1. Close applications that can change the targets.
 2. Enter `zbs backups --verify`. Find the ID, date, file count and reason.
 3. Enter `zbs restore` to select a backup with fzf.
 4. If fzf is missing, enter the backup ID at the prompt.
-5. Examine each path in the preview.
-6. To cancel, press **Return** at the confirmation prompt.
-7. To continue, press **→** to select **Restore**. Press **Enter**.
-8. Open a new terminal tab.
+5. Examine each path in the preview. Check any files marked `remove`.
+6. At the confirmation prompt, choose one action.
+   - To restore, press **→** to select **Restore**, then press **Enter**.
+   - To cancel, leave **Cancel** selected and press **Enter**.
+7. After a restore, open a new terminal tab.
 
-To see file contents, enter `zbs restore ID --diff` with the backup ID.
+In a private terminal, run `zbs restore ID --diff` with the backup ID to see file contents.
 If the shell has no `zbs` command, use `./install.sh --restore` in the source.
 
 Before a restore, zbs saves the current files in a new backup.
-To undo the last completed file operation, enter `zbs undo`.
+
+### Undo the last file operation
+
+Run `zbs undo` to reverse the last completed file operation.
 An installation with no file or selection changes keeps the previous undo point.
 The command uses the backup from immediately before that operation.
 If you changed a file later, zbs asks before it replaces that change.
 If the shell has no `zbs` command, enter `./install.sh --undo` in the source.
-If a target did not exist before installation, the preview shows `remove`.
+
+### Check the restore plan
+
 zbs checks the manifest, file contents, modes and link destinations.
 zbs cannot verify older backups without integrity data.
 For a backup without `snapshot.json`, inspect the files and copy them manually.
@@ -319,9 +365,10 @@ Do not use `chezmoi apply` during recovery.
 
 1. Close applications that can change the files.
 2. Enter `zbs recover` or `./install.sh --recover` in the zbs source.
-3. To get the files from before the restore, select **Roll back**.
-   To complete the restore, select **Resume**.
-   To leave recovery pending, select **Cancel**.
+3. Choose a recovery action.
+   - **Roll back interrupted recovery** restores the files from before the operation.
+   - **Resume recovery** finishes applying the changes.
+   - **Cancel** leaves recovery pending.
 4. Examine the preview. Select **Apply** and press **Enter** to confirm.
 
 If a file or the recovery plan changes during confirmation, review the

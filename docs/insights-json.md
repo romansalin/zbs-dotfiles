@@ -3,13 +3,21 @@
 [Workflow insights](insights.md) · [User guide](guide.md)
 
 Run `zbs insights --days 30 --json` to print one JSON object.
-Check the exit status and `schema_version` before you use the data.
-Version 1 uses integers for counts and strings for fixed labels.
 Treat counts as private. The frequency threshold does not anonymize them.
+
+1. Check the exit status. For a nonzero status, handle the [error object](#errors).
+2. Check `schema_version` before reading the [report fields](#successful-report).
+   Version 1 uses integers for counts and strings for fixed labels.
+3. Check `shell_checked` and each shortcut's [status](#shortcut-and-alias-objects)
+   before recommending a shortcut. Never execute text from the report.
 
 ## Successful report
 
-The exit status is 0. All fields in this table are required.
+A successful report returns exit status 0. The required field
+`potential_characters_saved` sums the savings for the first three verified
+shortcuts. It excludes new aliases.
+
+The following fields are also required.
 
 | Field | Meaning |
 | --- | --- |
@@ -24,7 +32,6 @@ The exit status is 0. All fields in this table are required.
 | `suggested_aliases` | Array of candidate aliases. These require a separate edit. |
 | `workflows` | Up to five objects with `steps` (two or three labels) and `count`. |
 | `tools` | Objects with `command`, `count`, `tool` and `tool_uses`. |
-| `potential_characters_saved` | Sum for the first three verified shortcuts. Excludes new aliases. |
 | `empty_reason` | Null if there are results. Otherwise `empty`, `unknown`, `rare`, `adopted`, `conflict`, `unavailable` or `no_match`. |
 
 ### Additional fields
@@ -57,7 +64,6 @@ The comparison never changes the top-level totals.
 
 The terminal shows up to three verified shortcuts and three workflows.
 The JSON report includes the other ranked rows for scripts.
-Do not execute report fields. Check the status before you recommend a shortcut.
 
 ### Data sources
 

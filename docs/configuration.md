@@ -2,12 +2,22 @@
 
 [User guide](guide.md) · [Git](git.md) · [Coding assistants](#coding-assistants)
 
-Use [the component list](install.md#choose-components) to select your tools.
-For software updates, refer to [maintenance](maintenance.md).
+Start with `zbs diff` to see what differs on this Mac. Before you sync,
+decide where you want the change to live.
+
+| Goal | What to do |
+| --- | --- |
+| Keep a preference on this Mac | [Edit a local file](#local-settings) or [save a VS Code edit](#save-an-edit-from-vs-code). |
+| Share a change with other Macs | [Review the change](#share-an-edit) and commit only the portable settings. |
+| Replace a local edit with the shared defaults | [Apply the shared settings](#restore-the-shared-settings). Local overrides still apply. |
+| Add software | [Choose components](install.md#choose-components) or [add personal packages](#personal-homebrew-packages). |
+| Configure an editor or assistant | [Editor and tools](#editor-and-tools) · [Coding assistants](#coding-assistants) |
+
+For software updates, see [maintenance](maintenance.md).
 
 ## Review changes
 
-Enter `zbs status` for the saved selection. Use `zbs status --json` for scripts.
+Run `zbs status` to check the saved selection. Use `zbs status --json` for scripts.
 The report includes file names, counts, the checkout version and revision,
 the last backup ID and pending operations. Personal settings count separately.
 The software check reads local Homebrew directories and the default VS Code
@@ -19,6 +29,14 @@ Enter `zbs diff` to compare the expected files with this Mac. Use
 The comparison includes personal settings and file permissions. The standard
 output hides most values. In a private terminal, use `zbs diff --private`
 to see all lines. This can show secrets.
+
+The action you choose in `zbs sync` determines which files change.
+
+| Menu action | Destination |
+| --- | --- |
+| **Save changes as personal overrides** | Supported settings in `~/.config/zbs/local/` |
+| **Update shared dotfiles** | Files in your chezmoi source, ready for review in Git |
+| **Apply shared configuration to this Mac** | Managed files in your home directory |
 
 ### Save an edit from VS Code
 
@@ -49,13 +67,17 @@ use `zbs edit` and select **Shared configuration**. Copy only the portable
 part. Keep identity, credentials and machine paths out of shared files.
 Edit the VS Code template directly. Never copy the rendered file over it.
 
+### Keep shell and Git edits private
+
 For personal shell and Git settings, sync can extract appended shell lines
 and complete Git sections. Move identity, includes and global exclusion
 settings manually. Relative includes can point to different files after
 a move. Check the result before you remove duplicate
 lines from the managed files. Use `zbs edit shell` or `zbs edit git` for
 other changes. The editor order is VISUAL, EDITOR, Neovim, Vim, vi and nano.
-Use a blocking command such as `code --wait`.
+Use a command such as `code --wait` so zbs waits until you finish editing.
+
+### Edit a software list
 
 Use `zbs edit packages` or `zbs edit extensions` to edit a personal list or
 the shared catalog. After a shared edit, review the changes to the exported
@@ -72,24 +94,15 @@ source files separately. Press **Esc** before confirmation to cancel.
 
 ## Local settings
 
-Keep preferences for this Mac in `~/.config/zbs/local/`. You can use the
-public zbs repository without a fork. All six files are optional.
-If your version has no `zbs local` command, [update first](maintenance.md#first-update-with-personal-settings).
+Keep preferences for this Mac in `~/.config/zbs/local/`. All six files are optional.
+You can use the public repository without a fork. If your version has no
+`zbs local` command, [update first](maintenance.md#first-update-with-personal-settings).
 
-1. Enter `zbs local` to create the directory and print its path. Before the
-   first installation, use `./install.sh local` in the checkout.
-2. Create only the files you need. For example, enter
-   `cd "$(zbs local)"` and open `vscode.json` in your editor.
-3. Save the files. Close VS Code before you apply settings.
-4. For a preview only, enter `zbs plan`. To review and install with the
-   saved selection, enter `zbs apply`. To change components, enter
-   `zbs setup`. For the first installation, run `./install.sh`.
-5. Check the preview before you confirm. If you edit a local file during
-   the preview, start again.
-6. Open a new tab and enter `zbs doctor`. Use `zbs doctor --deep` for
-   additional checks of the selected tools.
+Before installation, run `./install.sh local` in the checkout. After installation,
+run `zbs local`. Both commands create the directory and print its path.
+Create only the files you need.
 
-| File | When it takes effect |
+| File | When your changes take effect |
 | --- | --- |
 | [vscode.json](#personal-vs-code-settings) | When you apply the VS Code component |
 | [git.config](#personal-git-settings) | On the next Git command with the zbs Git configuration |
@@ -97,6 +110,20 @@ If your version has no `zbs local` command, [update first](maintenance.md#first-
 | [packages.txt](#personal-homebrew-packages) | After you confirm installation with any selection |
 | [extensions.txt](#personal-vs-code-extensions) | After you confirm installation with VS Code selected |
 | [theme.json](guide.md#choose-colors) | After you confirm a theme change or render the selected applications |
+
+### Apply local changes
+
+For a first installation, run [`./install.sh`](install.md#choose-how-to-install)
+from the checkout. For an existing installation, follow these steps.
+
+1. Edit the local file. For example, run `cd "$(zbs local)"` and open
+   [vscode.json](#personal-vs-code-settings) to change VS Code settings.
+2. Save the file and close VS Code. Run `zbs plan` to preview the saved selection.
+3. Run `zbs apply` for the saved selection or `zbs setup` to change components.
+   Review the changes before you confirm. If you edit a local file during
+   the preview, start again.
+4. Open a new tab and run `zbs doctor`. Use `zbs doctor --deep` for
+   additional checks of the selected tools.
 
 ### Personal VS Code settings
 
@@ -215,7 +242,8 @@ the software installed.
   without sourcing the file and Git syntax without following includes.
   Git itself follows includes and links. Only use settings and code you trust.
 - The standard preview and both doctor commands use counts for personal
-  software. Onboarding shows the names of items you can import. Review the lists privately before you confirm. `--diff` and
+  software. Onboarding shows the names of items you can import.
+  Review the lists privately before you confirm. `--diff` and
   `chezmoi diff` can show personal values. Keep secrets out of settings.
 - The shared [catalog](../scripts/components.json) and exported lists stay
   unchanged. Never add the local directory to chezmoi or Git. Back it up
@@ -240,12 +268,15 @@ the software installed.
 The [installer](install.md) uses chezmoi to copy files from the source to
 your home directory. Each file that chezmoi manages is a target.
 
-| Command | File or directory | Contents |
-| --- | --- | --- |
-| `zshenv` | `~/.config/zsh/env.zsh` | Shell variables |
-| `zshaliases` | `~/.config/zsh/aliases.zsh` | Shell shortcuts |
-| `gitconfig` | `~/.config/git/` | Git settings |
-| `dotfiles` | Output of `chezmoi source-path` | zbs source |
+Use these shortcuts to find the shared files.
+
+- `zshenv` opens `~/.config/zsh/env.zsh` for shell variables.
+- `zshaliases` opens `~/.config/zsh/aliases.zsh` for shell shortcuts.
+- `gitconfig` opens `~/.config/git/` for Git settings.
+- `dotfiles` opens the zbs source. Run `chezmoi source-path` to see its path.
+
+These shortcuts use VS Code when `code` is available. Otherwise, they open
+files with `$EDITOR` and change the working directory for directory shortcuts.
 
 To find the file that sets the Git pager, enter
 `git config --show-origin --get core.pager`.
@@ -253,7 +284,8 @@ To find the file that sets the Git pager, enter
 ### Copy a target to the source
 
 Use this procedure for a file that you changed on the Mac.
-The example uses the file that `zshaliases` opens.
+The example uses the file that `zshaliases` opens. To keep a shortcut on
+this Mac only, add it to [shell.zsh](#personal-shell-settings) instead.
 
 1. Enter `chezmoi status`.
 2. Enter `chezmoi diff ~/.config/zsh/aliases.zsh`.
@@ -339,11 +371,11 @@ zbs puts the
 in `~/Library/Application Support/Code/User/settings.json`.
 Workspace settings can override these user settings.
 
-| Directory | In Explorer | In standard search results |
-| --- | --- | --- |
-| `.venv`, `node_modules`, `.ruff_cache`, `__pycache__`, `.vite` | No | No |
-| `target/debug/incremental`, `target/release/incremental` | No | No |
-| `dist`, `target/debug` | Yes | No |
+The shared configuration hides some directories in VS Code.
+
+- **Hidden in Explorer and search** — `.venv`, `node_modules`, `.ruff_cache`,
+  `__pycache__`, `.vite`, `target/debug/incremental` and `target/release/incremental`.
+- **Visible in Explorer and hidden in search** — `dist` and `target/debug`.
 
 To include these directories in a search, deselect
 **Use Exclude Settings and Ignore Files** in Search.
@@ -373,10 +405,8 @@ zbs does not install the assistants or supply account data.
 5. Ask about your shortcuts. To select the skill explicitly, enter the
    command for your assistant before your question.
 
-| Assistant | Command | Skill directory |
-| --- | --- | --- |
-| Codex | `$zbs-dotfiles` | `~/.agents/skills/zbs-dotfiles/` |
-| Claude Code | `/zbs-dotfiles` | `~/.claude/skills/zbs-dotfiles` |
+- **Codex** uses `$zbs-dotfiles`. The skill lives in `~/.agents/skills/zbs-dotfiles/`.
+- **Claude Code** uses `/zbs-dotfiles`. Its link is `~/.claude/skills/zbs-dotfiles`.
 
 The skill is available across local projects for your user account.
 It directs the assistant to compare the [cheatsheet](keys.html) with the

@@ -2,10 +2,16 @@
 
 [User guide](guide.md) · [Installation](install.md)
 
-Select the `security` component for the audit tools.
-You can use the audit commands in all directories.
-The `zbs` function uses `chezmoi source-path` to find the zbs repository.
-The commands do not scan other projects or VS Code extensions.
+Select the [`security` component](install.md#choose-components) to install the audit tools.
+Run `zbs audit --secrets` to check zbs files and Git history offline.
+
+You can run the command from any directory. The `zbs` function uses
+`chezmoi source-path` to find the zbs repository. The audit skips other
+projects and VS Code extensions.
+
+**Before a full audit**, check what you are willing to share. The online checks
+can send package names, versions, source data and Git commit IDs to external services.
+Neither audit installs updates or changes system settings.
 
 | Command | Scope | Network |
 | --- | --- | --- |
@@ -21,12 +27,9 @@ It hides secret values in the output.
 The scan does not download missing Git objects.
 For shallow clones or missing objects, expect `INCOMPLETE`.
 Use a complete clone to check the full history.
-The full audit can send package names, versions, source data and Git commit IDs
-to external services.
-The audit does not install updates or change system settings.
 
-For an offline scan, enter `zbs audit --secrets`.
-For the full audit, enter `zbs audit`.
+After the scan, check the [results](#audit-results) and
+[follow up on any findings](#actions-after-an-audit).
 
 ## Onboarding privacy
 
@@ -122,7 +125,8 @@ Available cask updates do not change the exit status.
 - For each advisory, compare the specified version and configuration with the
   installation on your Mac.
 - If OSV-Scanner is missing, enter `brew install osv-scanner`.
-- If a test stops with an error, correct the error. Then do the audit again.
+- If a check reports `ERROR`, read its message and fix the cause.
+  Repeat the same audit and check its [exit status](#exit-status).
 
 Homebrew and OSV-Scanner can only find vulnerabilities that have applicable
 advisory data.

@@ -2,24 +2,36 @@
 
 [Installation](install.md) · [User guide](guide.md) · [Local settings](configuration.md#local-settings) · [Security](security.md)
 
+Use discovery to see which tools zbs can reuse. The scan suggests components.
+The wizard lets you choose which settings to keep.
+
+- **Before installation**, run `./install.sh onboard --scan` in the checkout
+  for suggestions. Run `./install.sh onboard` to review and import preferences.
+- **After installation**, run `zbs onboard --scan` for suggestions or
+  `zbs onboard` to open the wizard.
+
+The scan runs offline and saves no report. See [what zbs reads](#privacy-limits).
+For a [custom chezmoi source](#keep-an-existing-chezmoi-source), use the
+checkout commands even after installation.
+
 ## Start on a new Mac
 
-1. Complete the [installation prerequisites](install.md#before-installation).
-   For an exact preview, install chezmoi with `brew install chezmoi` if necessary.
-   The discovery wizard cannot install it before you approve the plan.
-   If chezmoi is missing, the menu selects manual setup. It has
-   a separate prompt for this prerequisite.
-2. [Clone the repository](install.md#first-installation) into the empty
-   default source directory. Enter `./install.sh`.
-3. Select **Discover my environment**. To skip discovery, select
-   **Choose components manually**.
-4. Check the suggestions. Press **Space** to change a selection.
+1. Check the [prerequisites](install.md#before-installation).
+   If you already use chezmoi, [keep your existing source](#keep-an-existing-chezmoi-source).
+   Otherwise, [clone zbs](install.md#preview-the-changes) into the empty default source directory.
+2. Install chezmoi with `brew install chezmoi` if necessary. Discovery needs it
+   for the file comparison. [Manual setup](install.md#choose-how-to-install) can install
+   chezmoi separately if you prefer.
+3. Close VS Code. Run `./install.sh` and select **Discover my environment**.
+   Review the inventory, then select **Continue**.
+4. On **Recommended components**, press **Space** to change a selection.
    Press **M** for the required shell or **A** for all components.
-5. Press **Enter** to let zbs read the selected configuration files and
-   local overrides for the preview. If there are no preferences to import,
-   zbs skips the selection of preferences.
-6. Review the plan. Close VS Code. Select **Install** only if you accept
-   all replacements and software changes. The default is **Cancel**.
+5. Press **Enter** to let zbs read selected configuration files and local overrides.
+   Review [VS Code preferences](#select-vs-code-preferences) and
+   [extra software](#save-extra-software) if offered.
+6. Review the replacements and software changes.
+   Select **Install** only if you accept them. The default is **Cancel**.
+7. [Check the installation](install.md#after-installation) in a new terminal tab.
 
 Use **↑** and **↓** or **j** and **k** to move. Press **←** or **h**
 to go back from a selection or the plan. Press **Esc** or **q** to exit.
@@ -28,10 +40,12 @@ turn off colors.
 
 ## Start on a configured Mac
 
-From a trusted checkout, enter `./install.sh onboard --scan`. After
-installation, use `zbs onboard --scan`. This command also works without
-a terminal. It shows the inventory and the reasons for the suggestions.
-It does not save the results. For the full wizard, omit `--scan`.
+Run the scan from a trusted checkout. It also works without an interactive
+terminal. Read the reason next to each recommendation before you choose it.
+
+For example, zbs can suggest `web` when it finds Node.js and npm on PATH.
+If you want to keep your current Node.js setup, check the software list
+in the preview before you approve any installation.
 
 Check the **On PATH** list separately from the SDKs on disk. A launcher
 can be a shim. An SDK outside PATH can be inactive. Discovery cannot
@@ -49,10 +63,13 @@ use [diagnostics](stacks.md) to check the selected tools.
 | Docker CLI, Kubernetes tools or Terraform | Suggest Containers or DevOps as applicable. |
 | System Python or Ruby, Apple command line stubs, a manager or an editor extension alone | Keep the stack optional. |
 
-The rules use the [component catalog](../scripts/components.json) and
-[local evidence](../src/zbs/recommendations.py). No scores apply.
-Check the proposed software even for a detected stack. A selected
-component can add tools that the existing SDK does not supply.
+The [recommendation rules](../src/zbs/recommendations.py) use the
+[component catalog](../scripts/components.json) and local evidence.
+A component can add tools even when you already have its SDK.
+
+To continue, close VS Code and run `./install.sh onboard` from the checkout
+or `zbs onboard` after installation. Check [shell startup files](#move-from-oh-my-zsh)
+and [Git settings](#keep-git-settings) before you approve replacements.
 
 ### Keep an existing chezmoi source
 
@@ -94,6 +111,9 @@ personal options. Do not put credentials or identity in the source.
 
 ### Select VS Code preferences
 
+**Skip migration** still allows zbs to replace the selected files.
+Check which settings you want to keep before you skip this step.
+
 Choose **Review**. Press **Space** for each setting to keep. The list
 starts empty. Existing local values take priority. zbs compares individual
 keys with the rendered settings for the selected components. It checks
@@ -104,9 +124,7 @@ in `~/.config/zbs/local/vscode.json`.
 The list permits specific display, formatting and type hint settings.
 It excludes commands, terminal environments, trust options and arbitrary
 extension settings. If parsing fails, cancel and move settings manually.
-**Skip migration** still permits replacement of the selected target files.
-Review omitted settings before installation. The backup contains the original
-file, including comments.
+The backup contains the original file, including comments.
 
 ### Save extra software
 
