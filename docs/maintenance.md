@@ -18,6 +18,18 @@ If `zbs local` is missing, read [first update with personal settings](#first-upd
 before creating local files. For an old `mac-setup` profile, see
 [Move an old selection](#move-an-old-selection).
 
+## Homebrew launcher
+
+Run `brew update && brew upgrade romansalin/tap/zbs-dotfiles` to update
+the launcher and the release for new setups. An existing checkout stays
+on its current revision. Use `zbs update --check` and `zbs update` for that checkout.
+New Homebrew setups default to the stable channel.
+
+To remove the launcher, run `brew uninstall romansalin/tap/zbs-dotfiles`.
+Your Git checkout, settings, backups and installed tools remain. The Zsh
+function still runs zbs from the checkout. To restore files, see
+[Restore a backup](install.md#restore-a-backup).
+
 ## Update the configuration
 
 Run `zbs update --check` to fetch and compare revisions. Add `--diff` to see

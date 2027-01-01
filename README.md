@@ -16,19 +16,21 @@ For example, `zbs keys` opens the [cheatsheet](https://romansalin.github.io/zbs-
 
 ## Quick start
 
-For a full installation, use an Apple silicon Mac with
-[Apple Command Line Tools, Homebrew and Python 3.9+](docs/install.md#before-installation).
-If you already use chezmoi, [try zbs in a separate checkout](docs/install.md#test-a-different-copy-of-zbs)
-to keep your existing configuration.
+On an Apple silicon Mac with [Apple Command Line Tools and Homebrew](docs/install.md#before-installation),
+install the launcher from [romansalin/tap](https://github.com/romansalin/homebrew-tap).
+Homebrew installs Python and chezmoi. Your dotfiles stay unchanged until you approve the plan.
+
+```sh
+brew install romansalin/tap/zbs-dotfiles
+```
+
+If you already use chezmoi, [keep your existing source](docs/install.md#test-a-different-copy-of-zbs).
+You can also [install with Git](docs/install.md#install-with-git).
 
 ### 1. Preview your setup
 
-If `~/.local/share/chezmoi` is empty or doesn't exist, run these commands in a terminal.
-
 ```sh
-git clone https://github.com/romansalin/zbs-dotfiles.git ~/.local/share/chezmoi &&
-  cd ~/.local/share/chezmoi &&
-  ./install.sh --plan --select
+zbs plan --select
 ```
 
 The shell is required. Git and security tools start selected on a new Mac.
@@ -36,12 +38,17 @@ Press <kbd>Space</kbd> to toggle an optional component and <kbd>Enter</kbd> to r
 
 ![All 23 components in the installer, with shell, Git and security selected](docs/images/choose-components.png)
 
-The preview installs nothing, leaves your settings unchanged and discards your selection. Without chezmoi,
-the [file preview](docs/install.md#preview-only) only shows which targets exist.
+The preview leaves your settings unchanged and discards your selection.
 
 ### 2. Install your tools
 
-Close VS Code and run `./install.sh` in the same directory.
+Close VS Code. If `~/.local/share/chezmoi` is empty or absent, run the following command.
+
+```sh
+zbs setup
+```
+
+On first use, this downloads the pinned release into `~/.local/share/chezmoi`.
 Choose [Discover my environment](docs/onboarding.md) to review suggestions and import preferences,
 or [choose components manually](docs/install.md#choose-components).
 
