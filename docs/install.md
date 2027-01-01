@@ -23,7 +23,7 @@ For Intel Macs, check the [Homebrew support tiers](https://docs.brew.sh/Support-
 1. If Apple Command Line Tools are missing, enter `xcode-select --install`.
 2. Install [Homebrew](https://brew.sh/) if necessary.
 3. Use the shell instructions that Homebrew shows after installation.
-4. Make sure that `python3 --version` shows Python 3.9 or later.
+4. For a Git installation, check that `python3 --version` shows Python 3.9 or later.
 5. Read the [installer](../src/zbs/installer.py), the
    [package list](../dot_config/private_zbs/Brewfile)
    and the [extension list](../dot_config/private_zbs/extensions.txt).
@@ -43,7 +43,31 @@ Use absolute paths for includes if the base directory changes.
 If you have a previous copy of the `mac-dotfiles` skill,
 [move that copy](configuration.md#move-a-previous-installation-of-the-skill) first.
 
-### Preview the changes
+### Install with Homebrew
+
+For a new setup, use the [Homebrew tap](https://github.com/romansalin/homebrew-tap).
+If you have a custom chezmoi configuration or another source, [keep that source](#test-a-different-copy-of-zbs).
+
+```sh
+brew install romansalin/tap/zbs-dotfiles
+zbs plan --select
+```
+
+Homebrew installs the launcher, Python and chezmoi. The optional preview uses
+the packaged release. It does not clone a repository or save a selection.
+
+Close VS Code and run `zbs setup` in an interactive terminal. First setup needs
+an internet connection. It checks the release commit and creates a Git branch
+in the empty or absent `~/.local/share/chezmoi`. It selects the stable update
+channel unless you already saved a channel. If you cancel the wizard, the
+checkout stays in place. Run `zbs setup` again to continue.
+
+[Choose how to install](#choose-how-to-install) in the wizard.
+See [Homebrew updates and removal](maintenance.md#homebrew-launcher).
+
+### Install with Git
+
+#### Preview the changes
 
 If zbs is already in your chezmoi source, run `./install.sh --plan --select` there.
 Otherwise, use these commands only if `~/.local/share/chezmoi` is empty or absent.
@@ -60,7 +84,8 @@ Without chezmoi, the [file preview](#preview-only) only shows which targets exis
 
 ### Choose how to install
 
-Close VS Code. Run `./install.sh` in the same directory.
+If you used Git, close VS Code and run `./install.sh` in the same directory.
+With Homebrew, `zbs setup` opens the same wizard.
 
 - **Discover my environment** suggests components and lets you import preferences.
   This option requires chezmoi. Follow the [guided setup](onboarding.md#start-on-a-new-mac).

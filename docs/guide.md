@@ -12,6 +12,13 @@
 | Customize this Mac | [Manage settings](#manage-settings) · [Choose colors](#choose-colors) |
 | Check your setup | [Measure startup](#measure-startup) · [Review disk usage](#review-disk-usage) · [Command reference](#maintain-this-mac) |
 
+## First setup with Homebrew
+
+On a new Mac, [check the requirements](install.md#before-installation).
+Run `brew install romansalin/tap/zbs-dotfiles`, then `zbs plan --select`
+for an optional preview. Run `zbs setup` to create the Git checkout and
+open the wizard. [Keep an existing chezmoi source](install.md#test-a-different-copy-of-zbs).
+
 ## Main menu
 
 After [installation](install.md#after-installation), run `zbs` in a new Zsh tab. Use **↑** and **↓** or **j** and **k**
